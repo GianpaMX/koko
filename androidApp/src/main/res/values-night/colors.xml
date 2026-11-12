@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match KokoDarkColorScheme.background / onBackground. -->
+    <color name="koko_background">#191D24</color>
+    <color name="koko_symbol_left">#F3F0EA</color>
+</resources>

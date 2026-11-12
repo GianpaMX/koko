@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match KokoLightColorScheme.background / onBackground so the splash hands off without a flash. -->
+    <color name="koko_background">#F3F0EA</color>
+    <color name="koko_symbol_left">#252B35</color>
+    <color name="koko_symbol_right">#A99BDB</color>
+</resources>

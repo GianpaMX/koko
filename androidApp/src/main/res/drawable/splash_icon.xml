@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- logo/koko-symbol.svg scaled 0.44x and centered. The splash icon is masked to a circle
+     2/3 of the canvas (72 of 108); the symbol is 63.4 wide. The left circle flips to ivory at night. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/koko_symbol_left"
+        android:pathData="M22.32,54a19.36,19.36 0,1 0,38.72 0a19.36,19.36 0,1 0,-38.72 0z" />
+    <path
+        android:fillColor="@color/koko_symbol_right"
+        android:pathData="M46.96,54a19.36,19.36 0,1 0,38.72 0a19.36,19.36 0,1 0,-38.72 0z" />
+</vector>
