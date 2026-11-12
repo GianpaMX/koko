@@ -1,0 +1,27 @@
+package io.github.gianpamx.koko.domain.entity
+
+/** Icons a group can use. The UI layer maps each one to an actual drawable. */
+enum class GroupIcon {
+  Landscape,
+  Home,
+  Flight,
+  SportsTennis,
+}
+
+data class Group(
+  val id: String,
+  val name: String,
+  val description: String,
+  val icon: GroupIcon,
+  /** ISO 4217 code, e.g. "MXN". Every expense in the group uses it. */
+  val currency: String,
+  val participants: List<Participant>,
+  /** Which of [participants] is the person using the app. */
+  val meParticipantId: String,
+)
+
+/** A group together with what has been spent in it so far. */
+data class GroupSummary(
+  val group: Group,
+  val totalSpent: Money,
+)
