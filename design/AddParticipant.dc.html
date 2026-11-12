@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add participant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;display:inline-block;overflow:hidden}
+.fill{font-variation-settings:'FILL' 1}
+button{font:inherit;cursor:pointer;margin:0}
+input,select{font:inherit;margin:0}
+a{color:inherit;text-decoration:none}
+.scroll{scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+input::placeholder{opacity:.7}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; background: {{c.sf}}; color: {{c.on}}">
+  <header style="flex-shrink: 0; height: 64px; padding: 0 16px 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="Group.dc.html" aria-label="Close" style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: {{c.on}}"><span class="ms" aria-hidden="true">close</span></a>
+    <h1 style="flex: 1; margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Add participant</h1>
+    <a href="Group.dc.html" style="height: 40px; padding: 0 24px; border-radius: 20px; display: flex; align-items: center; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; background: {{c.pri}}; color: {{c.onPri}}">Add</a>
+  </header>
+
+  <main class="scroll" style="flex: 1; overflow-y: auto; padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 28px">
+    <section style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 8px">
+      <span aria-hidden="true" style="width: 112px; height: 112px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 500; letter-spacing: 1px; background: {{av.bg}}; color: {{av.fg}}">{{av.init}}</span>
+      <span style="font-size: 14px; line-height: 20px; color: {{c.onV}}; text-align: center">Initials are made from the name. Pick any color.</span>
+    </section>
+
+    <div style="position: relative; height: 56px; box-sizing: border-box; border: 2px solid {{c.pri}}; border-radius: 4px; padding: 0 14px; display: flex; align-items: center">
+      <label for="p-name" style="position: absolute; top: -9px; left: 10px; padding: 0 4px; font-size: 12px; line-height: 16px; background: {{c.sf}}; color: {{c.pri}}">Name</label>
+      <input id="p-name" value="{{name}}" onChange="{{onName}}" placeholder="Participant name" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; color: {{c.on}}">
+      <sc-if value="{{hasName}}" hint-placeholder-val="{{true}}">
+        <button aria-label="Clear name" onClick="{{clear}}" style="width: 40px; height: 40px; margin-right: -10px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true" style="font-size: 20px">cancel</span></button>
+      </sc-if>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">Icon color</h2>
+      <div role="radiogroup" aria-label="Icon color" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{swatches}}" as="s" hint-placeholder-count="8">
+          <button role="radio" aria-checked="{{s.on}}" aria-label="{{s.label}}" onClick="{{s.pick}}" style="height: 56px; border-radius: 16px; border: 2px solid {{s.ring}}; padding: 4px; background: transparent; display: flex">
+            <span style="flex: 1; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: {{s.bg}}; color: {{s.fg}}">
+              <sc-if value="{{s.sel}}" hint-placeholder-val="{{false}}"><span class="ms" aria-hidden="true" style="font-size: 22px">check</span></sc-if>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">Already in Oaxaca road trip</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{members}}" as="m" hint-placeholder-count="4">
+          <span style="height: 32px; padding: 0 12px 0 4px; box-sizing: border-box; border-radius: 16px; border: 1px solid {{c.olV}}; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: {{c.onV}}">
+            <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; background: {{m.bg}}; color: {{m.fg}}">{{m.init}}</span>{{m.name}}
+          </span>
+        </sc-for>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 12px; line-height: 16px; color: {{c.onV}}">New participants are only included in expenses added or edited after they join.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#2E7D5B","options":["#2E7D5B","#3A5BD9","#7E57C2","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  scheme(seed, dark) {
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const gam = v => { v = Math.min(1, Math.max(0, v)); v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return Math.round(v * 255).toString(16).padStart(2, '0'); };
+    const hx = String(seed || '#2E7D5B').replace('#', '');
+    const r = lin(parseInt(hx.slice(0, 2), 16)), g = lin(parseInt(hx.slice(2, 4), 16)), b = lin(parseInt(hx.slice(4, 6), 16));
+    const l0 = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m0 = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s0 = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l0 - 2.4285922050 * m0 + 0.4505937099 * s0;
+    const B = 0.0259040371 * l0 + 0.7827717662 * m0 - 0.8086757660 * s0;
+    const H = Math.atan2(B, A), C0 = Math.hypot(A, B);
+    const tone = (C, hue, t) => {
+      if (t >= 100) return '#ffffff';
+      const L = t > 8 ? (t + 16) / 116 : Math.cbrt(t / 903.3);
+      let rgb = [0, 0, 0];
+      for (let i = 0; i < 40; i++) {
+        const a = C * Math.cos(hue), bb = C * Math.sin(hue);
+        const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * bb, 3);
+        const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * bb, 3);
+        const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * bb, 3);
+        rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+        if (rgb.every(v => v >= -0.0005 && v <= 1.0005)) break;
+        C *= 0.9;
+      }
+      return '#' + rgb.map(gam).join('');
+    };
+    const pc = Math.min(Math.max(C0, 0.1), 0.16);
+    const P = t => tone(pc, H, t), S = t => tone(0.035, H, t), T = t => tone(0.08, H + 1.05, t), N = t => tone(0.008, H, t), V = t => tone(0.02, H, t);
+    const d = !!dark;
+    return {
+      pri: P(d ? 80 : 40), onPri: P(d ? 20 : 100), priC: P(d ? 30 : 90), onPriC: P(d ? 90 : 10),
+      sec: S(d ? 80 : 40), secC: S(d ? 30 : 90), onSecC: S(d ? 90 : 10),
+      ter: T(d ? 80 : 40), terC: T(d ? 30 : 90), onTerC: T(d ? 90 : 10),
+      sf: N(d ? 6 : 98), on: N(d ? 90 : 10), onV: V(d ? 80 : 30), ol: V(d ? 60 : 50), olV: V(d ? 30 : 80),
+      s0: N(d ? 4 : 100), s1: N(d ? 10 : 96), s2: N(d ? 12 : 94), s3: N(d ? 17 : 92), s4: N(d ? 22 : 90),
+      err: d ? '#F2B8B5' : '#B3261E', errC: d ? '#8C1D18' : '#F9DEDC', onErrC: d ? '#F9DEDC' : '#410E0B'
+    };
+  }
+  money(n, cur) {
+    return (n < 0 ? '−' : '') + (cur || '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  people() {
+    return {
+      ana: { id: 'ana', name: 'Ana López', init: 'AL', bg: '#FFD8E4', fg: '#3E001D' },
+      luis: { id: 'luis', name: 'Luis Méndez', init: 'LM', bg: '#D3E3FD', fg: '#041E49' },
+      sofia: { id: 'sofia', name: 'Sofía Ruiz', init: 'SR', bg: '#C4EED0', fg: '#0A3818' },
+      diego: { id: 'diego', name: 'Diego Paredes', init: 'DP', bg: '#FFDDB3', fg: '#3D2400' }
+    };
+  }
+  renderVals() {
+    const c = this.scheme(this.props.seed ?? '#2E7D5B', this.props.dark ?? false);
+    const P = this.people();
+    const st = this.state || {};
+    const name = st.name ?? 'Mariana Gil';
+    const col = st.col ?? 4;
+    const pal = [['#FFD8E4', '#3E001D', 'Pink'], ['#D3E3FD', '#041E49', 'Blue'], ['#C4EED0', '#0A3818', 'Green'], ['#FFDDB3', '#3D2400', 'Orange'], ['#E8DEF8', '#21005D', 'Purple'], ['#C2E7FF', '#001D35', 'Sky'], ['#FFDAD6', '#410002', 'Red'], ['#E6E1E5', '#1D1B20', 'Gray']];
+    const w = name.trim().split(/\s+/).filter(Boolean);
+    const init = !w.length ? '?' : (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+    return {
+      c, name, hasName: name.length > 0,
+      onName: (e) => this.setState({ name: e.target.value }),
+      clear: () => this.setState({ name: '' }),
+      av: { init, bg: pal[col][0], fg: pal[col][1] },
+      swatches: pal.map((p, i) => ({
+        bg: p[0], fg: p[1], label: p[2], sel: i === col, on: i === col ? 'true' : 'false',
+        ring: i === col ? c.pri : 'transparent', pick: () => this.setState({ col: i })
+      })),
+      members: ['ana', 'luis', 'sofia', 'diego'].map(id => P[id])
+    };
+  }
+}
+</script>
+</body>
+</html>
