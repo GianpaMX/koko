@@ -23,6 +23,10 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "io.github.gianpamx.koko"
             packageVersion = "1.0.0"
+
+            macOS { iconFile.set(project.file("icons/koko.icns")) }
+            windows { iconFile.set(project.file("icons/koko.ico")) }
+            linux { iconFile.set(project.file("icons/koko.png")) }
         }
     }
 }

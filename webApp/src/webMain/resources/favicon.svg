@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <style>
+    .l { fill: #252B35 }
+    @media (prefers-color-scheme: dark) { .l { fill: #F3F0EA } }
+  </style>
+  <circle class="l" cx="44" cy="72" r="44"/>
+  <circle cx="100" cy="72" r="44" fill="#A99BDB"/>
+</svg>
