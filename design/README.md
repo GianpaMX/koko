@@ -1,8 +1,8 @@
 # Expense sharing app: design reference
 
 These files are the source of the design mockups. Each `*.dc.html` file is one phone screen (390×844
-dp). Read them as a **spec**, not as code to port. Rebuild each screen natively in Jetpack Compose
-with Material 3.
+dp), and each has a rendered screenshot (`*.png`) to compare the built screen against. Read them as a
+**spec**, not as code to port. Rebuild each screen natively in Compose Multiplatform with Material 3.
 
 ## Screens
 
@@ -25,17 +25,18 @@ with Material 3.
   sample data, derived values (totals, shares, balances, settle-up algorithm) and event handlers.
 - `<sc-for>` is a list, and `<sc-if>` is conditional content.
 - Icons are Material Symbols Outlined, referenced by name (for example `receipt_long`,
-  `person_add`). In Compose, use the matching `Icons.Outlined.*` / `Icons.Filled.*` or the Material
-  Symbols font.
+  `person_add`). In the app each one is a vector XML in
+  `shared/src/commonMain/composeResources/drawable/ic_<name>.xml`.
 - Font: Roboto Flex. Use the M3 type scale (`MaterialTheme.typography`) rather than the px values
   where they match a role.
 
 ## Color roles → Compose `ColorScheme`
 
 The `scheme()` method in each file is an approximation of Material dynamic color, used only for the
-mockup. **Don't port it.** On Android 12+ use `dynamicLightColorScheme(context)` /
-`dynamicDarkColorScheme(context)`. On older devices, use a fallback scheme generated from seed
-`#2E7D5B` (for example with material-color-utilities or the Material Theme Builder).
+mockup. **Don't port it.** `KokoTheme` uses `dynamicLightColorScheme(context)` /
+`dynamicDarkColorScheme(context)` on Android 12+, and falls back to `KokoLightColorScheme` (the Koko
+brand palette) on older Android and on every other platform. The mockups are rendered from seed
+`#2E7D5B`, so their exact colors will differ from the app; only the role mapping below matters.
 
 | Mockup                   | ColorScheme                                                            |
 |--------------------------|------------------------------------------------------------------------|

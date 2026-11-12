@@ -46,6 +46,11 @@ val KokoLightColorScheme = lightColorScheme(
   onSurface = KokoCharcoal,
   surfaceVariant = Color(0xFFEAE6DF),
   onSurfaceVariant = Color(0xFF686B70),
+  surfaceContainerLowest = KokoWhite,
+  surfaceContainerLow = Color(0xFFF7F5F0),
+  surfaceContainer = KokoWarmIvory,
+  surfaceContainerHigh = Color(0xFFEDE9E2),
+  surfaceContainerHighest = Color(0xFFE7E3DB),
 
   surfaceTint = KokoCharcoal,
   outline = KokoMutedStone,
@@ -83,6 +88,11 @@ val KokoDarkColorScheme = darkColorScheme(
   onSurface = Color(0xFFF3F0EA),
   surfaceVariant = Color(0xFF343B47),
   onSurfaceVariant = Color(0xFFC2BEC7),
+  surfaceContainerLowest = Color(0xFF1E232B),
+  surfaceContainerLow = Color(0xFF2A303B),
+  surfaceContainer = Color(0xFF2F3641),
+  surfaceContainerHigh = Color(0xFF39404C),
+  surfaceContainerHighest = Color(0xFF444B58),
 
   surfaceTint = Color(0xFFC1B5EB),
   outline = Color(0xFF8A909B),
@@ -201,17 +211,20 @@ private val KokoShapes = Shapes()
 /**
  * Koko Material 3 theme.
  *
- * @param darkTheme Uses system dark mode by default.
- * @param dynamicColor Enable Android 12+ dynamic colors if desired. Defaults to false
- *                     to preserve Koko's brand palette.
+ * Uses the system's dynamic colors where the platform has them (Android 12+). Everywhere else,
+ * and when [dynamicColor] is false, it falls back to [KokoLightColorScheme].
+ *
+ * @param darkTheme Picks the dark dynamic scheme. Uses system dark mode by default.
+ * @param dynamicColor Set to false to force the Koko brand palette.
  */
 @Composable
 fun KokoTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
-  dynamicColor: Boolean = false,
+  dynamicColor: Boolean = true,
   content: @Composable () -> Unit
 ) {
-  val colorScheme = ColorScheme(dynamicColor, darkTheme) ?: KokoLightColorScheme
+  val colorScheme =
+    (if (dynamicColor) dynamicColorScheme(darkTheme) else null) ?: KokoLightColorScheme
 
   MaterialTheme(
     colorScheme = colorScheme,
@@ -221,5 +234,6 @@ fun KokoTheme(
   )
 }
 
+/** The platform's dynamic color scheme, or null where the platform has none. */
 @Composable
-expect fun ColorScheme(dynamicColor: Boolean, darkTheme: Boolean): ColorScheme?
+internal expect fun dynamicColorScheme(darkTheme: Boolean): ColorScheme?

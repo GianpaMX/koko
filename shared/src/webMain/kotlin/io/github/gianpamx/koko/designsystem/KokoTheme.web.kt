@@ -1,7 +1,7 @@
 package io.github.gianpamx.koko.designsystem
 
-@androidx.compose.runtime.Composable
-actual fun ColorScheme(
-  dynamicColor: Boolean,
-  darkTheme: Boolean
-): androidx.compose.material3.ColorScheme? = null
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
+
+@Composable
+internal actual fun dynamicColorScheme(darkTheme: Boolean): ColorScheme? = null

@@ -9,9 +9,10 @@ Koko is an expense-sharing app (groups, participants, expenses, balances, settle
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
 Wasm). Package: `io.github.gianpamx.koko`.
 
-Current state: the code is still the unmodified KMP wizard template (`App.kt` with a "Click me!"
-button, `Greeting`, `Platform`). The actual product is specified in `design/` and has not been
-implemented yet. There are no tests and no lint/formatter configured.
+Current state: the theme, logo and the group list screen (`groups/`, on mock data) are implemented.
+The rest of the product is specified in `design/` and not built yet: no navigation, no persistence,
+no other screens. Unit tests live in `domain/src/commonTest` and `shared/src/commonTest`. No
+lint/formatter is configured.
 
 ## Commands
 
@@ -25,7 +26,8 @@ implemented yet. There are no tests and no lint/formatter configured.
 ./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS)
 # iOS: open iosApp/ in Xcode and run from there
 
-# Tests (shared module; put tests in shared/src/commonTest, kotlin-test is already wired)
+# Tests (put them in <module>/src/commonTest; kotlin-test is already wired in both modules)
+./gradlew :domain:jvmTest                      # domain rules, entities and use cases
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
@@ -41,12 +43,18 @@ bytecode target is 11.
 
 ## Architecture
 
-All UI and logic live in `:shared`; the other modules are thin per-platform launchers that only call
-the shared `App()` composable:
+Business rules live in `:domain`, UI and everything else in `:shared`; the other modules are thin
+per-platform launchers that only call the shared `App()` composable:
 
+- `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
+  (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`), `repository/` interfaces and
+  `usecase/` classes. Its only dependency is `kotlinx-coroutines-core`. It must stay free of
+  Compose, Android, iOS, web and DI-framework types: no `Color`, no `DrawableResource`, no
+  `expect`/`actual`. It has no Android target on purpose; `:shared`'s Android target consumes its
+  `jvm` target.
 - `:shared` — KMP library. `commonMain` holds the Compose UI and logic; `androidMain`/`iosMain`/
-  `jvmMain`/`jsMain`/`wasmJsMain` hold `actual` implementations of `expect` declarations (currently
-  only `getPlatform()`). Builds a static `Shared` framework for iOS.
+  `jvmMain`/`nativeMain`/`webMain` hold `actual` implementations of `expect` declarations (currently
+  only `dynamicColorScheme()`). Builds a static `Shared` framework for iOS.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
 - `:webApp` — `ComposeViewport { App() }`, single `webMain` source set shared by the JS and Wasm
@@ -54,8 +62,9 @@ the shared `App()` composable:
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
   from `shared/src/iosMain`.
 
-So new features go in `shared/src/commonMain`; touch a launcher module only for platform bootstrap
-concerns.
+So rules and entities go in `domain/src/commonMain`, screens in `shared/src/commonMain`; touch a
+launcher module only for platform bootstrap concerns. `:shared` depends on `:domain`, never the
+other way round.
 
 Things that differ from older Android/KMP projects:
 
@@ -69,6 +78,52 @@ Things that differ from older Android/KMP projects:
   generated `koko.shared.generated.resources.Res` class.
 - minSdk 29, compile/target SDK 37.
 
+## Conventions
+
+Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
+
+| Package                   | Holds                                                                    |
+|---------------------------|--------------------------------------------------------------------------|
+| `designsystem/`           | `KokoTheme`, color schemes, typography, logo                             |
+| `designsystem/component/` | Reusable composables shared by more than one screen                      |
+| `mapper/`                 | Domain entity → UI type conversions                                      |
+| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock)   |
+| `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
+
+- **Theme.** Wrap UI in `KokoTheme`. It uses `dynamicLightColorScheme` / `dynamicDarkColorScheme` on
+  Android 12+ and falls back to `KokoLightColorScheme` everywhere else (older Android, iOS, Desktop,
+  Web), including in dark mode. Read colors from `MaterialTheme.colorScheme` roles; never hardcode
+  them. The only fixed colors are participant avatars (`AvatarColor`).
+- **Domain → UI mapping.** Domain entities carry no UI types: `AvatarColor` holds ARGB `Long`s,
+  `GroupIcon` is a plain enum, `Money` is minor units + currency code. `mapper/` converts them with
+  extension functions (`AvatarColor.containerColor: Color`, `GroupIcon.drawable: DrawableResource`,
+  `Money.format()`, `Participant.toAvatar()`). A ViewModel's `State` holds only mapped UI values, so
+  composables never import `domain`.
+- **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
+  keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
+  are plain functions on the ViewModel. It takes its use cases as constructor parameters. There
+  is no DI: the screen wires them by hand in `viewModel { XViewModel(GetX(repository)) }` (the
+  initializer lambda is required on JS/Wasm).
+- **Use cases** are one class per operation in `domain/usecase/`, named as a verb phrase
+  (`GetGroupSummaries`), taking repository interfaces in the constructor and exposing a single
+  `operator fun invoke`.
+- **Two overloads per screen.** `XScreen(callbacks…)` obtains the ViewModel, collects state with
+  `collectAsStateWithLifecycle()` and delegates to a stateless `XScreen(state, callbacks…)` that
+  holds all the layout. Navigation is hoisted as callbacks. `groups/GroupsScreen.kt` is the
+  reference.
+- **Previews.** Every screen and every reusable component has a light and a dark `@Preview`
+  (`androidx.compose.ui.tooling.preview.Preview`, in `commonMain`), each wrapping the stateless
+  composable in `KokoTheme(darkTheme = false)` / `KokoTheme(darkTheme = true)`. The dark one only
+  looks dark where dynamic color resolves.
+- **Reusable components** go in `designsystem/component/` once a second screen needs them. They are
+  stateless, take plain values or their own UI types (`Avatar`), and never take a ViewModel or a
+  domain entity. Composables used by one
+  screen stay `private` in that screen's file.
+- **Icons** are Material Symbols Outlined vector XMLs in `composeResources/drawable/ic_<name>.xml`.
+  When adding one from Google's Android export, remove `android:tint="?attr/…"` and replace
+  `@android:color/white` with `#FFFFFFFF`: the Compose resources parser crashes at runtime on both.
+- **Strings** go in `composeResources/values/strings.xml`, not inline.
+
 ## Design spec (`design/`)
 
 `design/README.md` is the product spec and must be read before implementing any screen. Key points:
@@ -79,10 +134,11 @@ Things that differ from older Android/KMP projects:
   `<script type="text/x-dc">` block.
 - Screens: group list (`Main`), new/edit group, group detail with Expenses and Balances tabs, add
   participant, new/edit expense.
+- Each mockup also has a rendered screenshot (`design/*.png`) to compare the built screen against.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping
-  table is in the README. Don't port the mockup's `scheme()` function. Use dynamic color on Android
-  12+ and a fallback scheme from seed `#2E7D5B` elsewhere. Participant avatar colors are user-chosen
-  and fixed, not from the scheme.
+  table is in the README. Don't port the mockup's `scheme()` function. The mockups are rendered from
+  a green seed, so their exact colors won't match the app; see Conventions for the theme rule.
+  Participant avatar colors are user-chosen and fixed, not from the scheme.
 - Use `MaterialTheme.typography` roles rather than raw px sizes where they match. Icons are Material
   Symbols Outlined referenced by name.
 - Data model: `Group` (id, name, description, icon, currency, participants, `meParticipantId`),
@@ -92,6 +148,5 @@ Things that differ from older Android/KMP projects:
 - Balances: net = paid − share. Settle-up is a greedy match of debtors to creditors (fewest
   payments).
 
-Note the design README says "Jetpack Compose" and Android dynamic color, but the project is Compose
-Multiplatform: build screens in `commonMain`, and put Android-only pieces such as
-`dynamicLightColorScheme` behind `expect`/`actual` or in `androidMain`.
+The project is Compose Multiplatform: build screens in `commonMain`, and put Android-only pieces
+such as `dynamicLightColorScheme` behind `expect`/`actual` or in `androidMain`.
