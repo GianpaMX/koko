@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" role="img" aria-labelledby="title desc">
-  <title id="title">Koko symbol</title>
-  <desc id="desc">Two equal overlapping circles, charcoal on the left and lavender on the right.</desc>
-  <circle cx="72" cy="60" r="44" fill="#252B35"/>
-  <circle cx="128" cy="60" r="44" fill="#A99BDB"/>
+<svg aria-labelledby="title desc" role="img" viewBox="0 0 200 120"
+    xmlns="http://www.w3.org/2000/svg">
+    <title id="title">Koko symbol</title>
+    <desc id="desc">Two equal overlapping circles, charcoal on the left and lavender on the right.
+    </desc>
+    <circle cx="72" cy="60" fill="#252B35" r="44" />
+    <circle cx="128" cy="60" fill="#A99BDB" r="44" />
 </svg>

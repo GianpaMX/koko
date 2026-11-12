@@ -1,10 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-labelledby="title desc">
-  <title id="title">Koko brand lockup</title>
-  <desc id="desc">Two-circle symbol above lowercase Koko wordmark and Share the good stuff tagline.</desc>
-  <g transform="translate(110 12)">
-    <circle cx="72" cy="52" r="42" fill="#252B35"/>
-    <circle cx="126" cy="52" r="42" fill="#A99BDB"/>
-  </g>
-  <text x="210" y="174" text-anchor="middle" font-family="Manrope, Inter, sans-serif" font-size="72" font-weight="700" letter-spacing="-4" fill="#252B35">koko</text>
-  <text x="210" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="20" font-weight="500" fill="#252B35">Share the good stuff.</text>
+<svg aria-labelledby="title desc" role="img" viewBox="0 0 420 260"
+    xmlns="http://www.w3.org/2000/svg">
+    <title id="title">Koko brand lockup</title>
+    <desc id="desc">Two-circle symbol above lowercase Koko wordmark and Share the good stuff
+        tagline.
+    </desc>
+    <g transform="translate(110 12)">
+        <circle cx="72" cy="52" fill="#252B35" r="42" />
+        <circle cx="126" cy="52" fill="#A99BDB" r="42" />
+    </g>
+    <text fill="#252B35" font-family="Manrope, Inter, sans-serif" font-size="72" font-weight="700"
+        letter-spacing="-4" text-anchor="middle" x="210" y="174">koko
+    </text>
+    <text fill="#252B35" font-family="Inter, sans-serif" font-size="20" font-weight="500" text-anchor="middle"
+        x="210" y="220">Share the good stuff.
+    </text>
 </svg>
