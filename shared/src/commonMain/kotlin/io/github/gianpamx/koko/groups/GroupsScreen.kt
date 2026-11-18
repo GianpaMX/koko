@@ -39,6 +39,8 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
 import io.github.gianpamx.koko.designsystem.component.IconTile
+import io.github.gianpamx.koko.designsystem.component.format
+import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.SampleGroupSummaries
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.group_total_spent
@@ -188,7 +190,7 @@ private fun GroupCard(group: GroupsViewModel.GroupItem, index: Int, onClick: () 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           Text(
-            text = group.totalSpent,
+            text = group.totalSpent.format(),
             style = MaterialTheme.typography.titleMedium.copy(
               fontWeight = FontWeight.SemiBold,
               fontFeatureSettings = "tnum",
@@ -211,7 +213,7 @@ private fun tileColors(index: Int): Pair<Color, Color> = with(MaterialTheme.colo
   }
 }
 
-private val PreviewState = GroupsViewModel.State(SampleGroupSummaries.map { it.toGroupItem() })
+private val PreviewState = GroupsViewModel.State(SampleGroupSummaries.map { it.toGroupItem(CurrencyRepository()) })
 
 @Preview
 @Composable

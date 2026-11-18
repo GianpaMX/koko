@@ -8,4 +8,79 @@
         <item quantity="one">%1$d participant</item>
         <item quantity="other">%1$d participants</item>
     </plurals>
+
+    <!-- Group form (New group / Edit group) -->
+    <string name="new_group_title">New group</string>
+    <string name="new_group_create">Create</string>
+    <string name="group_form_close">Close</string>
+    <string name="group_form_name">Name</string>
+    <string name="group_form_name_required">Name is required</string>
+    <string name="group_form_description">Description</string>
+    <string name="group_form_description_placeholder">What is this group for?</string>
+    <string name="group_form_optional">Optional</string>
+    <string name="group_form_currency">Currency</string>
+    <string name="group_form_currency_option">%1$s %2$s · %3$s</string>
+    <string name="group_form_currency_menu_item">%1$s · %2$s</string>
+    <string name="group_form_participants">Participants</string>
+    <string name="group_form_participants_hint">Tap an icon to change its color</string>
+    <string name="group_form_change_color">Change color for %1$s</string>
+    <string name="group_form_remove_participant">Remove %1$s</string>
+    <string name="group_form_you">You</string>
+    <string name="group_form_add_participant">Add participant</string>
+    <string name="group_form_add_participant_placeholder">Name</string>
+    <string name="new_group_add_later">You can add more people later from the group.</string>
+    <string name="new_group_who_are_you">Who are you?</string>
+    <string name="new_group_who_are_you_body">Balances will show what you owe and what you’re owed.</string>
+    <string name="group_form_not_on_list">Not on the list? Add yourself above first.</string>
+
+    <string name="group_icon_outdoors">Outdoors</string>
+    <string name="group_icon_home">Home</string>
+    <string name="group_icon_travel">Travel</string>
+    <string name="group_icon_food">Food</string>
+    <string name="group_icon_sports">Sports</string>
+    <string name="group_icon_party">Party</string>
+    <string name="group_icon_car">Car</string>
+    <string name="group_icon_shopping">Shopping</string>
+
+    <string name="currency_brl">Brazilian real</string>
+    <string name="currency_cad">Canadian dollar</string>
+    <string name="currency_chf">Swiss franc</string>
+    <string name="currency_cny">Chinese yuan</string>
+    <string name="currency_eur">Euro</string>
+    <string name="currency_gbp">British pound</string>
+    <string name="currency_inr">Indian rupee</string>
+    <string name="currency_jpy">Japanese yen</string>
+    <string name="currency_kwd">Kuwaiti dinar</string>
+    <string name="currency_mad">Moroccan dirham</string>
+    <string name="currency_mxn">Mexican peso</string>
+    <string name="currency_ngn">Nigerian naira</string>
+    <string name="currency_pln">Polish złoty</string>
+    <string name="currency_sar">Saudi riyal</string>
+    <string name="currency_sek">Swedish krona</string>
+    <string name="currency_usd">US dollar</string>
+    <string name="currency_xaf">Central African CFA franc</string>
+    <string name="currency_xcd">East Caribbean dollar</string>
+    <string name="currency_xof">West African CFA franc</string>
+    <string name="currency_zar">South African rand</string>
+
+    <string name="currency_symbol_brl">R$</string>
+    <string name="currency_symbol_cad">$</string>
+    <string name="currency_symbol_chf">CHF</string>
+    <string name="currency_symbol_cny">¥</string>
+    <string name="currency_symbol_eur">€</string>
+    <string name="currency_symbol_gbp">£</string>
+    <string name="currency_symbol_inr">₹</string>
+    <string name="currency_symbol_jpy">¥</string>
+    <string name="currency_symbol_kwd">KD</string>
+    <string name="currency_symbol_mad">DH</string>
+    <string name="currency_symbol_mxn">$</string>
+    <string name="currency_symbol_ngn">₦</string>
+    <string name="currency_symbol_pln">zł</string>
+    <string name="currency_symbol_sar">SR</string>
+    <string name="currency_symbol_sek">kr</string>
+    <string name="currency_symbol_usd">$</string>
+    <string name="currency_symbol_xaf">FCFA</string>
+    <string name="currency_symbol_xcd">$</string>
+    <string name="currency_symbol_xof">CFA</string>
+    <string name="currency_symbol_zar">R</string>
 </resources>

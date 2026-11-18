@@ -25,6 +25,8 @@ class GetGroupSummariesTest {
     val second = first + summary("c")
     val repository = object : GroupRepository {
       override fun observeGroupSummaries() = flowOf(first, second)
+
+      override suspend fun createGroup(group: Group) = Unit
     }
 
     assertEquals(listOf(first, second), GetGroupSummaries(repository)().toList())

@@ -20,14 +20,19 @@ data class Participant(
   val name: String,
   val color: AvatarColor,
 ) {
-  /** First letters of the first two words, or the first two letters of a single word. */
-  val initials: String
-    get() {
-      val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-      return when {
-        words.isEmpty() -> ""
-        words.size == 1 -> words[0].take(2)
-        else -> "${words[0].first()}${words[1].first()}"
-      }.uppercase()
-    }
+  /** See [initialsOf]. */
+  val initials: String get() = initialsOf(name)
+}
+
+/**
+ * First letters of the first two words of [name], or the first two letters of a single word,
+ * uppercased. Empty for a blank name.
+ */
+fun initialsOf(name: String): String {
+  val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+  return when {
+    words.isEmpty() -> ""
+    words.size == 1 -> words[0].take(2)
+    else -> "${words[0].first()}${words[1].first()}"
+  }.uppercase()
 }

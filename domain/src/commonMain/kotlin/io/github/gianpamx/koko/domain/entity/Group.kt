@@ -5,7 +5,11 @@ enum class GroupIcon {
   Landscape,
   Home,
   Flight,
+  Restaurant,
   SportsTennis,
+  Celebration,
+  DirectionsCar,
+  ShoppingCart,
 }
 
 data class Group(

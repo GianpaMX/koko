@@ -31,11 +31,12 @@ fun IconTile(
   contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
   size: Dp = 52.dp,
   iconSize: Dp = 28.dp,
+  cornerRadius: Dp = 16.dp,
 ) {
   Box(
     modifier = modifier
       .size(size)
-      .clip(RoundedCornerShape(16.dp))
+      .clip(RoundedCornerShape(cornerRadius))
       .background(containerColor),
     contentAlignment = Alignment.Center,
   ) {

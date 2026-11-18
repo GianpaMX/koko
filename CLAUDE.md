@@ -9,10 +9,10 @@ Koko is an expense-sharing app (groups, participants, expenses, balances, settle
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
 Wasm). Package: `io.github.gianpamx.koko`.
 
-Current state: the theme, logo and the group list screen (`groups/`, on mock data) are implemented.
-The rest of the product is specified in `design/` and not built yet: no navigation, no persistence,
-no other screens. Unit tests live in `domain/src/commonTest` and `shared/src/commonTest`. No
-lint/formatter is configured.
+Current state: the theme, logo, Navigation 3, the group list screen (`groups/`) and the New group
+screen (`newgroup/`) are implemented, on an in-memory repository (no persistence). The rest of the
+product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
+`shared/src/commonTest`. No lint/formatter is configured.
 
 ## Commands
 
@@ -88,7 +88,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `designsystem/component/` | Reusable composables shared by more than one screen                      |
 | `mapper/`                 | Domain entity → UI type conversions                                      |
 | `di/`                     | Koin modules (`appModule`)                                               |
-| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock)   |
+| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock), |
+|                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
+| `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
+| `groupform/`              | Stateless pieces shared by New group and Edit group (`internal`)         |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
 - **Theme.** Wrap UI in `KokoTheme`. It uses `dynamicLightColorScheme` / `dynamicDarkColorScheme` on
@@ -98,8 +101,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **Domain → UI mapping.** Domain entities carry no UI types: `AvatarColor` holds ARGB `Long`s,
   `GroupIcon` is a plain enum, `Money` is minor units + currency code. `mapper/` converts them with
   extension functions (`AvatarColor.containerColor: Color`, `GroupIcon.drawable: DrawableResource`,
-  `Money.format()`, `Participant.toAvatar()`). A ViewModel's `State` holds only mapped UI values, so
-  composables never import `domain`.
+  `Money.toMoneyAmount(symbol)`, `Participant.toAvatar()`). A ViewModel's `State` holds only mapped UI
+  values, so composables never import `domain`. Text that needs a string resource is formatted in
+  the composable, not the ViewModel: money is a `MoneyAmount` (minor units, code, symbol
+  `StringResource` from `CurrencyRepository`) shown with `MoneyAmount.format()`.
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
   are plain functions on the ViewModel. It takes its use cases as constructor parameters.
@@ -114,6 +119,11 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass
   `TestAppDispatchers(StandardTestDispatcher())` and drive it with `advanceUntilIdle()`
   (`groups/GroupsViewModelTest.kt` is the reference).
+- **Navigation 3.** Routes are `@Serializable` objects/classes implementing `NavKey` in
+  `navigation/KokoNavDisplay.kt`. Register every new route in its `SavedStateConfiguration`
+  polymorphic module (non-JVM targets need it to save the back stack) and add an `entry<Route>`.
+  The ViewModel-store entry decorator scopes each screen's `koinViewModel()` to its entry. Screens
+  never see the back stack; they take navigation callbacks.
 - **Use cases** are one class per operation in `domain/usecase/`, named as a verb phrase
   (`GetGroupSummaries`), taking repository interfaces in the constructor and exposing a single
   `operator fun invoke`.

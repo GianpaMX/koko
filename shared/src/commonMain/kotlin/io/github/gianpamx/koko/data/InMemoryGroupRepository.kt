@@ -9,12 +9,17 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Mock data until persistence exists. Serves the sample groups from design/Main.dc.html. */
 class InMemoryGroupRepository : GroupRepository {
   private val summaries = MutableStateFlow(SampleGroupSummaries)
 
   override fun observeGroupSummaries(): Flow<List<GroupSummary>> = summaries
+
+  override suspend fun createGroup(group: Group) {
+    summaries.update { it + GroupSummary(group, Money.zero(group.currency)) }
+  }
 }
 
 private val Ana = Participant("ana", "Ana López", AvatarColor.Pink)

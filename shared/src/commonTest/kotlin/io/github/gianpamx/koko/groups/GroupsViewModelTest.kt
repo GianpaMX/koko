@@ -1,7 +1,9 @@
 package io.github.gianpamx.koko.groups
 
 import io.github.gianpamx.koko.TestAppDispatchers
+import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
+import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
@@ -13,6 +15,8 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.contentColor
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.currency_symbol_eur
+import koko.shared.generated.resources.currency_symbol_mxn
 import koko.shared.generated.resources.ic_flight
 import koko.shared.generated.resources.ic_home
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +56,7 @@ class GroupsViewModelTest {
   fun tearDown() = Dispatchers.resetMain()
 
   private fun viewModel() =
-    GroupsViewModel(GetGroupSummaries(repository), TestAppDispatchers(dispatcher))
+    GroupsViewModel(GetGroupSummaries(repository), CurrencyRepository(), TestAppDispatchers(dispatcher))
 
   @Test
   fun startsEmptyBeforeTheRepositoryIsRead() = runTest(dispatcher) {
@@ -78,7 +82,7 @@ class GroupsViewModelTest {
           description = "Rent and utilities",
           icon = Res.drawable.ic_home,
           currency = "MXN",
-          totalSpent = "$38,215.50",
+          totalSpent = MoneyAmount(3_821_550, "MXN", Res.string.currency_symbol_mxn),
           participants = listOf(
             Avatar("AL", AvatarColor.Pink.containerColor, AvatarColor.Pink.contentColor),
             Avatar("LM", AvatarColor.Blue.containerColor, AvatarColor.Blue.contentColor),
@@ -90,7 +94,7 @@ class GroupsViewModelTest {
           description = "Flights",
           icon = Res.drawable.ic_flight,
           currency = "EUR",
-          totalSpent = "€1,284.40",
+          totalSpent = MoneyAmount(128_440, "EUR", Res.string.currency_symbol_eur),
           participants = listOf(
             Avatar("LM", AvatarColor.Blue.containerColor, AvatarColor.Blue.contentColor),
           ),
@@ -126,4 +130,6 @@ private class FakeGroupRepository : GroupRepository {
   val summaries = MutableStateFlow(emptyList<GroupSummary>())
 
   override fun observeGroupSummaries() = summaries
+
+  override suspend fun createGroup(group: Group) = Unit
 }

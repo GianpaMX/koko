@@ -36,7 +36,7 @@ data class Avatar(
 
 /**
  * A circle with initials. [borderColor] should be the color of whatever the avatar sits on, so
- * overlapping avatars read as separate.
+ * overlapping avatars read as separate. Pass `borderWidth = 0.dp` for an avatar that stands alone.
  */
 @Composable
 fun ParticipantAvatar(
@@ -46,14 +46,15 @@ fun ParticipantAvatar(
   modifier: Modifier = Modifier,
   size: Dp = 28.dp,
   borderColor: Color = MaterialTheme.colorScheme.surface,
+  borderWidth: Dp = 2.dp,
 ) {
   Box(
     modifier = modifier
       .size(size)
       // The ring is a filled circle under the avatar rather than a border drawn over it, so the
       // avatar color can't bleed through the ring's antialiased outer edge.
-      .background(borderColor, CircleShape)
-      .padding(2.dp)
+      .then(if (borderWidth > 0.dp) Modifier.background(borderColor, CircleShape) else Modifier)
+      .padding(borderWidth)
       .background(containerColor, CircleShape),
     contentAlignment = Alignment.Center,
   ) {
