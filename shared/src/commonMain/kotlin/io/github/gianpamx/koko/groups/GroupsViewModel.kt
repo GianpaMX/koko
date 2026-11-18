@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groups
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
@@ -16,6 +17,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 class GroupsViewModel(
   private val getGroupSummaries: GetGroupSummaries,
+  private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
     val groups: List<GroupItem> = emptyList(),
@@ -36,7 +38,7 @@ class GroupsViewModel(
   val state: StateFlow<State> = stateFlow
 
   init {
-    viewModelScope.launch {
+    viewModelScope.launch(dispatchers.io) {
       getGroupSummaries().collect { summaries ->
         stateFlow.update { it.copy(groups = summaries.map(GroupSummary::toGroupItem)) }
       }

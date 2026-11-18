@@ -104,6 +104,11 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   are plain functions on the ViewModel. It takes its use cases as constructor parameters. There
   is no DI: the screen wires them by hand in `viewModel { XViewModel(GetX(repository)) }` (the
   initializer lambda is required on JS/Wasm).
+- **Dispatchers.** A ViewModel never uses `Dispatchers` directly. It takes `AppDispatchers`
+  (`main`/`io`/`default`) in its constructor and launches with
+  `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass
+  `TestAppDispatchers(StandardTestDispatcher())` and drive it with `advanceUntilIdle()`
+  (`groups/GroupsViewModelTest.kt` is the reference).
 - **Use cases** are one class per operation in `domain/usecase/`, named as a verb phrase
   (`GetGroupSummaries`), taking repository interfaces in the constructor and exposing a single
   `operator fun invoke`.

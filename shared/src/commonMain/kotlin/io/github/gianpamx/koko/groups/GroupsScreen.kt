@@ -40,6 +40,7 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
 import io.github.gianpamx.koko.designsystem.component.IconTile
+import io.github.gianpamx.koko.DefaultAppDispatchers
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
 import io.github.gianpamx.koko.data.SampleGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
@@ -64,7 +65,9 @@ fun GroupsScreen(
 ) {
   // No DI yet: the screen wires its own dependencies. Swap the repository here once a real one
   // exists.
-  val viewModel = viewModel { GroupsViewModel(GetGroupSummaries(InMemoryGroupRepository())) }
+  val viewModel = viewModel {
+    GroupsViewModel(GetGroupSummaries(InMemoryGroupRepository()), DefaultAppDispatchers)
+  }
   val state by viewModel.state.collectAsStateWithLifecycle()
   GroupsScreen(state, onGroupClick, onNewGroupClick, onSearchClick, onSettingsClick)
 }

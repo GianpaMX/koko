@@ -62,9 +62,11 @@ kotlin {
       implementation(libs.compose.uiToolingPreview)
       implementation(libs.androidx.lifecycle.viewmodelCompose)
       implementation(libs.androidx.lifecycle.runtimeCompose)
+      implementation(libs.kotlinx.coroutinesCore)
     }
     commonTest.dependencies {
       implementation(libs.kotlin.test)
+      implementation(libs.kotlinx.coroutinesTest)
     }
     jsMain.dependencies {
       implementation(libs.wrappers.browser)
