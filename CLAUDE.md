@@ -10,9 +10,10 @@ Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (J
 Wasm). Package: `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
-screen (`newgroup/`) and the Edit group screen (`editgroup/`) are implemented, on an in-memory
-repository (no persistence). Until Group detail exists, tapping a group card opens Edit group. The
-rest of the product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
+screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, tab row and FAB; the
+Expenses and Balances tab contents aren't built) and the Edit group screen (`editgroup/`, opened
+from Group detail) are implemented, on an in-memory repository (no persistence). The rest of the
+product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
 ## Commands

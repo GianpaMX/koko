@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
+import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupsScreen
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import kotlinx.serialization.Serializable
@@ -23,6 +24,9 @@ data object GroupsRoute : NavKey
 data object NewGroupRoute : NavKey
 
 @Serializable
+data class GroupDetailRoute(val groupId: String) : NavKey
+
+@Serializable
 data class EditGroupRoute(val groupId: String) : NavKey
 
 /**
@@ -34,6 +38,7 @@ private val NavConfiguration = SavedStateConfiguration {
     polymorphic(NavKey::class) {
       subclass(GroupsRoute::class)
       subclass(NewGroupRoute::class)
+      subclass(GroupDetailRoute::class)
       subclass(EditGroupRoute::class)
     }
   }
@@ -55,8 +60,7 @@ fun KokoNavDisplay() {
     entryProvider = entryProvider {
       entry<GroupsRoute> {
         GroupsScreen(
-          // Opens Edit group until the Group detail screen exists; that screen will link to it.
-          onGroupClick = { backStack.add(EditGroupRoute(it)) },
+          onGroupClick = { backStack.add(GroupDetailRoute(it)) },
           onNewGroupClick = { backStack.add(NewGroupRoute) },
         )
       }
@@ -66,12 +70,25 @@ fun KokoNavDisplay() {
           onCreated = { backStack.removeLastOrNull() },
         )
       }
+      entry<GroupDetailRoute> { route ->
+        GroupDetailScreen(
+          groupId = route.groupId,
+          onBack = { backStack.removeLastOrNull() },
+          onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
+        )
+      }
       entry<EditGroupRoute> { route ->
         EditGroupScreen(
           groupId = route.groupId,
+          // Group detail observes the group, so it already shows the saved changes.
           onClose = { backStack.removeLastOrNull() },
           onSaved = { backStack.removeLastOrNull() },
-          onDeleted = { backStack.removeLastOrNull() },
+          // The deleted group's detail screen goes too, landing back on the group list.
+          onDeleted = {
+            backStack.removeAll {
+              it is EditGroupRoute || it is GroupDetailRoute && it.groupId == route.groupId
+            }
+          },
         )
       }
     },
