@@ -1,15 +1,15 @@
 package io.github.gianpamx.koko.groups
 
+import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
 import io.github.gianpamx.koko.TestAppDispatchers
+import io.github.gianpamx.koko.testExpense
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.GroupSummary
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.mapper.containerColor
@@ -35,17 +35,12 @@ import kotlin.test.assertEquals
 class GroupsViewModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeGroupRepository()
+  private val expenseRepository = FakeExpenseRepository()
 
   private val ana = Participant("ana", "Ana López", AvatarColor.Pink)
   private val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
-  private val flat = GroupSummary(
-    group = Group("flat", "Flat 4B", "Rent and utilities", GroupIcon.Home, "MXN", listOf(ana, luis), ana.id),
-    totalSpent = Money(3_821_550, "MXN"),
-  )
-  private val berlin = GroupSummary(
-    group = Group("berlin", "Berlin conference", "Flights", GroupIcon.Flight, "EUR", listOf(luis), luis.id),
-    totalSpent = Money(128_440, "EUR"),
-  )
+  private val flat = Group("flat", "Flat 4B", "Rent and utilities", GroupIcon.Home, "MXN", listOf(ana, luis), ana.id)
+  private val berlin = Group("berlin", "Berlin conference", "Flights", GroupIcon.Flight, "EUR", listOf(luis), luis.id)
 
   // viewModelScope is built on Dispatchers.Main, which a plain JVM test doesn't have.
   @BeforeTest
@@ -55,11 +50,15 @@ class GroupsViewModelTest {
   fun tearDown() = Dispatchers.resetMain()
 
   private fun viewModel() =
-    GroupsViewModel(GetGroupSummaries(repository), CurrencyRepository(), TestAppDispatchers(dispatcher))
+    GroupsViewModel(
+      GetGroupSummaries(repository, expenseRepository),
+      CurrencyRepository(),
+      TestAppDispatchers(dispatcher),
+    )
 
   @Test
   fun startsEmptyBeforeTheRepositoryIsRead() = runTest(dispatcher) {
-    repository.summaries.value = listOf(flat)
+    repository.groups.value = listOf(flat)
 
     val viewModel = viewModel()
 
@@ -67,8 +66,13 @@ class GroupsViewModelTest {
   }
 
   @Test
-  fun mapsGroupSummariesToGroupItems() = runTest(dispatcher) {
-    repository.summaries.value = listOf(flat, berlin)
+  fun mapsGroupsWithTheSumOfTheirExpensesToGroupItems() = runTest(dispatcher) {
+    repository.groups.value = listOf(flat, berlin)
+    expenseRepository.expenses.value = listOf(
+      testExpense("rent", "flat", 3_000_000),
+      testExpense("groceries", "flat", 821_550),
+      testExpense("flights", "berlin", 128_440, payerId = luis.id, currency = "EUR"),
+    )
 
     val viewModel = viewModel()
     advanceUntilIdle()
@@ -105,15 +109,28 @@ class GroupsViewModelTest {
 
   @Test
   fun updatesWhenTheRepositoryEmitsAgain() = runTest(dispatcher) {
-    repository.summaries.value = listOf(flat)
+    repository.groups.value = listOf(flat)
     val viewModel = viewModel()
     advanceUntilIdle()
     assertEquals(listOf("flat"), viewModel.state.value.groups.map { it.id })
 
-    repository.summaries.value = listOf(berlin, flat)
+    repository.groups.value = listOf(berlin, flat)
     advanceUntilIdle()
 
     assertEquals(listOf("berlin", "flat"), viewModel.state.value.groups.map { it.id })
+  }
+
+  @Test
+  fun updatesTheTotalWhenAnExpenseChanges() = runTest(dispatcher) {
+    repository.groups.value = listOf(flat)
+    val viewModel = viewModel()
+    advanceUntilIdle()
+    assertEquals(0, viewModel.state.value.groups.single().totalSpent.minorUnits)
+
+    expenseRepository.expenses.value = listOf(testExpense("rent", "flat", 500))
+    advanceUntilIdle()
+
+    assertEquals(500, viewModel.state.value.groups.single().totalSpent.minorUnits)
   }
 
   @Test

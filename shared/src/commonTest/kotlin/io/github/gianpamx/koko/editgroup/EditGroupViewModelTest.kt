@@ -1,7 +1,9 @@
 package io.github.gianpamx.koko.editgroup
 
+import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
 import io.github.gianpamx.koko.TestAppDispatchers
+import io.github.gianpamx.koko.testExpense
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
@@ -45,7 +47,10 @@ class EditGroupViewModelTest {
     meParticipantId = luis.id,
   )
   // Sofía has no expenses, so she's the only one who can be removed.
-  private val repository = FakeGroupRepository(listOf(trip), mapOf(trip.id to setOf(ana.id, luis.id)))
+  private val repository = FakeGroupRepository(listOf(trip))
+  private val expenseRepository = FakeExpenseRepository(
+    listOf(testExpense("dinner", trip.id, 1_000, payerId = ana.id, beneficiaryIds = listOf(luis.id), currency = "EUR")),
+  )
   private var nextId = 0
 
   @BeforeTest
@@ -56,9 +61,9 @@ class EditGroupViewModelTest {
 
   private fun viewModel(groupId: String = trip.id) = EditGroupViewModel(
     groupId,
-    GetGroupForEdit(repository),
-    UpdateGroup(repository, IdGenerator { "new${nextId++}" }),
-    DeleteGroup(repository),
+    GetGroupForEdit(repository, expenseRepository),
+    UpdateGroup(repository, expenseRepository, IdGenerator { "new${nextId++}" }),
+    DeleteGroup(repository, expenseRepository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )
@@ -189,6 +194,7 @@ class EditGroupViewModelTest {
     advanceUntilIdle()
 
     assertEquals(listOf(trip.id), repository.deleted)
+    assertEquals(emptyList(), expenseRepository.expenses.value)
     assertFalse(viewModel.state.value.isDeleteDialogVisible)
     assertEquals(EditGroupViewModel.Result.Deleted, viewModel.state.value.result)
   }

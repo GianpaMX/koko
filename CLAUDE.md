@@ -10,9 +10,9 @@ Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (J
 Wasm). Package: `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
-screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, tab row and FAB; the
-Expenses and Balances tab contents aren't built) and the Edit group screen (`editgroup/`, opened
-from Group detail) are implemented, on an in-memory repository (no persistence). The rest of the
+screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses tab and FAB; the
+Balances tab content isn't built) and the Edit group screen (`editgroup/`, opened from Group
+detail) are implemented, on an in-memory repository (no persistence). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
@@ -49,8 +49,9 @@ Business rules live in `:domain`, UI and everything else in `:shared`; the other
 per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
-  (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`), `repository/` interfaces and
-  `usecase/` classes. Its only dependency is `kotlinx-coroutines-core`. It must stay free of
+  (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`, `Expense`, `ExpenseIcon`, `Payer`),
+  `repository/` interfaces and `usecase/` classes. Its only dependencies are
+  `kotlinx-coroutines-core` and `kotlinx-datetime` (exposed as `api`, for `LocalDate`). It must stay free of
   Compose, Android, iOS, web and DI-framework types: no `Color`, no `DrawableResource`, no
   `expect`/`actual`. It has no Android target on purpose; `:shared`'s Android target consumes its
   `jvm` target.
@@ -90,7 +91,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `designsystem/component/` | Reusable composables shared by more than one screen                      |
 | `mapper/`                 | Domain entity → UI type conversions                                      |
 | `di/`                     | Koin modules (`appModule`)                                               |
-| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock), |
+| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`,       |
+|                           | `InMemoryExpenseRepository`, mocks),                                     |
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |

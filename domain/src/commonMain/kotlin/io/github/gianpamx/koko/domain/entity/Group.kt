@@ -28,4 +28,10 @@ data class Group(
 data class GroupSummary(
   val group: Group,
   val totalSpent: Money,
-)
+) {
+  companion object {
+    /** [group] with the sum of [expenses], which must all be its own. */
+    fun of(group: Group, expenses: List<Expense>) =
+      GroupSummary(group, expenses.map { it.total }.sum(group.currency))
+  }
+}

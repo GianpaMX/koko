@@ -27,6 +27,8 @@ kotlin {
   sourceSets {
     commonMain.dependencies {
       implementation(libs.kotlinx.coroutinesCore)
+      // api: entities expose LocalDate, so :shared sees it too.
+      api(libs.kotlinx.datetime)
     }
     commonTest.dependencies {
       implementation(libs.kotlin.test)

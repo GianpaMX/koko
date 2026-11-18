@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
@@ -7,10 +8,11 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,31 +24,49 @@ class GetGroupSummaryTest {
     Group(id, name, "", GroupIcon.Home, "MXN", listOf(ana), ana.id)
 
   @Test
-  fun emitsTheGroupWithThatId() = runTest {
-    val repository = FakeGroupRepository(listOf(group("a"), group("b")))
+  fun emitsTheGroupWithThatIdAndTheSumOfItsExpenses() = runTest {
+    val groups = FakeGroupRepository(listOf(group("a"), group("b")))
+    val expenses = FakeExpenseRepository(
+      listOf(testExpense("b1", "b", 1_000), testExpense("b2", "b", 234), testExpense("a1", "a", 99)),
+    )
 
-    val summary = GetGroupSummary(repository)("b").first()
+    val summary = GetGroupSummary(groups, expenses)("b").first()
 
-    assertEquals(GroupSummary(group("b"), Money.zero("MXN")), summary)
+    assertEquals(GroupSummary(group("b"), Money(1_234, "MXN")), summary)
   }
 
   @Test
   fun emitsNullWhenThereIsNoSuchGroup() = runTest {
-    val repository = FakeGroupRepository(listOf(group("a")))
+    val groups = FakeGroupRepository(listOf(group("a")))
 
-    assertNull(GetGroupSummary(repository)("missing").first())
+    assertNull(GetGroupSummary(groups, FakeExpenseRepository())("missing").first())
   }
 
   @Test
-  fun emitsAgainOnlyWhenThatGroupChanges() = runTest {
-    val a = GroupSummary(group("a"), Money.zero("MXN"))
-    val renamed = GroupSummary(group("a", "Renamed"), Money.zero("MXN"))
-    val b = GroupSummary(group("b"), Money.zero("MXN"))
-    val repository = object : GroupRepository by FakeGroupRepository() {
-      // Adding b leaves a untouched, so it isn't emitted twice; deleting a emits null.
-      override fun observeGroupSummaries() = flowOf(listOf(a), listOf(a, b), listOf(renamed, b), listOf(b))
+  fun emitsAgainOnlyWhenThatGroupOrItsExpensesChange() = runTest {
+    val a = group("a")
+    val renamed = group("a", "Renamed")
+    val groups = FakeGroupRepository(listOf(a))
+    val expenses = FakeExpenseRepository()
+    val emitted = mutableListOf<GroupSummary?>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      GetGroupSummary(groups, expenses)("a").toList(emitted)
     }
 
-    assertEquals(listOf(a, renamed, null), GetGroupSummary(repository)("a").toList())
+    groups.createGroup(group("b")) // Another group: nothing new for a.
+    expenses.expenses.value = listOf(testExpense("b1", "b", 500)) // Another group's expense: same.
+    groups.updateGroup(renamed)
+    expenses.expenses.value += testExpense("a1", "a", 300)
+    groups.deleteGroup("a")
+
+    assertEquals(
+      listOf(
+        GroupSummary(a, Money.zero("MXN")),
+        GroupSummary(renamed, Money.zero("MXN")),
+        GroupSummary(renamed, Money(300, "MXN")),
+        null,
+      ),
+      emitted,
+    )
   }
 }

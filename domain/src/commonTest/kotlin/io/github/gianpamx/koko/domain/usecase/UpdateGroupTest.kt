@@ -1,11 +1,13 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,9 +18,11 @@ class UpdateGroupTest {
   private val ana = Participant("ana", "Ana López", AvatarColor.Pink)
   private val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
   private val original = Group("trip", "Trip", "", GroupIcon.Landscape, "MXN", listOf(ana, luis), ana.id)
-  private val repository = FakeGroupRepository(listOf(original), mapOf("trip" to setOf(ana.id)))
+  private val repository = FakeGroupRepository(listOf(original))
+  // Ana has paid for something, so she's locked; Luis isn't.
+  private val expenses = FakeExpenseRepository(listOf(testExpense("dinner", "trip", 1_000, payerId = ana.id)))
   private var nextId = 0
-  private val updateGroup = UpdateGroup(repository, IdGenerator { "new${nextId++}" })
+  private val updateGroup = UpdateGroup(repository, expenses, IdGenerator { "new${nextId++}" })
 
   private val valid = GroupEdit(
     id = "trip",

@@ -3,14 +3,17 @@ package io.github.gianpamx.koko.di
 import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.DefaultAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.data.InMemoryExpenseRepository
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
 import io.github.gianpamx.koko.data.UuidIdGenerator
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
@@ -25,11 +28,13 @@ import org.koin.dsl.module
 val appModule = module {
   single<AppDispatchers> { DefaultAppDispatchers }
   single<GroupRepository> { InMemoryGroupRepository() }
+  single<ExpenseRepository> { InMemoryExpenseRepository() }
   single { CurrencyRepository() }
   single<IdGenerator> { UuidIdGenerator() }
   factoryOf(::GetGroupSummaries)
   factoryOf(::CreateGroup)
   factoryOf(::GetGroupSummary)
+  factoryOf(::GetGroupExpenses)
   factoryOf(::GetGroupForEdit)
   factoryOf(::UpdateGroup)
   factoryOf(::DeleteGroup)

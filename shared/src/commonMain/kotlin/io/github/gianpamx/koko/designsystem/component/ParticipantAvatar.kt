@@ -77,6 +77,7 @@ fun AvatarStack(
   max: Int = 4,
   size: Dp = 28.dp,
   borderColor: Color = MaterialTheme.colorScheme.surface,
+  borderWidth: Dp = 2.dp,
 ) {
   val description =
     pluralStringResource(Res.plurals.participants_count, avatars.size, avatars.size)
@@ -91,6 +92,7 @@ fun AvatarStack(
         contentColor = avatar.contentColor,
         size = size,
         borderColor = borderColor,
+        borderWidth = borderWidth,
       )
     }
     val overflow = avatars.size - max
@@ -101,6 +103,7 @@ fun AvatarStack(
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         size = size,
         borderColor = borderColor,
+        borderWidth = borderWidth,
       )
     }
   }

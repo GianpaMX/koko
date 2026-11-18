@@ -5,7 +5,10 @@ import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.participantIds
+import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import kotlinx.coroutines.flow.first
 
 /** What the user changed in an existing group. */
 data class GroupEdit(
@@ -29,6 +32,7 @@ data class EditedParticipant(val id: String?, val name: String, val color: Avata
  */
 class UpdateGroup(
   private val groupRepository: GroupRepository,
+  private val expenseRepository: ExpenseRepository,
   private val idGenerator: IdGenerator,
 ) {
   suspend operator fun invoke(edit: GroupEdit): Group {
@@ -37,7 +41,8 @@ class UpdateGroup(
     require(edit.participants.isNotEmpty()) { "A group needs at least one participant" }
     require(edit.meIndex in edit.participants.indices) { "Choose who you are" }
     val keptIds = edit.participants.mapNotNull { it.id }.toSet()
-    val removedWithExpenses = groupRepository.getParticipantIdsWithExpenses(edit.id) - keptIds
+    val withExpenses = expenseRepository.observeExpenses(edit.id).first().participantIds()
+    val removedWithExpenses = withExpenses - keptIds
     require(removedWithExpenses.isEmpty()) { "Participants with expenses can't be removed" }
     val participants = edit.participants.map {
       val participantName = it.name.trim()

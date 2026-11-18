@@ -1,16 +1,22 @@
 package io.github.gianpamx.koko.groupdetail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -26,7 +32,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,12 +43,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.data.SampleExpenses
 import io.github.gianpamx.koko.data.SampleGroupSummaries
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
@@ -47,7 +60,17 @@ import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.expense_date
+import koko.shared.generated.resources.expense_legend
+import koko.shared.generated.resources.expense_legend_everyone
 import koko.shared.generated.resources.group_detail_add_expense
+import koko.shared.generated.resources.group_detail_no_expenses
+import koko.shared.generated.resources.group_detail_no_expenses_body
+import koko.shared.generated.resources.ic_arrow_forward
+import koko.shared.generated.resources.list_last_two
+import koko.shared.generated.resources.list_separator
+import koko.shared.generated.resources.months_short
+import koko.shared.generated.resources.weekdays_short
 import koko.shared.generated.resources.group_detail_add_participant
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.group_detail_currency
@@ -62,7 +85,11 @@ import koko.shared.generated.resources.ic_edit
 import koko.shared.generated.resources.ic_payments
 import koko.shared.generated.resources.ic_person_add
 import koko.shared.generated.resources.ic_receipt_long
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.number
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -74,6 +101,7 @@ fun GroupDetailScreen(
   onEditClick: () -> Unit = {},
   onAddParticipantClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
+  onExpenseClick: (expenseId: String) -> Unit = {},
 ) {
   val viewModel = koinViewModel<GroupDetailViewModel>(key = groupId) { parametersOf(groupId) }
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,6 +115,7 @@ fun GroupDetailScreen(
     onEditClick = onEditClick,
     onAddParticipantClick = onAddParticipantClick,
     onAddExpenseClick = onAddExpenseClick,
+    onExpenseClick = onExpenseClick,
     onTabSelect = viewModel::onTabSelect,
   )
 }
@@ -98,6 +127,7 @@ fun GroupDetailScreen(
   onEditClick: () -> Unit = {},
   onAddParticipantClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
+  onExpenseClick: (expenseId: String) -> Unit = {},
   onTabSelect: (Tab) -> Unit = {},
 ) {
   Scaffold(
@@ -117,8 +147,12 @@ fun GroupDetailScreen(
     Column(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
       GroupHeader(header, onAddParticipantClick)
       GroupTabs(state.selectedTab, onTabSelect)
-      // The Expenses list and the Balances tab aren't built yet.
-      Box(Modifier.fillMaxWidth().weight(1f))
+      val body = Modifier.fillMaxWidth().weight(1f)
+      when (state.selectedTab) {
+        Tab.Expenses -> ExpenseList(state.expenses, onExpenseClick, body)
+        // The Balances tab isn't built yet.
+        Tab.Balances -> Box(body)
+      }
     }
   }
 }
@@ -271,6 +305,171 @@ private fun GroupTabs(selected: Tab, onTabSelect: (Tab) -> Unit) {
   }
 }
 
+@Composable
+private fun ExpenseList(
+  expenses: List<GroupDetailViewModel.ExpenseItem>,
+  onExpenseClick: (expenseId: String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (expenses.isEmpty()) {
+    NoExpenses(modifier)
+    return
+  }
+  // Like a chat: opens at the newest (last) expense. LazyColumn clamps the index so the last row
+  // sits at the bottom, while a list that fits stays top-aligned (unlike reverseLayout).
+  val listState = rememberLazyListState(initialFirstVisibleItemIndex = expenses.lastIndex)
+  // When a newer expense is added, scroll down to it. Edits, or an expense added further up
+  // because of its date, leave the scroll position alone.
+  val lastId = expenses.last().id
+  var shownLastId by rememberSaveable { mutableStateOf(lastId) }
+  LaunchedEffect(lastId) {
+    if (lastId != shownLastId) {
+      shownLastId = lastId
+      listState.animateScrollToItem(expenses.lastIndex)
+    }
+  }
+  LazyColumn(
+    modifier = modifier,
+    state = listState,
+    // Bottom space so the last row can scroll clear of the FAB.
+    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+  ) {
+    items(expenses, key = { it.id }) { expense ->
+      ExpenseRow(expense, onClick = { onExpenseClick(expense.id) })
+    }
+  }
+}
+
+@Composable
+private fun NoExpenses(modifier: Modifier = Modifier) {
+  Column(
+    modifier = modifier.padding(horizontal = 32.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Text(
+      text = stringResource(Res.string.group_detail_no_expenses),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+      text = stringResource(Res.string.group_detail_no_expenses_body),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+    )
+  }
+}
+
+@Composable
+private fun ExpenseRow(expense: GroupDetailViewModel.ExpenseItem, onClick: () -> Unit) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .heightIn(min = 76.dp)
+      .padding(start = 16.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    IconTile(
+      icon = painterResource(expense.icon),
+      containerColor = MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      size = 44.dp,
+      iconSize = 24.dp,
+      cornerRadius = 14.dp,
+    )
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Text(
+        text = expense.name,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = expense.date.format(),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(Modifier.size(3.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+        ExpenseLegend(expense)
+      }
+    }
+    Text(
+      text = expense.amount.format(),
+      style = MaterialTheme.typography.bodyLarge.copy(
+        fontWeight = FontWeight.Medium,
+        fontFeatureSettings = "tnum",
+      ),
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+  }
+}
+
+/** Payer avatars → beneficiary avatars, read out as "Paid by Ana and Sofía, for everyone". */
+@Composable
+private fun ExpenseLegend(expense: GroupDetailViewModel.ExpenseItem) {
+  val forWhom = if (expense.isForEveryone) {
+    stringResource(Res.string.expense_legend_everyone)
+  } else {
+    joinNames(expense.beneficiaries.map { it.firstName })
+  }
+  val description =
+    stringResource(Res.string.expense_legend, joinNames(expense.payers.map { it.firstName }), forWhom)
+  Row(
+    modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    LegendAvatars(expense.payers)
+    Icon(
+      painter = painterResource(Res.drawable.ic_arrow_forward),
+      contentDescription = null,
+      modifier = Modifier.size(14.dp),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    LegendAvatars(expense.beneficiaries)
+  }
+}
+
+@Composable
+private fun LegendAvatars(people: List<GroupDetailViewModel.Person>) {
+  AvatarStack(people.map { it.avatar }, size = 20.dp, borderWidth = 1.5.dp)
+}
+
+/** "Ana", "Ana and Luis", "Ana, Luis and Sofía". */
+@Composable
+private fun joinNames(names: List<String>): String = when (names.size) {
+  0 -> ""
+  1 -> names.single()
+  else -> stringResource(
+    Res.string.list_last_two,
+    names.dropLast(1).joinToString(stringResource(Res.string.list_separator)),
+    names.last(),
+  )
+}
+
+/** "Sat, Nov 9". */
+@Composable
+private fun LocalDate.format(): String {
+  val weekdays = stringArrayResource(Res.array.weekdays_short)
+  val months = stringArrayResource(Res.array.months_short)
+  // The arrays can be empty for a frame while resources load.
+  if (weekdays.size < 7 || months.size < 12) return ""
+  return stringResource(
+    Res.string.expense_date,
+    weekdays[dayOfWeek.isoDayNumber - 1],
+    months[month.number - 1],
+    day,
+  )
+}
+
 private val Tab.label
   get() = when (this) {
     Tab.Expenses -> Res.string.group_detail_tab_expenses
@@ -283,9 +482,16 @@ private val Tab.icon
     Tab.Balances -> Res.drawable.ic_account_balance_wallet
   }
 
-private val PreviewState = GroupDetailViewModel.State(
-  header = SampleGroupSummaries.first().toHeader(CurrencyRepository()),
-)
+private val PreviewState = SampleGroupSummaries.first().let { oaxaca ->
+  val currencies = CurrencyRepository()
+  GroupDetailViewModel.State(
+    header = oaxaca.toHeader(currencies),
+    expenses = SampleExpenses
+      .filter { it.groupId == oaxaca.group.id }
+      .sortedBy { it.date } // As GetGroupExpenses does: newest last.
+      .map { it.toItem(oaxaca.group, currencies) },
+  )
+}
 
 @Preview
 @Composable
@@ -297,4 +503,16 @@ private fun GroupDetailScreenLightPreview() {
 @Composable
 private fun GroupDetailScreenDarkPreview() {
   KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailNoExpensesLightPreview() {
+  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewState.copy(expenses = emptyList())) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailNoExpensesDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(expenses = emptyList())) }
 }

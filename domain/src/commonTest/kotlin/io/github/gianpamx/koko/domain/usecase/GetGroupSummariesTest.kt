@@ -1,33 +1,56 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.FakeExpenseRepository
+import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.FakeGroupRepository
-import io.github.gianpamx.koko.domain.repository.GroupRepository
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
+import io.github.gianpamx.koko.domain.testExpense
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GetGroupSummariesTest {
-  @Test
-  fun emitsWhatTheRepositoryEmitsInOrder() = runTest {
-    val ana = Participant("ana", "Ana López", AvatarColor.Pink)
-    fun summary(id: String) = GroupSummary(
-      Group(id, id, "", GroupIcon.Home, "MXN", listOf(ana), ana.id),
-      Money(100, "MXN"),
-    )
-    val first = listOf(summary("b"), summary("a"))
-    val second = first + summary("c")
-    val repository = object : GroupRepository by FakeGroupRepository() {
-      override fun observeGroupSummaries() = flowOf(first, second)
-    }
+  private val ana = Participant("ana", "Ana López", AvatarColor.Pink)
+  private fun group(id: String, currency: String = "MXN") =
+    Group(id, id, "", GroupIcon.Home, currency, listOf(ana), ana.id)
 
-    assertEquals(listOf(first, second), GetGroupSummaries(repository)().toList())
+  @Test
+  fun keepsTheRepositoryOrderAndSumsEachGroupsExpenses() = runTest {
+    val groups = FakeGroupRepository(listOf(group("b"), group("a", "EUR"), group("empty")))
+    val expenses = FakeExpenseRepository(
+      listOf(
+        testExpense("b1", "b", 1_000),
+        testExpense("a1", "a", 250, currency = "EUR"),
+        testExpense("b2", "b", 500),
+      ),
+    )
+
+    val summaries = GetGroupSummaries(groups, expenses)().first()
+
+    assertEquals(
+      listOf(
+        GroupSummary(group("b"), Money(1_500, "MXN")),
+        GroupSummary(group("a", "EUR"), Money(250, "EUR")),
+        GroupSummary(group("empty"), Money.zero("MXN")),
+      ),
+      summaries,
+    )
+  }
+
+  @Test
+  fun emitsAgainWhenAnExpenseChanges() = runTest {
+    val groups = FakeGroupRepository(listOf(group("a")))
+    val expenses = FakeExpenseRepository()
+    val getGroupSummaries = GetGroupSummaries(groups, expenses)
+    assertEquals(Money.zero("MXN"), getGroupSummaries().first().single().totalSpent)
+
+    expenses.expenses.value = listOf(testExpense("a1", "a", 700))
+
+    assertEquals(Money(700, "MXN"), getGroupSummaries().first().single().totalSpent)
   }
 }

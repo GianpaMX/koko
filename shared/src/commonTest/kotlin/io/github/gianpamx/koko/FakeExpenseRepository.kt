@@ -1,0 +1,21 @@
+package io.github.gianpamx.koko
+
+import io.github.gianpamx.koko.domain.entity.Expense
+import io.github.gianpamx.koko.domain.repository.ExpenseRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+/** Keeps expenses in memory; tests change [expenses] to make it emit again. */
+class FakeExpenseRepository(expenses: List<Expense> = emptyList()) : ExpenseRepository {
+  val expenses = MutableStateFlow(expenses)
+
+  override fun observeExpenses() = expenses
+
+  override fun observeExpenses(groupId: String) =
+    expenses.map { all -> all.filter { it.groupId == groupId } }
+
+  override suspend fun deleteExpenses(groupId: String) {
+    expenses.update { all -> all.filterNot { it.groupId == groupId } }
+  }
+}

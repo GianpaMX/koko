@@ -1,26 +1,25 @@
 package io.github.gianpamx.koko.domain.repository
 
 import io.github.gianpamx.koko.domain.entity.Group
-import io.github.gianpamx.koko.domain.entity.GroupSummary
 import kotlinx.coroutines.flow.Flow
 
-/** Where groups come from. Implemented outside the domain (in-memory, database, network). */
+/**
+ * Where groups come from. Implemented outside the domain (in-memory, database, network). It knows
+ * nothing about expenses: totals and who has expenses come from [ExpenseRepository].
+ */
 interface GroupRepository {
-  /** Emits every group with its total, and again whenever any of them changes. */
-  fun observeGroupSummaries(): Flow<List<GroupSummary>>
+  /** Emits every group, and again whenever any of them changes. */
+  fun observeGroups(): Flow<List<Group>>
 
   /** The group with [id], or null if there's none. */
   suspend fun getGroup(id: String): Group?
 
-  /** Stores a new group, which starts with nothing spent. */
+  /** Stores a new group. */
   suspend fun createGroup(group: Group)
 
-  /** Replaces the stored group that has the same id. What was spent in it is kept. */
+  /** Replaces the stored group that has the same id. */
   suspend fun updateGroup(group: Group)
 
-  /** Removes the group with [id] together with everything spent in it. */
+  /** Removes the group with [id]. Its expenses are removed through [ExpenseRepository]. */
   suspend fun deleteGroup(id: String)
-
-  /** Ids of the participants of group [groupId] who paid for or share in at least one expense. */
-  suspend fun getParticipantIdsWithExpenses(groupId: String): Set<String>
 }
