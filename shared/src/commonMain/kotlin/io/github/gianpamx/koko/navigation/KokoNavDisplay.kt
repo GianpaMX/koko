@@ -11,6 +11,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupsScreen
+import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -29,6 +30,9 @@ data class GroupDetailRoute(val groupId: String) : NavKey
 @Serializable
 data class EditGroupRoute(val groupId: String) : NavKey
 
+@Serializable
+data class NewExpenseRoute(val groupId: String) : NavKey
+
 /**
  * Non-JVM targets can't find [NavKey] subclasses by reflection, so the back stack needs every route
  * registered here to save and restore itself. Add new routes to this list.
@@ -40,6 +44,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(NewGroupRoute::class)
       subclass(GroupDetailRoute::class)
       subclass(EditGroupRoute::class)
+      subclass(NewExpenseRoute::class)
     }
   }
 }
@@ -75,6 +80,15 @@ fun KokoNavDisplay() {
           groupId = route.groupId,
           onBack = { backStack.removeLastOrNull() },
           onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
+          onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
+        )
+      }
+      entry<NewExpenseRoute> { route ->
+        NewExpenseScreen(
+          groupId = route.groupId,
+          onClose = { backStack.removeLastOrNull() },
+          // Group detail observes the expenses and scrolls to the new one if it's the newest.
+          onSaved = { backStack.removeLastOrNull() },
         )
       }
       entry<EditGroupRoute> { route ->

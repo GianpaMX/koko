@@ -15,6 +15,10 @@ class FakeExpenseRepository(expenses: List<Expense> = emptyList()) : ExpenseRepo
   override fun observeExpenses(groupId: String) =
     expenses.map { all -> all.filter { it.groupId == groupId } }
 
+  override suspend fun createExpense(expense: Expense) {
+    expenses.update { it + expense }
+  }
+
   override suspend fun deleteExpenses(groupId: String) {
     expenses.update { all -> all.filterNot { it.groupId == groupId } }
   }

@@ -24,6 +24,10 @@ class InMemoryExpenseRepository : ExpenseRepository {
   override fun observeExpenses(groupId: String): Flow<List<Expense>> =
     expenses.map { all -> all.filter { it.groupId == groupId } }
 
+  override suspend fun createExpense(expense: Expense) {
+    expenses.update { it + expense }
+  }
+
   override suspend fun deleteExpenses(groupId: String) {
     expenses.update { all -> all.filterNot { it.groupId == groupId } }
   }

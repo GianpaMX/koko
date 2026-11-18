@@ -58,9 +58,9 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.format
+import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import koko.shared.generated.resources.Res
-import koko.shared.generated.resources.expense_date
 import koko.shared.generated.resources.expense_legend
 import koko.shared.generated.resources.expense_legend_everyone
 import koko.shared.generated.resources.group_detail_add_expense
@@ -69,8 +69,6 @@ import koko.shared.generated.resources.group_detail_no_expenses_body
 import koko.shared.generated.resources.ic_arrow_forward
 import koko.shared.generated.resources.list_last_two
 import koko.shared.generated.resources.list_separator
-import koko.shared.generated.resources.months_short
-import koko.shared.generated.resources.weekdays_short
 import koko.shared.generated.resources.group_detail_add_participant
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.group_detail_currency
@@ -85,11 +83,7 @@ import koko.shared.generated.resources.ic_edit
 import koko.shared.generated.resources.ic_payments
 import koko.shared.generated.resources.ic_person_add
 import koko.shared.generated.resources.ic_receipt_long
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.number
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -393,7 +387,7 @@ private fun ExpenseRow(expense: GroupDetailViewModel.ExpenseItem, onClick: () ->
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-          text = expense.date.format(),
+          text = expense.date.formatWeekdayMonthDay(),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -452,21 +446,6 @@ private fun joinNames(names: List<String>): String = when (names.size) {
     Res.string.list_last_two,
     names.dropLast(1).joinToString(stringResource(Res.string.list_separator)),
     names.last(),
-  )
-}
-
-/** "Sat, Nov 9". */
-@Composable
-private fun LocalDate.format(): String {
-  val weekdays = stringArrayResource(Res.array.weekdays_short)
-  val months = stringArrayResource(Res.array.months_short)
-  // The arrays can be empty for a frame while resources load.
-  if (weekdays.size < 7 || months.size < 12) return ""
-  return stringResource(
-    Res.string.expense_date,
-    weekdays[dayOfWeek.isoDayNumber - 1],
-    months[month.number - 1],
-    day,
   )
 }
 

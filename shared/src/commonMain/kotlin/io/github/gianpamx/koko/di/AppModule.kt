@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.di
 
 import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.DefaultAppDispatchers
+import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.InMemoryExpenseRepository
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
@@ -9,8 +10,10 @@ import io.github.gianpamx.koko.data.UuidIdGenerator
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
@@ -19,10 +22,14 @@ import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
+import io.github.gianpamx.koko.newexpense.NewExpenseViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /** The app's object graph. `:domain` knows nothing about Koin; its classes are bound here. */
 val appModule = module {
@@ -31,8 +38,11 @@ val appModule = module {
   single<ExpenseRepository> { InMemoryExpenseRepository() }
   single { CurrencyRepository() }
   single<IdGenerator> { UuidIdGenerator() }
+  single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
   factoryOf(::GetGroupSummaries)
   factoryOf(::CreateGroup)
+  factoryOf(::GetGroup)
+  factoryOf(::CreateExpense)
   factoryOf(::GetGroupSummary)
   factoryOf(::GetGroupExpenses)
   factoryOf(::GetGroupForEdit)
@@ -40,7 +50,8 @@ val appModule = module {
   factoryOf(::DeleteGroup)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)
-  // Their groupId comes from parametersOf in GroupDetailScreen and EditGroupScreen.
+  // Their groupId comes from parametersOf in GroupDetailScreen, NewExpenseScreen and EditGroupScreen.
   viewModelOf(::GroupDetailViewModel)
+  viewModelOf(::NewExpenseViewModel)
   viewModelOf(::EditGroupViewModel)
 }

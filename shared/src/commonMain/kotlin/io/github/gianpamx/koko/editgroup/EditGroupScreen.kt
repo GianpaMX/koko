@@ -25,12 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.designsystem.component.FormTopBar
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.groupform.GroupFormCallbacks
 import io.github.gianpamx.koko.groupform.GroupFormContent
 import io.github.gianpamx.koko.groupform.GroupFormState
-import io.github.gianpamx.koko.groupform.GroupFormTopBar
 import io.github.gianpamx.koko.groupform.GroupIconOption
 import io.github.gianpamx.koko.groupform.ParticipantItem
 import io.github.gianpamx.koko.mapper.drawable
@@ -110,7 +110,7 @@ fun EditGroupScreen(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
     topBar = {
-      GroupFormTopBar(
+      FormTopBar(
         title = stringResource(Res.string.edit_group_title),
         actionLabel = stringResource(Res.string.edit_group_save),
         actionEnabled = state.canSave,

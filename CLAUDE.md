@@ -11,8 +11,9 @@ Wasm). Package: `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses tab and FAB; the
-Balances tab content isn't built) and the Edit group screen (`editgroup/`, opened from Group
-detail) are implemented, on an in-memory repository (no persistence). The rest of the
+Balances tab content isn't built), the Edit group screen (`editgroup/`, opened from Group detail)
+and the New expense screen (`newexpense/`, from Group detail's FAB) are implemented, on in-memory
+repositories (no persistence). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
@@ -96,6 +97,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
+| `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
 - **Theme.** Wrap UI in `KokoTheme`. It uses `dynamicLightColorScheme` / `dynamicDarkColorScheme` on
@@ -122,7 +124,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   (`main`/`io`/`default`) in its constructor and launches with
   `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass
   `TestAppDispatchers(StandardTestDispatcher())` and drive it with `advanceUntilIdle()`
-  (`groups/GroupsViewModelTest.kt` is the reference).
+  (`groups/GroupsViewModelTest.kt` is the reference). Likewise today's date comes from an injected
+  `Today`, never from the system clock directly, so tests can pin it.
 - **Navigation 3.** Routes are `@Serializable` objects/classes implementing `NavKey` in
   `navigation/KokoNavDisplay.kt`. Register every new route in its `SavedStateConfiguration`
   polymorphic module (non-JVM targets need it to save the back stack) and add an `entry<Route>`.

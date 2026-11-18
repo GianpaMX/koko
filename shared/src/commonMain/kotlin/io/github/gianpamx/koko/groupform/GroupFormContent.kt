@@ -9,16 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,53 +32,15 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.label
 import koko.shared.generated.resources.Res
-import koko.shared.generated.resources.group_form_close
 import koko.shared.generated.resources.group_form_description
 import koko.shared.generated.resources.group_form_description_placeholder
 import koko.shared.generated.resources.group_form_name
 import koko.shared.generated.resources.group_form_name_required
 import koko.shared.generated.resources.group_form_optional
-import koko.shared.generated.resources.ic_close
 import koko.shared.generated.resources.new_group_add_later
 import koko.shared.generated.resources.new_group_who_are_you
 import koko.shared.generated.resources.new_group_who_are_you_body
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-/** The top bar of the group form: ✕, a title and the filled button that saves (Create / Save). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun GroupFormTopBar(
-  title: String,
-  actionLabel: String,
-  actionEnabled: Boolean,
-  onClose: () -> Unit,
-  onAction: () -> Unit,
-) {
-  TopAppBar(
-    title = { Text(title) },
-    navigationIcon = {
-      IconButton(onClick = onClose) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_close),
-          contentDescription = stringResource(Res.string.group_form_close),
-        )
-      }
-    },
-    actions = {
-      Button(
-        onClick = onAction,
-        enabled = actionEnabled,
-        modifier = Modifier.padding(end = 12.dp),
-      ) {
-        Text(actionLabel)
-      }
-    },
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surface,
-    ),
-  )
-}
 
 /**
  * The scrolling body of New group and Edit group: icon, name, description, currency, participants
