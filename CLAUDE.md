@@ -87,6 +87,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `designsystem/`           | `KokoTheme`, color schemes, typography, logo                             |
 | `designsystem/component/` | Reusable composables shared by more than one screen                      |
 | `mapper/`                 | Domain entity → UI type conversions                                      |
+| `di/`                     | Koin modules (`appModule`)                                               |
 | `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock)   |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
@@ -101,9 +102,13 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   composables never import `domain`.
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
-  are plain functions on the ViewModel. It takes its use cases as constructor parameters. There
-  is no DI: the screen wires them by hand in `viewModel { XViewModel(GetX(repository)) }` (the
-  initializer lambda is required on JS/Wasm).
+  are plain functions on the ViewModel. It takes its use cases as constructor parameters.
+- **DI (Koin).** Every binding lives in `di/AppModule.kt`: `single` for repositories and
+  `AppDispatchers`, `factoryOf(::X)` for use cases, `viewModelOf(::XViewModel)` for ViewModels.
+  `App()` starts Koin with `KoinApplication(configuration = koinConfiguration { … })`, so the
+  launchers need nothing. Screens get their ViewModel with `koinViewModel<XViewModel>()`. `:domain`
+  never sees Koin; its classes are bound from `:shared`. `di/AppModuleTest.kt` (`jvmTest`) runs
+  `appModule.verify()` to catch missing bindings.
 - **Dispatchers.** A ViewModel never uses `Dispatchers` directly. It takes `AppDispatchers`
   (`main`/`io`/`default`) in its constructor and launches with
   `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass

@@ -35,15 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
 import io.github.gianpamx.koko.designsystem.component.IconTile
-import io.github.gianpamx.koko.DefaultAppDispatchers
-import io.github.gianpamx.koko.data.InMemoryGroupRepository
 import io.github.gianpamx.koko.data.SampleGroupSummaries
-import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.group_total_spent
 import koko.shared.generated.resources.groups_new_group
@@ -55,6 +51,7 @@ import koko.shared.generated.resources.ic_search
 import koko.shared.generated.resources.ic_settings
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun GroupsScreen(
@@ -63,11 +60,7 @@ fun GroupsScreen(
   onSearchClick: () -> Unit = {},
   onSettingsClick: () -> Unit = {},
 ) {
-  // No DI yet: the screen wires its own dependencies. Swap the repository here once a real one
-  // exists.
-  val viewModel = viewModel {
-    GroupsViewModel(GetGroupSummaries(InMemoryGroupRepository()), DefaultAppDispatchers)
-  }
+  val viewModel = koinViewModel<GroupsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
   GroupsScreen(state, onGroupClick, onNewGroupClick, onSearchClick, onSettingsClick)
 }

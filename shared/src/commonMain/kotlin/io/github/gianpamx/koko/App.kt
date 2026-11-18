@@ -2,11 +2,16 @@ package io.github.gianpamx.koko
 
 import androidx.compose.runtime.Composable
 import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.di.appModule
 import io.github.gianpamx.koko.groups.GroupsScreen
+import org.koin.compose.KoinApplication
+import org.koin.dsl.koinConfiguration
 
 @Composable
 fun App() {
-  KokoTheme {
-    GroupsScreen()
+  KoinApplication(configuration = koinConfiguration { modules(appModule) }) {
+    KokoTheme {
+      GroupsScreen()
+    }
   }
 }
