@@ -1,0 +1,59 @@
+package io.github.gianpamx.koko.domain.usecase
+
+import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.repository.GroupRepository
+
+/** What the user changed in an existing group. */
+data class GroupEdit(
+  val id: String,
+  val name: String,
+  val description: String,
+  val icon: GroupIcon,
+  /** ISO 4217 code, e.g. "MXN". */
+  val currency: String,
+  val participants: List<EditedParticipant>,
+  /** Index into [participants] of the person using the app. */
+  val meIndex: Int,
+)
+
+/** A participant in an edited group. [id] is null for someone added while editing. */
+data class EditedParticipant(val id: String?, val name: String, val color: AvatarColor)
+
+/**
+ * Validates and stores the changes to a group. It follows the same rules as [CreateGroup], and
+ * also refuses to drop a participant who already has expenses. New participants get ids.
+ */
+class UpdateGroup(
+  private val groupRepository: GroupRepository,
+  private val idGenerator: IdGenerator,
+) {
+  suspend operator fun invoke(edit: GroupEdit): Group {
+    val name = edit.name.trim()
+    require(name.isNotEmpty()) { "A group needs a name" }
+    require(edit.participants.isNotEmpty()) { "A group needs at least one participant" }
+    require(edit.meIndex in edit.participants.indices) { "Choose who you are" }
+    val keptIds = edit.participants.mapNotNull { it.id }.toSet()
+    val removedWithExpenses = groupRepository.getParticipantIdsWithExpenses(edit.id) - keptIds
+    require(removedWithExpenses.isEmpty()) { "Participants with expenses can't be removed" }
+    val participants = edit.participants.map {
+      val participantName = it.name.trim()
+      require(participantName.isNotEmpty()) { "A participant needs a name" }
+      Participant(it.id ?: idGenerator.newId(), participantName, it.color)
+    }
+    val group = Group(
+      id = edit.id,
+      name = name,
+      description = edit.description.trim(),
+      icon = edit.icon,
+      currency = edit.currency,
+      participants = participants,
+      meParticipantId = participants[edit.meIndex].id,
+    )
+    groupRepository.updateGroup(group)
+    return group
+  }
+}

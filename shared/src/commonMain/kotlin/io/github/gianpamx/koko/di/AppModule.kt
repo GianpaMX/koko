@@ -8,7 +8,11 @@ import io.github.gianpamx.koko.data.UuidIdGenerator
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
+import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.domain.usecase.UpdateGroup
+import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -23,6 +27,11 @@ val appModule = module {
   single<IdGenerator> { UuidIdGenerator() }
   factoryOf(::GetGroupSummaries)
   factoryOf(::CreateGroup)
+  factoryOf(::GetGroupForEdit)
+  factoryOf(::UpdateGroup)
+  factoryOf(::DeleteGroup)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)
+  // Its groupId comes from parametersOf in EditGroupScreen.
+  viewModelOf(::EditGroupViewModel)
 }

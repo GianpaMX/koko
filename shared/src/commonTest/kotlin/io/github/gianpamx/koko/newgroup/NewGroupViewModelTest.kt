@@ -1,21 +1,18 @@
 package io.github.gianpamx.koko.newgroup
 
+import io.github.gianpamx.koko.FakeGroupRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.drawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -32,7 +29,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewGroupViewModelTest {
   private val dispatcher = StandardTestDispatcher()
-  private val repository = RecordingGroupRepository()
+  private val repository = FakeGroupRepository()
   private var nextId = 0
 
   @BeforeTest
@@ -52,11 +49,12 @@ class NewGroupViewModelTest {
     onAddParticipant()
   }
 
-  private val NewGroupViewModel.keys get() = state.value.participants.map { it.key }
+  private val NewGroupViewModel.keys get() = state.value.form.participants.map { it.key }
 
   @Test
   fun startsEmptyWithLandscapeAndMxn() {
-    val state = viewModel().state.value
+    val viewModel = viewModel()
+    val state = viewModel.state.value.form
 
     assertEquals("", state.name)
     assertEquals("", state.description)
@@ -64,12 +62,12 @@ class NewGroupViewModelTest {
     assertEquals(listOf(GroupIcon.Landscape.name), state.icons.filter { it.selected }.map { it.key })
     assertEquals("MXN", state.selectedCurrency.code)
     assertEquals(emptyList(), state.participants)
-    assertFalse(state.canCreate)
+    assertFalse(viewModel.state.value.canCreate)
   }
 
   @Test
   fun offersTwentyCurrenciesSortedByCode() {
-    val codes = viewModel().state.value.currencies.map { it.code }
+    val codes = viewModel().state.value.form.currencies.map { it.code }
 
     assertEquals(20, codes.size)
     assertEquals(codes.sorted(), codes)
@@ -82,8 +80,8 @@ class NewGroupViewModelTest {
     viewModel.onIconSelect(GroupIcon.Flight.name)
     viewModel.onCurrencySelect("EUR")
 
-    assertEquals(GroupIcon.Flight.drawable, viewModel.state.value.selectedIcon)
-    assertEquals("EUR", viewModel.state.value.selectedCurrency.code)
+    assertEquals(GroupIcon.Flight.drawable, viewModel.state.value.form.selectedIcon)
+    assertEquals("EUR", viewModel.state.value.form.selectedCurrency.code)
   }
 
   @Test
@@ -93,7 +91,7 @@ class NewGroupViewModelTest {
     viewModel.add("  Ana López ")
     viewModel.add("Luis")
 
-    val participants = viewModel.state.value.participants
+    val participants = viewModel.state.value.form.participants
     assertEquals(listOf("Ana López", "Luis"), participants.map { it.name })
     assertEquals(listOf("Ana", "Luis"), participants.map { it.firstName })
     assertEquals(listOf("AL", "LU"), participants.map { it.avatar.initials })
@@ -101,8 +99,8 @@ class NewGroupViewModelTest {
       listOf(AvatarColor.Pink.containerColor, AvatarColor.Blue.containerColor),
       participants.map { it.avatar.containerColor },
     )
-    assertEquals("", viewModel.state.value.draftName)
-    assertEquals(AvatarColor.Green.containerColor, viewModel.state.value.draftAvatar.containerColor)
+    assertEquals("", viewModel.state.value.form.draftName)
+    assertEquals(AvatarColor.Green.containerColor, viewModel.state.value.form.draftAvatar.containerColor)
   }
 
   @Test
@@ -111,7 +109,7 @@ class NewGroupViewModelTest {
 
     viewModel.add("   ")
 
-    assertEquals(emptyList(), viewModel.state.value.participants)
+    assertEquals(emptyList(), viewModel.state.value.form.participants)
   }
 
   @Test
@@ -120,7 +118,7 @@ class NewGroupViewModelTest {
 
     viewModel.onDraftNameChange("Sofía Ruiz")
 
-    assertEquals("SR", viewModel.state.value.draftAvatar.initials)
+    assertEquals("SR", viewModel.state.value.form.draftAvatar.initials)
   }
 
   @Test
@@ -130,10 +128,10 @@ class NewGroupViewModelTest {
     val key = viewModel.keys.single()
 
     viewModel.onCycleColor(key)
-    assertEquals(AvatarColor.Blue.containerColor, viewModel.state.value.participants[0].avatar.containerColor)
+    assertEquals(AvatarColor.Blue.containerColor, viewModel.state.value.form.participants[0].avatar.containerColor)
 
     repeat(AvatarColor.entries.size - 1) { viewModel.onCycleColor(key) }
-    assertEquals(AvatarColor.Pink.containerColor, viewModel.state.value.participants[0].avatar.containerColor)
+    assertEquals(AvatarColor.Pink.containerColor, viewModel.state.value.form.participants[0].avatar.containerColor)
   }
 
   @Test
@@ -164,7 +162,7 @@ class NewGroupViewModelTest {
     viewModel.onRemoveParticipant(ana)
 
     assertEquals(listOf(luis), viewModel.keys)
-    assertTrue(viewModel.state.value.participants.none { it.isMe })
+    assertTrue(viewModel.state.value.form.participants.none { it.isMe })
     assertFalse(viewModel.state.value.canCreate)
   }
 
@@ -210,15 +208,5 @@ class NewGroupViewModelTest {
 
     assertEquals(emptyList(), repository.created)
     assertNull(viewModel.state.value.createdGroupId)
-  }
-}
-
-private class RecordingGroupRepository : GroupRepository {
-  val created = mutableListOf<Group>()
-
-  override fun observeGroupSummaries(): Flow<List<GroupSummary>> = emptyFlow()
-
-  override suspend fun createGroup(group: Group) {
-    created += group
   }
 }

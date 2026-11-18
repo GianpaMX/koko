@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -23,10 +24,8 @@ class GetGroupSummariesTest {
     )
     val first = listOf(summary("b"), summary("a"))
     val second = first + summary("c")
-    val repository = object : GroupRepository {
+    val repository = object : GroupRepository by FakeGroupRepository() {
       override fun observeGroupSummaries() = flowOf(first, second)
-
-      override suspend fun createGroup(group: Group) = Unit
     }
 
     assertEquals(listOf(first, second), GetGroupSummaries(repository)().toList())

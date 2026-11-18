@@ -32,6 +32,17 @@
     <string name="new_group_who_are_you">Who are you?</string>
     <string name="new_group_who_are_you_body">Balances will show what you owe and what you’re owed.</string>
     <string name="group_form_not_on_list">Not on the list? Add yourself above first.</string>
+    <string name="group_form_participant_locked">Has expenses, can’t be removed</string>
+    <string name="edit_group_title">Edit group</string>
+    <string name="edit_group_save">Save</string>
+    <string name="edit_group_locked_note">Participants who already have expenses can’t be removed.</string>
+    <string name="edit_group_you_are">You are</string>
+    <string name="edit_group_you_are_body">Change this if the group was set up on someone else’s phone. It only affects your view.</string>
+    <string name="edit_group_delete">Delete group</string>
+    <string name="edit_group_delete_title">Delete %1$s?</string>
+    <string name="edit_group_delete_body">Its expenses and balances will be deleted too. This can’t be undone.</string>
+    <string name="edit_group_delete_confirm">Delete</string>
+    <string name="edit_group_delete_cancel">Cancel</string>
 
     <string name="group_icon_outdoors">Outdoors</string>
     <string name="group_icon_home">Home</string>

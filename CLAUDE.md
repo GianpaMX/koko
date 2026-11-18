@@ -9,9 +9,10 @@ Koko is an expense-sharing app (groups, participants, expenses, balances, settle
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
 Wasm). Package: `io.github.gianpamx.koko`.
 
-Current state: the theme, logo, Navigation 3, the group list screen (`groups/`) and the New group
-screen (`newgroup/`) are implemented, on an in-memory repository (no persistence). The rest of the
-product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
+Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
+screen (`newgroup/`) and the Edit group screen (`editgroup/`) are implemented, on an in-memory
+repository (no persistence). Until Group detail exists, tapping a group card opens Edit group. The
+rest of the product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
 ## Commands
@@ -91,7 +92,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`, mock), |
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
-| `groupform/`              | Stateless pieces shared by New group and Edit group (`internal`)         |
+| `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
 - **Theme.** Wrap UI in `KokoTheme`. It uses `dynamicLightColorScheme` / `dynamicDarkColorScheme` on

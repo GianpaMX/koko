@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.groups
 
+import io.github.gianpamx.koko.FakeGroupRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
@@ -10,7 +11,6 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.contentColor
@@ -21,7 +21,6 @@ import koko.shared.generated.resources.ic_flight
 import koko.shared.generated.resources.ic_home
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -124,12 +123,4 @@ class GroupsViewModelTest {
 
     assertEquals(emptyList(), viewModel.state.value.groups)
   }
-}
-
-private class FakeGroupRepository : GroupRepository {
-  val summaries = MutableStateFlow(emptyList<GroupSummary>())
-
-  override fun observeGroupSummaries() = summaries
-
-  override suspend fun createGroup(group: Group) = Unit
 }

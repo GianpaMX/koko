@@ -1,14 +1,11 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.repository.GroupRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class CreateGroupTest {
-  private val repository = RecordingGroupRepository()
+  private val repository = FakeGroupRepository()
   private var nextId = 0
   private val createGroup = CreateGroup(repository, IdGenerator { "id${nextId++}" })
 
@@ -76,15 +73,5 @@ class CreateGroupTest {
     assertFailsWith<IllegalArgumentException> {
       createGroup(valid.copy(participants = listOf(NewParticipant(" ", AvatarColor.Gray))))
     }
-  }
-}
-
-private class RecordingGroupRepository : GroupRepository {
-  val created = mutableListOf<Group>()
-
-  override fun observeGroupSummaries(): Flow<List<GroupSummary>> = emptyFlow()
-
-  override suspend fun createGroup(group: Group) {
-    created += group
   }
 }

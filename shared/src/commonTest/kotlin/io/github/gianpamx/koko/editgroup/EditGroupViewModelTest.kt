@@ -1,0 +1,204 @@
+package io.github.gianpamx.koko.editgroup
+
+import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.TestAppDispatchers
+import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
+import io.github.gianpamx.koko.domain.usecase.UpdateGroup
+import io.github.gianpamx.koko.mapper.containerColor
+import io.github.gianpamx.koko.mapper.drawable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EditGroupViewModelTest {
+  private val dispatcher = StandardTestDispatcher()
+  private val ana = Participant("ana", "Ana López", AvatarColor.Pink)
+  private val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
+  private val sofia = Participant("sofia", "Sofía Ruiz", AvatarColor.Green)
+  private val trip = Group(
+    id = "trip",
+    name = "Oaxaca road trip",
+    description = "Long weekend",
+    icon = GroupIcon.Landscape,
+    currency = "EUR",
+    participants = listOf(ana, luis, sofia),
+    meParticipantId = luis.id,
+  )
+  // Sofía has no expenses, so she's the only one who can be removed.
+  private val repository = FakeGroupRepository(listOf(trip), mapOf(trip.id to setOf(ana.id, luis.id)))
+  private var nextId = 0
+
+  @BeforeTest
+  fun setUp() = Dispatchers.setMain(dispatcher)
+
+  @AfterTest
+  fun tearDown() = Dispatchers.resetMain()
+
+  private fun viewModel(groupId: String = trip.id) = EditGroupViewModel(
+    groupId,
+    GetGroupForEdit(repository),
+    UpdateGroup(repository, IdGenerator { "new${nextId++}" }),
+    DeleteGroup(repository),
+    CurrencyRepository(),
+    TestAppDispatchers(dispatcher),
+  )
+
+  private fun TestScope.loaded() = viewModel().also { advanceUntilIdle() }
+
+  private val EditGroupViewModel.form get() = state.value.form!!
+  private fun EditGroupViewModel.key(name: String) = form.participants.first { it.name == name }.key
+
+  @Test
+  fun startsEmptyUntilLoaded() = runTest(dispatcher) {
+    val viewModel = viewModel()
+
+    assertNull(viewModel.state.value.form)
+    assertFalse(viewModel.state.value.canSave)
+  }
+
+  @Test
+  fun prefillsTheGroupAndLocksParticipantsWithExpenses() = runTest(dispatcher) {
+    val viewModel = loaded()
+    val form = viewModel.form
+
+    assertEquals("Oaxaca road trip", form.name)
+    assertEquals("Long weekend", form.description)
+    assertEquals(GroupIcon.Landscape.drawable, form.selectedIcon)
+    assertEquals("EUR", form.selectedCurrency.code)
+    assertEquals(listOf("Ana López", "Luis Méndez", "Sofía Ruiz"), form.participants.map { it.name })
+    assertEquals(listOf(false, true, false), form.participants.map { it.isMe })
+    assertEquals(listOf(false, false, true), form.participants.map { it.removable })
+    assertEquals(AvatarColor.Orange.containerColor, form.draftAvatar.containerColor)
+    assertEquals("Oaxaca road trip", viewModel.state.value.groupName)
+    assertTrue(viewModel.state.value.canSave)
+  }
+
+  @Test
+  fun keepsLockedParticipantsButRemovesOthers() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onRemoveParticipant(viewModel.key("Ana López"))
+    viewModel.onRemoveParticipant(viewModel.key("Sofía Ruiz"))
+
+    assertEquals(listOf("Ana López", "Luis Méndez"), viewModel.form.participants.map { it.name })
+  }
+
+  @Test
+  fun addedParticipantsCanBeRemoved() = runTest(dispatcher) {
+    val viewModel = loaded()
+    viewModel.onDraftNameChange("Marta Gil")
+    viewModel.onAddParticipant()
+
+    val marta = viewModel.form.participants.last()
+    assertEquals("Marta Gil", marta.name)
+    assertTrue(marta.removable)
+
+    viewModel.onRemoveParticipant(marta.key)
+    assertEquals(3, viewModel.form.participants.size)
+  }
+
+  @Test
+  fun changingMeMovesTheYouBadge() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onMeSelect(viewModel.key("Ana López"))
+
+    assertEquals(listOf(true, false, false), viewModel.form.participants.map { it.isMe })
+  }
+
+  @Test
+  fun cannotSaveWithABlankName() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onNameChange("  ")
+
+    assertFalse(viewModel.state.value.canSave)
+  }
+
+  @Test
+  fun savesTheChangesAndReportsSaved() = runTest(dispatcher) {
+    val viewModel = loaded()
+    viewModel.onNameChange(" Oaxaca ")
+    viewModel.onIconSelect(GroupIcon.Flight.name)
+    viewModel.onCurrencySelect("MXN")
+    viewModel.onCycleColor(viewModel.key("Ana López"))
+    viewModel.onRemoveParticipant(viewModel.key("Sofía Ruiz"))
+    viewModel.onDraftNameChange("Marta Gil")
+    viewModel.onAddParticipant()
+    viewModel.onMeSelect(viewModel.key("Marta Gil"))
+
+    viewModel.onSave()
+    assertFalse(viewModel.state.value.canSave, "can't save twice while saving")
+    advanceUntilIdle()
+
+    val expected = trip.copy(
+      name = "Oaxaca",
+      icon = GroupIcon.Flight,
+      currency = "MXN",
+      participants = listOf(
+        ana.copy(color = AvatarColor.Blue),
+        luis,
+        Participant("new0", "Marta Gil", AvatarColor.Green),
+      ),
+      meParticipantId = "new0",
+    )
+    assertEquals(listOf(expected), repository.updated)
+    assertEquals(EditGroupViewModel.Result.Saved, viewModel.state.value.result)
+  }
+
+  @Test
+  fun cancellingDeleteKeepsTheGroup() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onDeleteClick()
+    assertTrue(viewModel.state.value.isDeleteDialogVisible)
+    viewModel.onDeleteDismiss()
+    advanceUntilIdle()
+
+    assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    assertEquals(emptyList(), repository.deleted)
+    assertNull(viewModel.state.value.result)
+  }
+
+  @Test
+  fun confirmingDeleteRemovesTheGroupAndReportsDeleted() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onDeleteClick()
+    viewModel.onDeleteConfirm()
+    advanceUntilIdle()
+
+    assertEquals(listOf(trip.id), repository.deleted)
+    assertFalse(viewModel.state.value.isDeleteDialogVisible)
+    assertEquals(EditGroupViewModel.Result.Deleted, viewModel.state.value.result)
+  }
+
+  @Test
+  fun reportsNotFoundForAMissingGroup() = runTest(dispatcher) {
+    val viewModel = viewModel(groupId = "nope")
+    advanceUntilIdle()
+
+    assertNull(viewModel.state.value.form)
+    assertEquals(EditGroupViewModel.Result.NotFound, viewModel.state.value.result)
+  }
+}

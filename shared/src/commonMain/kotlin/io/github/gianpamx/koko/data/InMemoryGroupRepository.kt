@@ -15,11 +15,32 @@ import kotlinx.coroutines.flow.update
 class InMemoryGroupRepository : GroupRepository {
   private val summaries = MutableStateFlow(SampleGroupSummaries)
 
+  // Until expenses exist, every participant of a sample group counts as having some, so the Edit
+  // group screen shows them locked as in design/EditGroup.dc.html. New groups have none.
+  private val withExpenses =
+    SampleGroupSummaries.associate { summary -> summary.group.id to summary.group.participants.map { it.id }.toSet() }
+
   override fun observeGroupSummaries(): Flow<List<GroupSummary>> = summaries
+
+  override suspend fun getGroup(id: String): Group? =
+    summaries.value.firstOrNull { it.group.id == id }?.group
 
   override suspend fun createGroup(group: Group) {
     summaries.update { it + GroupSummary(group, Money.zero(group.currency)) }
   }
+
+  override suspend fun updateGroup(group: Group) {
+    summaries.update { list ->
+      list.map { if (it.group.id == group.id) it.copy(group = group) else it }
+    }
+  }
+
+  override suspend fun deleteGroup(id: String) {
+    summaries.update { list -> list.filterNot { it.group.id == id } }
+  }
+
+  override suspend fun getParticipantIdsWithExpenses(groupId: String): Set<String> =
+    if (summaries.value.any { it.group.id == groupId }) withExpenses[groupId].orEmpty() else emptySet()
 }
 
 private val Ana = Participant("ana", "Ana López", AvatarColor.Pink)

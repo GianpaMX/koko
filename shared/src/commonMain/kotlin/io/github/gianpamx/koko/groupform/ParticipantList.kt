@@ -38,11 +38,13 @@ import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.group_form_add_participant
 import koko.shared.generated.resources.group_form_add_participant_placeholder
 import koko.shared.generated.resources.group_form_change_color
+import koko.shared.generated.resources.group_form_participant_locked
 import koko.shared.generated.resources.group_form_participants
 import koko.shared.generated.resources.group_form_participants_hint
 import koko.shared.generated.resources.group_form_remove_participant
 import koko.shared.generated.resources.group_form_you
 import koko.shared.generated.resources.ic_close
+import koko.shared.generated.resources.ic_lock
 import koko.shared.generated.resources.ic_person_add
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -121,6 +123,20 @@ internal fun RemoveParticipantButton(name: String, onClick: () -> Unit) {
       painter = painterResource(Res.drawable.ic_close),
       contentDescription = stringResource(Res.string.group_form_remove_participant, name),
       modifier = Modifier.size(20.dp),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** Stands where the ✕ would be, for a participant who has expenses and so can't be removed. */
+@Composable
+internal fun LockedParticipantIcon() {
+  // Same 48dp slot as the IconButton it replaces, so names line up across rows.
+  Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Icon(
+      painter = painterResource(Res.drawable.ic_lock),
+      contentDescription = stringResource(Res.string.group_form_participant_locked),
+      modifier = Modifier.size(18.dp),
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
@@ -208,6 +224,7 @@ private val PreviewParticipants = listOf(
     firstName = "Luis",
     avatar = Avatar("LM", Color(0xFFD3E3FD), Color(0xFF041E49)),
     isMe = false,
+    removable = false,
   ),
 )
 
@@ -217,7 +234,9 @@ private fun ParticipantListPreviewContent() {
     Column(Modifier.padding(16.dp)) {
       ParticipantsHeader()
       PreviewParticipants.forEach {
-        ParticipantRow(it, onCycleColor = {}) { RemoveParticipantButton(it.name, onClick = {}) }
+        ParticipantRow(it, onCycleColor = {}) {
+          if (it.removable) RemoveParticipantButton(it.name, onClick = {}) else LockedParticipantIcon()
+        }
       }
       AddParticipantField(
         draftName = "Sofía Ruiz",
