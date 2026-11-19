@@ -12,13 +12,17 @@ import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
+import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
+import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
@@ -43,6 +47,9 @@ val appModule = module {
   factoryOf(::CreateGroup)
   factoryOf(::GetGroup)
   factoryOf(::CreateExpense)
+  factoryOf(::GetExpenseForEdit)
+  factoryOf(::UpdateExpense)
+  factoryOf(::DeleteExpense)
   factoryOf(::GetGroupSummary)
   factoryOf(::GetGroupExpenses)
   factoryOf(::GetGroupForEdit)
@@ -54,4 +61,6 @@ val appModule = module {
   viewModelOf(::GroupDetailViewModel)
   viewModelOf(::NewExpenseViewModel)
   viewModelOf(::EditGroupViewModel)
+  // Its expenseId comes from parametersOf in EditExpenseScreen.
+  viewModelOf(::EditExpenseViewModel)
 }

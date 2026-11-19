@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.designsystem.component
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,8 +22,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The top bar of a full-screen form dialog (New group, Edit group, New expense): ✕, a title and the
- * filled button that saves.
+ * The top bar of a full-screen form dialog (New group, Edit group, New/Edit expense): ✕, a title and
+ * the filled button that saves. [actions] go before that button (Edit expense puts Delete there).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +33,7 @@ fun FormTopBar(
   actionEnabled: Boolean,
   onClose: () -> Unit,
   onAction: () -> Unit,
+  actions: @Composable RowScope.() -> Unit = {},
 ) {
   TopAppBar(
     title = { Text(title) },
@@ -44,6 +46,7 @@ fun FormTopBar(
       }
     },
     actions = {
+      actions()
       Button(
         onClick = onAction,
         enabled = actionEnabled,

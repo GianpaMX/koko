@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +25,7 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.FormTopBar
 import io.github.gianpamx.koko.designsystem.component.Avatar
+import io.github.gianpamx.koko.designsystem.component.ConfirmDeleteDialog
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.groupform.GroupFormCallbacks
 import io.github.gianpamx.koko.groupform.GroupFormContent
@@ -133,7 +132,14 @@ fun EditGroupScreen(
     }
   }
   if (state.isDeleteDialogVisible) {
-    DeleteGroupDialog(state.groupName, onDismiss = onDeleteDismiss, onConfirm = onDeleteConfirm)
+    ConfirmDeleteDialog(
+      title = stringResource(Res.string.edit_group_delete_title, state.groupName),
+      body = stringResource(Res.string.edit_group_delete_body),
+      confirmLabel = stringResource(Res.string.edit_group_delete_confirm),
+      dismissLabel = stringResource(Res.string.edit_group_delete_cancel),
+      onConfirm = onDeleteConfirm,
+      onDismiss = onDeleteDismiss,
+    )
   }
 }
 
@@ -155,29 +161,6 @@ private fun DeleteGroupButton(onClick: () -> Unit) {
       modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
     )
   }
-}
-
-@Composable
-private fun DeleteGroupDialog(groupName: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    icon = { Icon(painterResource(Res.drawable.ic_delete), contentDescription = null) },
-    title = { Text(stringResource(Res.string.edit_group_delete_title, groupName)) },
-    text = { Text(stringResource(Res.string.edit_group_delete_body)) },
-    confirmButton = {
-      TextButton(
-        onClick = onConfirm,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-      ) {
-        Text(stringResource(Res.string.edit_group_delete_confirm))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(stringResource(Res.string.edit_group_delete_cancel))
-      }
-    },
-  )
 }
 
 private fun previewState(isDeleteDialogVisible: Boolean = false): EditGroupViewModel.State {

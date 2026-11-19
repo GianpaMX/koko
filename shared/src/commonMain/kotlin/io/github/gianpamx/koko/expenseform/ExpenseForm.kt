@@ -1,12 +1,13 @@
 package io.github.gianpamx.koko.expenseform
 
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
-import io.github.gianpamx.koko.domain.usecase.NewExpense
-import io.github.gianpamx.koko.domain.usecase.NewPayer
+import io.github.gianpamx.koko.domain.usecase.ExpenseDraft
+import io.github.gianpamx.koko.domain.usecase.DraftPayer
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.label
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -69,12 +70,12 @@ internal data class ExpenseForm(
     checkedIds = if (allChecked) emptySet() else group.participants.map { it.id }.toSet(),
   )
 
-  fun toNewExpense() = NewExpense(
+  fun toDraft() = ExpenseDraft(
     groupId = group.id,
     name = name,
     icon = icon,
     date = date,
-    payers = payers.map { NewPayer(it.participantId, it.minorUnits) },
+    payers = payers.map { DraftPayer(it.participantId, it.minorUnits) },
     beneficiaryIds = checkedIds,
   )
 
@@ -138,6 +139,18 @@ internal data class ExpenseForm(
       date = today,
       payers = listOf(FormPayer(key = 1, participantId = group.meParticipantId)),
       checkedIds = group.participants.map { it.id }.toSet(),
+    )
+
+    /** An existing [expense] of [group], to edit. */
+    fun from(group: Group, expense: Expense) = ExpenseForm(
+      group = group,
+      icon = expense.icon,
+      name = expense.name,
+      date = expense.date,
+      payers = expense.payers.mapIndexed { index, payer ->
+        FormPayer(index + 1, payer.participantId, formatAmountInput(payer.amount.minorUnits))
+      },
+      checkedIds = expense.beneficiaryIds.toSet(),
     )
   }
 }

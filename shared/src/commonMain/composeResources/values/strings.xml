@@ -65,6 +65,13 @@
     <!-- Expense form (New expense) -->
     <string name="new_expense_title">New expense</string>
     <string name="new_expense_save">Save</string>
+    <string name="edit_expense_title">Edit expense</string>
+    <string name="edit_expense_save">Save</string>
+    <string name="edit_expense_delete">Delete expense</string>
+    <string name="edit_expense_delete_title">Delete %1$s?</string>
+    <string name="edit_expense_delete_body">It will be removed from the group’s balances. This can’t be undone.</string>
+    <string name="edit_expense_delete_confirm">Delete</string>
+    <string name="edit_expense_delete_cancel">Cancel</string>
     <string name="expense_form_change_icon">Change expense icon</string>
     <string name="expense_form_name">Expense name</string>
     <string name="expense_form_name_placeholder">e.g. Dinner, taxi, tickets</string>

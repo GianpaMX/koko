@@ -432,6 +432,8 @@ private fun PayerRow(
         )
       },
       prefix = { Text(currencySymbol?.let { stringResource(it) } ?: currencyCode) },
+      // Shows "1,400.00" while the text stays "1400.00".
+      visualTransformation = AmountVisualTransformation,
       singleLine = true,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
     )
@@ -547,8 +549,8 @@ internal val PreviewExpenseFormState: ExpenseFormState
       currencySymbol = Res.string.currency_symbol_mxn,
       total = mxn(240_000),
       payers = listOf(
-        PayerItem(1, "ana", "Ana López", ana, "1,400.00", emptyList(), removable = true),
-        PayerItem(2, "sofia", "Sofía Ruiz", sofia, "1000", emptyList(), removable = true),
+        PayerItem(1, "ana", "Ana López", ana, "1400.00", emptyList(), removable = true),
+        PayerItem(2, "sofia", "Sofía Ruiz", sofia, "1000.00", emptyList(), removable = true),
       ),
       canAddPayer = true,
       beneficiaries = listOf(

@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupsScreen
@@ -33,6 +34,9 @@ data class EditGroupRoute(val groupId: String) : NavKey
 @Serializable
 data class NewExpenseRoute(val groupId: String) : NavKey
 
+@Serializable
+data class EditExpenseRoute(val expenseId: String) : NavKey
+
 /**
  * Non-JVM targets can't find [NavKey] subclasses by reflection, so the back stack needs every route
  * registered here to save and restore itself. Add new routes to this list.
@@ -45,6 +49,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(GroupDetailRoute::class)
       subclass(EditGroupRoute::class)
       subclass(NewExpenseRoute::class)
+      subclass(EditExpenseRoute::class)
     }
   }
 }
@@ -81,6 +86,7 @@ fun KokoNavDisplay() {
           onBack = { backStack.removeLastOrNull() },
           onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
           onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
+          onExpenseClick = { backStack.add(EditExpenseRoute(it)) },
         )
       }
       entry<NewExpenseRoute> { route ->
@@ -89,6 +95,15 @@ fun KokoNavDisplay() {
           onClose = { backStack.removeLastOrNull() },
           // Group detail observes the expenses and scrolls to the new one if it's the newest.
           onSaved = { backStack.removeLastOrNull() },
+        )
+      }
+      entry<EditExpenseRoute> { route ->
+        EditExpenseScreen(
+          expenseId = route.expenseId,
+          // Group detail observes the expenses, so it already shows the change.
+          onClose = { backStack.removeLastOrNull() },
+          onSaved = { backStack.removeLastOrNull() },
+          onDeleted = { backStack.removeLastOrNull() },
         )
       }
       entry<EditGroupRoute> { route ->

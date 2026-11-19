@@ -27,12 +27,12 @@ class CreateExpenseTest {
   private val createExpense = CreateExpense(FakeGroupRepository(listOf(trip)), expenses, IdGenerator { "e1" })
   private val date = LocalDate(2024, 11, 11)
 
-  private val valid = NewExpense(
+  private val valid = ExpenseDraft(
     groupId = trip.id,
     name = "  Mezcal tasting ",
     icon = ExpenseIcon.Drinks,
     date = date,
-    payers = listOf(NewPayer(sofia.id, 100_000), NewPayer(luis.id, 0), NewPayer(ana.id, 140_000)),
+    payers = listOf(DraftPayer(sofia.id, 100_000), DraftPayer(luis.id, 0), DraftPayer(ana.id, 140_000)),
     // Out of group order on purpose.
     beneficiaryIds = setOf(sofia.id, ana.id),
   )
@@ -59,30 +59,30 @@ class CreateExpenseTest {
 
   @Test
   fun needsSomeoneWhoPaidSomething() =
-    assertRejected(valid.copy(payers = listOf(NewPayer(ana.id, 0))))
+    assertRejected(valid.copy(payers = listOf(DraftPayer(ana.id, 0))))
 
   @Test
   fun refusesNegativeAmounts() =
-    assertRejected(valid.copy(payers = listOf(NewPayer(ana.id, 500), NewPayer(luis.id, -1))))
+    assertRejected(valid.copy(payers = listOf(DraftPayer(ana.id, 500), DraftPayer(luis.id, -1))))
 
   @Test
   fun refusesTheSamePayerTwice() =
-    assertRejected(valid.copy(payers = listOf(NewPayer(ana.id, 500), NewPayer(ana.id, 300))))
+    assertRejected(valid.copy(payers = listOf(DraftPayer(ana.id, 500), DraftPayer(ana.id, 300))))
 
   @Test
   fun needsSomeoneToSplitWith() = assertRejected(valid.copy(beneficiaryIds = emptySet()))
 
   @Test
   fun refusesSomeoneOutsideTheGroup() {
-    assertRejected(valid.copy(payers = listOf(NewPayer("stranger", 500))))
+    assertRejected(valid.copy(payers = listOf(DraftPayer("stranger", 500))))
     assertRejected(valid.copy(beneficiaryIds = setOf(ana.id, "stranger")))
   }
 
   @Test
   fun refusesAnUnknownGroup() = assertRejected(valid.copy(groupId = "nope"))
 
-  private fun assertRejected(newExpense: NewExpense) = runTest {
-    assertFailsWith<IllegalArgumentException> { createExpense(newExpense) }
+  private fun assertRejected(draft: ExpenseDraft) = runTest {
+    assertFailsWith<IllegalArgumentException> { createExpense(draft) }
     assertTrue(expenses.expenses.value.isEmpty())
   }
 }

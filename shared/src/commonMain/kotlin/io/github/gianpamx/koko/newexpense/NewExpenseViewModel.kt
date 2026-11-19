@@ -87,9 +87,9 @@ class NewExpenseViewModel(
     val form = current.form
     if (!current.canSave || form == null) return
     update { it.copy(isSaving = true) }
-    val newExpense = form.toNewExpense()
+    val draft = form.toDraft()
     viewModelScope.launch(dispatchers.io) {
-      createExpense(newExpense)
+      createExpense(draft)
       withContext(dispatchers.main) { update { it.copy(result = Result.Saved) } }
     }
   }

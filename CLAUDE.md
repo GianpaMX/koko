@@ -12,8 +12,9 @@ Wasm). Package: `io.github.gianpamx.koko`.
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses tab and FAB; the
 Balances tab content isn't built), the Edit group screen (`editgroup/`, opened from Group detail)
-and the New expense screen (`newexpense/`, from Group detail's FAB) are implemented, on in-memory
-repositories (no persistence). The rest of the
+the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
+(`editexpense/`, from tapping an expense row) are implemented, on in-memory repositories (no
+persistence). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
