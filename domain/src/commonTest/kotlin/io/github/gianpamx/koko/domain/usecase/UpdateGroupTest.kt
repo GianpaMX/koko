@@ -2,11 +2,14 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -21,8 +24,9 @@ class UpdateGroupTest {
   private val repository = FakeGroupRepository(listOf(original))
   // Ana has paid for something, so she's locked; Luis isn't.
   private val expenses = FakeExpenseRepository(listOf(testExpense("dinner", "trip", 1_000, payerId = ana.id)))
+  private val settlements = FakeSettlementRepository()
   private var nextId = 0
-  private val updateGroup = UpdateGroup(repository, expenses, IdGenerator { "new${nextId++}" })
+  private val updateGroup = UpdateGroup(repository, expenses, settlements, IdGenerator { "new${nextId++}" })
 
   private val valid = GroupEdit(
     id = "trip",
@@ -70,6 +74,16 @@ class UpdateGroupTest {
   fun rejectsRemovingAParticipantWithExpenses() = runTest {
     assertFailsWith<IllegalArgumentException> {
       updateGroup(valid.copy(participants = valid.participants.drop(1), meIndex = 0))
+    }
+    assertTrue(repository.updated.isEmpty())
+  }
+
+  @Test
+  fun rejectsRemovingAParticipantWhoSettledUp() = runTest {
+    settlements.settlements.value = listOf(Settlement("s", "trip", ana.id, luis.id, Money(500, "MXN")))
+
+    assertFailsWith<IllegalArgumentException> {
+      updateGroup(valid.copy(participants = valid.participants.take(1), meIndex = 0))
     }
     assertTrue(repository.updated.isEmpty())
   }

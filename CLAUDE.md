@@ -10,8 +10,8 @@ Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (J
 Wasm). Package: `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
-screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses tab and FAB; the
-Balances tab content isn't built), the Edit group screen (`editgroup/`, opened from Group detail)
+screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
+and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
 (`editexpense/`, from tapping an expense row) are implemented, on in-memory repositories (no
 persistence). The rest of the
@@ -51,7 +51,8 @@ Business rules live in `:domain`, UI and everything else in `:shared`; the other
 per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
-  (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`, `Expense`, `ExpenseIcon`, `Payer`),
+  (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`, `Expense`, `ExpenseIcon`, `Payer`,
+  `Settlement`, and `Balance`/`Transfer` with the balance and settle-up rules),
   `repository/` interfaces and `usecase/` classes. Its only dependencies are
   `kotlinx-coroutines-core` and `kotlinx-datetime` (exposed as `api`, for `LocalDate`). It must stay free of
   Compose, Android, iOS, web and DI-framework types: no `Color`, no `DrawableResource`, no
@@ -94,7 +95,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `mapper/`                 | Domain entity → UI type conversions                                      |
 | `di/`                     | Koin modules (`appModule`)                                               |
 | `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`,       |
-|                           | `InMemoryExpenseRepository`, mocks),                                     |
+|                           | `InMemoryExpenseRepository`, `InMemorySettlementRepository`, mocks),     |
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
@@ -173,8 +174,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `Participant` (id, name, color; initials derived from name), `Expense` (id, name, icon, date,
   `payers: [{participantId, amount}]`, `beneficiaryIds`, split equally).
 - Money is stored as integer minor units (cents), never floating point.
-- Balances: net = paid − share. Settle-up is a greedy match of debtors to creditors (fewest
-  payments).
+- Balances: net = paid − share (+ settlements sent − received). Settle-up is a greedy match of
+  debtors to creditors (fewest payments). "Mark paid" stores a `Settlement`; the list shows recorded
+  settlements plus suggestions for what's left.
 
 The project is Compose Multiplatform: build screens in `commonMain`, and put Android-only pieces
 such as `dynamicLightColorScheme` behind `expect`/`actual` or in `androidMain`.

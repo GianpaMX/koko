@@ -9,8 +9,14 @@ import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupSummary
+import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
+import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.GroupBalances
+import io.github.gianpamx.koko.domain.usecase.RecordSettlement
+import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.mapper.toMoneyAmount
@@ -19,14 +25,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.abs
 
 class GroupDetailViewModel(
   private val groupId: String,
   private val getGroupSummary: GetGroupSummary,
   private val getGroupExpenses: GetGroupExpenses,
+  private val getGroupBalances: GetGroupBalances,
+  private val recordSettlement: RecordSettlement,
+  private val deleteSettlement: DeleteSettlement,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -35,9 +46,37 @@ class GroupDetailViewModel(
     val header: Header? = null,
     /** Oldest first, so the newest is last. */
     val expenses: List<ExpenseItem> = emptyList(),
+    /** The Balances tab's "Who paid what", one row per participant in the group's order. */
+    val balances: List<BalanceItem> = emptyList(),
+    /** The Balances tab's "How to settle up": recorded settlements and suggested payments. */
+    val settleUp: List<TransferItem> = emptyList(),
     val selectedTab: Tab = Tab.Expenses,
     /** The group doesn't exist (or was deleted); the screen then navigates back. */
     val isNotFound: Boolean = false,
+  ) {
+    val settledCount: Int get() = settleUp.count { it.isSettled }
+  }
+
+  /** A participant's row in "Who paid what". */
+  data class BalanceItem(
+    val avatar: Avatar,
+    val name: String,
+    val paid: MoneyAmount,
+    /** Their share of the expenses. */
+    val spent: MoneyAmount,
+    /** Positive: gets money back. Negative: owes. Settlements included. */
+    val net: MoneyAmount,
+    /** How long the net's bar is next to the largest net in the group, from 0 to 1. */
+    val barFraction: Float,
+  )
+
+  /** A payment in "How to settle up". */
+  data class TransferItem(
+    val from: Person,
+    val to: Person,
+    val amount: MoneyAmount,
+    /** Recorded as paid; otherwise it's a suggestion. */
+    val isSettled: Boolean,
   )
 
   /** Everything above the tabs, already mapped to what the UI draws. */
@@ -73,28 +112,51 @@ class GroupDetailViewModel(
   private val stateFlow = MutableStateFlow(State())
   val state: StateFlow<State> = stateFlow
 
+  /** The domain items behind [State.settleUp], index for index. Only touched on the main thread. */
+  private var settleUp: List<SettleUpItem> = emptyList()
+
   init {
     viewModelScope.launch(dispatchers.io) {
-      // Combined so the header and its expenses always show up together.
-      combine(getGroupSummary(groupId), getGroupExpenses(groupId)) { summary, expenses ->
-        summary to expenses
-      }.collect { (summary, expenses) ->
-        stateFlow.update { state ->
-          if (summary == null) {
-            state.copy(isNotFound = true)
-          } else {
-            state.copy(
-              header = summary.toHeader(currencyRepository),
-              expenses = expenses.map { it.toItem(summary.group, currencyRepository) },
-              isNotFound = false,
-            )
+      // Combined so the header, its expenses and its balances always show up together.
+      combine(
+        getGroupSummary(groupId),
+        getGroupExpenses(groupId),
+        getGroupBalances(groupId),
+      ) { summary, expenses, balances -> Triple(summary, expenses, balances) }
+        .collect { (summary, expenses, balances) ->
+          withContext(dispatchers.main) {
+            settleUp = balances?.settleUp.orEmpty()
+            stateFlow.update { state ->
+              if (summary == null || balances == null) {
+                state.copy(isNotFound = true)
+              } else {
+                state.copy(
+                  header = summary.toHeader(currencyRepository),
+                  expenses = expenses.map { it.toItem(summary.group, currencyRepository) },
+                  balances = balances.toBalanceItems(currencyRepository),
+                  settleUp = balances.toTransferItems(currencyRepository),
+                  isNotFound = false,
+                )
+              }
+            }
           }
         }
-      }
     }
   }
 
   fun onTabSelect(tab: Tab) = stateFlow.update { it.copy(selectedTab = tab) }
+
+  /** Records the suggested payment at [index] of [State.settleUp] as made. */
+  fun onMarkPaid(index: Int) {
+    val item = settleUp.getOrNull(index)?.takeUnless { it.isSettled } ?: return
+    viewModelScope.launch(dispatchers.io) { recordSettlement(groupId, item.fromId, item.toId, item.amount) }
+  }
+
+  /** Forgets the recorded payment at [index] of [State.settleUp]. */
+  fun onUndoSettled(index: Int) {
+    val settlementId = settleUp.getOrNull(index)?.settlementId ?: return
+    viewModelScope.launch(dispatchers.io) { deleteSettlement(settlementId) }
+  }
 }
 
 internal fun GroupSummary.toHeader(currencies: CurrencyRepository) = GroupDetailViewModel.Header(
@@ -107,12 +169,43 @@ internal fun GroupSummary.toHeader(currencies: CurrencyRepository) = GroupDetail
   totalSpent = totalSpent.toMoneyAmount(currencies.symbolOf(totalSpent.currency)),
 )
 
+internal fun GroupBalances.toBalanceItems(currencies: CurrencyRepository): List<GroupDetailViewModel.BalanceItem> {
+  val symbol = currencies.symbolOf(group.currency)
+  val byId = group.participants.associateBy { it.id }
+  val largest = balances.maxOfOrNull { abs(it.net.minorUnits) } ?: 0L
+  return balances.map { balance ->
+    val participant = byId.getValue(balance.participantId)
+    GroupDetailViewModel.BalanceItem(
+      avatar = participant.toAvatar(),
+      name = participant.name,
+      paid = balance.paid.toMoneyAmount(symbol),
+      spent = balance.spent.toMoneyAmount(symbol),
+      net = balance.net.toMoneyAmount(symbol),
+      barFraction = if (largest == 0L) 0f else abs(balance.net.minorUnits).toFloat() / largest,
+    )
+  }
+}
+
+internal fun GroupBalances.toTransferItems(currencies: CurrencyRepository): List<GroupDetailViewModel.TransferItem> {
+  val symbol = currencies.symbolOf(group.currency)
+  val byId = group.participants.associateBy { it.id }
+  // Participants who settled up can't be removed from a group, so both ids should resolve.
+  return settleUp.map { item ->
+    GroupDetailViewModel.TransferItem(
+      from = byId.getValue(item.fromId).toPerson(),
+      to = byId.getValue(item.toId).toPerson(),
+      amount = item.amount.toMoneyAmount(symbol),
+      isSettled = item.isSettled,
+    )
+  }
+}
+
+private fun Participant.toPerson() = GroupDetailViewModel.Person(toAvatar(), name.trim().substringBefore(' '))
+
 internal fun Expense.toItem(group: Group, currencies: CurrencyRepository): GroupDetailViewModel.ExpenseItem {
   val byId = group.participants.associateBy { it.id }
   // Participants with expenses can't be removed from a group, so every id should resolve.
-  fun people(ids: List<String>) = ids.mapNotNull { byId[it] }.map {
-    GroupDetailViewModel.Person(it.toAvatar(), it.name.trim().substringBefore(' '))
-  }
+  fun people(ids: List<String>) = ids.mapNotNull { byId[it] }.map { it.toPerson() }
   val total = total
   return GroupDetailViewModel.ExpenseItem(
     id = id,

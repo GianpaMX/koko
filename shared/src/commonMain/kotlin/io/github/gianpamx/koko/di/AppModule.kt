@@ -6,20 +6,25 @@ import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.InMemoryExpenseRepository
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
+import io.github.gianpamx.koko.data.InMemorySettlementRepository
 import io.github.gianpamx.koko.data.UuidIdGenerator
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroup
+import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
@@ -40,6 +45,7 @@ val appModule = module {
   single<AppDispatchers> { DefaultAppDispatchers }
   single<GroupRepository> { InMemoryGroupRepository() }
   single<ExpenseRepository> { InMemoryExpenseRepository() }
+  single<SettlementRepository> { InMemorySettlementRepository() }
   single { CurrencyRepository() }
   single<IdGenerator> { UuidIdGenerator() }
   single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
@@ -52,6 +58,9 @@ val appModule = module {
   factoryOf(::DeleteExpense)
   factoryOf(::GetGroupSummary)
   factoryOf(::GetGroupExpenses)
+  factoryOf(::GetGroupBalances)
+  factoryOf(::RecordSettlement)
+  factoryOf(::DeleteSettlement)
   factoryOf(::GetGroupForEdit)
   factoryOf(::UpdateGroup)
   factoryOf(::DeleteGroup)

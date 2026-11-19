@@ -111,6 +111,8 @@ fun GroupDetailScreen(
     onAddExpenseClick = onAddExpenseClick,
     onExpenseClick = onExpenseClick,
     onTabSelect = viewModel::onTabSelect,
+    onMarkPaid = viewModel::onMarkPaid,
+    onUndoSettled = viewModel::onUndoSettled,
   )
 }
 
@@ -123,17 +125,22 @@ fun GroupDetailScreen(
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
   onTabSelect: (Tab) -> Unit = {},
+  onMarkPaid: (index: Int) -> Unit = {},
+  onUndoSettled: (index: Int) -> Unit = {},
 ) {
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
     topBar = { GroupDetailTopBar(state.header?.name.orEmpty(), onBack, onEditClick) },
     floatingActionButton = {
-      ExtendedFloatingActionButton(
-        onClick = onAddExpenseClick,
-        icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
-        text = { Text(stringResource(Res.string.group_detail_add_expense)) },
-      )
+      // Only on Expenses: the Balances tab has none.
+      if (state.selectedTab == Tab.Expenses) {
+        ExtendedFloatingActionButton(
+          onClick = onAddExpenseClick,
+          icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
+          text = { Text(stringResource(Res.string.group_detail_add_expense)) },
+        )
+      }
     },
   ) { innerPadding ->
     // The in-memory load is instant; with nothing to show yet the body just stays empty.
@@ -144,8 +151,14 @@ fun GroupDetailScreen(
       val body = Modifier.fillMaxWidth().weight(1f)
       when (state.selectedTab) {
         Tab.Expenses -> ExpenseList(state.expenses, onExpenseClick, body)
-        // The Balances tab isn't built yet.
-        Tab.Balances -> Box(body)
+        Tab.Balances -> BalancesTab(
+          balances = state.balances,
+          settleUp = state.settleUp,
+          settledCount = state.settledCount,
+          onMarkPaid = onMarkPaid,
+          onUndoSettled = onUndoSettled,
+          modifier = body,
+        )
       }
     }
   }
@@ -469,6 +482,8 @@ private val PreviewState = SampleGroupSummaries.first().let { oaxaca ->
       .filter { it.groupId == oaxaca.group.id }
       .sortedBy { it.date } // As GetGroupExpenses does: newest last.
       .map { it.toItem(oaxaca.group, currencies) },
+    balances = PreviewBalances.toBalanceItems(currencies),
+    settleUp = PreviewBalances.toTransferItems(currencies),
   )
 }
 
@@ -494,4 +509,16 @@ private fun GroupDetailNoExpensesLightPreview() {
 @Composable
 private fun GroupDetailNoExpensesDarkPreview() {
   KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(expenses = emptyList())) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailBalancesLightPreview() {
+  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewState.copy(selectedTab = Tab.Balances)) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailBalancesDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(selectedTab = Tab.Balances)) }
 }

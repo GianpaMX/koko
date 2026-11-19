@@ -2,10 +2,13 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -28,23 +31,37 @@ class GetGroupForEditTest {
       testExpense("elsewhere", "other", 1_000, payerId = sofia.id),
     ),
   )
+  private val settlements = FakeSettlementRepository(
+    listOf(Settlement("paid", "other", diego.id, sofia.id, Money(500, "MXN"))),
+  )
+  private val getGroupForEdit = GetGroupForEdit(groups, expenses, settlements)
 
   @Test
   fun locksEveryoneWhoPaidOrSharesInAnExpenseOfTheGroup() = runTest {
-    assertEquals(EditableGroup(group, setOf(ana.id, luis.id)), GetGroupForEdit(groups, expenses)("trip"))
+    assertEquals(EditableGroup(group, setOf(ana.id, luis.id)), getGroupForEdit("trip"))
+  }
+
+  @Test
+  fun alsoLocksEveryoneWhoSettledUpInTheGroup() = runTest {
+    settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
+
+    assertEquals(EditableGroup(group, setOf(ana.id, luis.id, sofia.id, diego.id)), getGroupForEdit("trip"))
   }
 
   @Test
   fun returnsNullForAnUnknownGroup() = runTest {
-    assertNull(GetGroupForEdit(groups, expenses)("nope"))
+    assertNull(getGroupForEdit("nope"))
   }
 
   @Test
-  fun deleteGroupRemovesItAndOnlyItsExpenses() = runTest {
-    DeleteGroup(groups, expenses)("trip")
+  fun deleteGroupRemovesItAndOnlyItsExpensesAndSettlements() = runTest {
+    settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
+
+    DeleteGroup(groups, expenses, settlements)("trip")
 
     assertEquals(listOf("trip"), groups.deleted)
-    assertNull(GetGroupForEdit(groups, expenses)("trip"))
+    assertNull(getGroupForEdit("trip"))
     assertEquals(listOf("elsewhere"), expenses.observeExpenses().first().map { it.id })
+    assertEquals(listOf("paid"), settlements.settlements.value.map { it.id })
   }
 }

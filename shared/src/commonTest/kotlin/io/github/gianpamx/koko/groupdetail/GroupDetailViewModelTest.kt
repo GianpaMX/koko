@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groupdetail
 
 import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.FakeSettlementRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
@@ -13,6 +14,11 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
+import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
+import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
+import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
@@ -55,6 +61,7 @@ class GroupDetailViewModelTest {
   private val sofia = Participant("sofia", "Sofía Ruiz", AvatarColor.Green)
   private val repository = FakeGroupRepository(listOf(trip))
   private val expenseRepository = FakeExpenseRepository()
+  private val settlementRepository = FakeSettlementRepository()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -66,6 +73,9 @@ class GroupDetailViewModelTest {
     groupId,
     GetGroupSummary(repository, expenseRepository),
     GetGroupExpenses(expenseRepository),
+    GetGroupBalances(repository, expenseRepository, settlementRepository),
+    RecordSettlement(repository, settlementRepository, IdGenerator { "s${settlementRepository.settlements.value.size}" }),
+    DeleteSettlement(settlementRepository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   ).also { advanceUntilIdle() }
@@ -205,5 +215,94 @@ class GroupDetailViewModelTest {
     viewModel.onTabSelect(Tab.Balances)
 
     assertEquals(Tab.Balances, viewModel.state.value.selectedTab)
+  }
+
+  private fun eur(minorUnits: Long) = MoneyAmount(minorUnits, "EUR", Res.string.currency_symbol_eur)
+
+  /** Ana paid €100 for both, Luis €20 for himself and Sofía: Luis owes €40, Sofía €10; Ana gets €50 back. */
+  private fun TestScope.withBalances(): GroupDetailViewModel {
+    repository.groups.value = listOf(trip.copy(participants = listOf(ana, luis, sofia)))
+    expenseRepository.expenses.value = listOf(
+      expense(id = "a", day = 7),
+      expense(id = "b", day = 8, payers = listOf(Payer(luis.id, Money(2_000, "EUR"))), beneficiaryIds = listOf(luis.id, sofia.id)),
+    )
+    return loaded()
+  }
+
+  @Test
+  fun mapsBalancesWithBarsRelativeToTheLargestNet() = runTest(dispatcher) {
+    val balances = withBalances().state.value.balances
+
+    assertEquals(
+      listOf(
+        GroupDetailViewModel.BalanceItem(ana.toAvatar(), "Ana López", eur(10_000), eur(5_000), eur(5_000), 1f),
+        GroupDetailViewModel.BalanceItem(luis.toAvatar(), "Luis Méndez", eur(2_000), eur(6_000), eur(-4_000), 0.8f),
+        GroupDetailViewModel.BalanceItem(sofia.toAvatar(), "Sofía Ruiz", eur(0), eur(1_000), eur(-1_000), 0.2f),
+      ),
+      balances,
+    )
+  }
+
+  @Test
+  fun suggestsPaymentsAndCountsWhatIsSettled() = runTest(dispatcher) {
+    val state = withBalances().state.value
+
+    assertEquals(
+      listOf(Triple("Luis", "Ana", eur(4_000)), Triple("Sofía", "Ana", eur(1_000))),
+      state.settleUp.map { Triple(it.from.firstName, it.to.firstName, it.amount) },
+    )
+    assertEquals(listOf(false, false), state.settleUp.map { it.isSettled })
+    assertEquals(0, state.settledCount)
+  }
+
+  @Test
+  fun markingPaidRecordsASettlementThatKeepsItsPlace() = runTest(dispatcher) {
+    val viewModel = withBalances()
+
+    viewModel.onMarkPaid(0)
+    advanceUntilIdle()
+
+    assertEquals(listOf(Settlement("s0", trip.id, luis.id, ana.id, Money(4_000, "EUR"))), settlementRepository.settlements.value)
+    val state = viewModel.state.value
+    assertEquals(listOf(true, false), state.settleUp.map { it.isSettled })
+    assertEquals(1, state.settledCount)
+    assertEquals(eur(0), state.balances[1].net)
+    assertEquals(eur(2_000) to eur(6_000), state.balances[1].paid to state.balances[1].spent) // Expenses only.
+  }
+
+  @Test
+  fun undoingForgetsTheSettlement() = runTest(dispatcher) {
+    val viewModel = withBalances()
+    viewModel.onMarkPaid(0)
+    advanceUntilIdle()
+
+    viewModel.onUndoSettled(0)
+    advanceUntilIdle()
+
+    assertEquals(emptyList(), settlementRepository.settlements.value)
+    assertEquals(0, viewModel.state.value.settledCount)
+    assertEquals(eur(-4_000), viewModel.state.value.balances[1].net)
+  }
+
+  @Test
+  fun markingPaidTwiceOrUndoingASuggestionDoesNothing() = runTest(dispatcher) {
+    val viewModel = withBalances()
+    viewModel.onMarkPaid(0)
+    advanceUntilIdle()
+
+    viewModel.onMarkPaid(0) // Already settled.
+    viewModel.onUndoSettled(1) // Only a suggestion.
+    viewModel.onMarkPaid(9) // No such row.
+    advanceUntilIdle()
+
+    assertEquals(1, settlementRepository.settlements.value.size)
+  }
+
+  @Test
+  fun nothingToSettleWithoutExpenses() = runTest(dispatcher) {
+    val state = loaded().state.value
+
+    assertEquals(listOf(0f, 0f), state.balances.map { it.barFraction })
+    assertEquals(emptyList(), state.settleUp)
   }
 }

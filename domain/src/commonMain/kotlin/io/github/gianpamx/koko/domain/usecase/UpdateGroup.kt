@@ -8,6 +8,7 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.participantIds
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import kotlinx.coroutines.flow.first
 
 /** What the user changed in an existing group. */
@@ -28,11 +29,12 @@ data class EditedParticipant(val id: String?, val name: String, val color: Avata
 
 /**
  * Validates and stores the changes to a group. It follows the same rules as [CreateGroup], and
- * also refuses to drop a participant who already has expenses. New participants get ids.
+ * also refuses to drop a participant who already has expenses or settlements. New participants get ids.
  */
 class UpdateGroup(
   private val groupRepository: GroupRepository,
   private val expenseRepository: ExpenseRepository,
+  private val settlementRepository: SettlementRepository,
   private val idGenerator: IdGenerator,
 ) {
   suspend operator fun invoke(edit: GroupEdit): Group {
@@ -41,9 +43,9 @@ class UpdateGroup(
     require(edit.participants.isNotEmpty()) { "A group needs at least one participant" }
     require(edit.meIndex in edit.participants.indices) { "Choose who you are" }
     val keptIds = edit.participants.mapNotNull { it.id }.toSet()
-    val withExpenses = expenseRepository.observeExpenses(edit.id).first().participantIds()
-    val removedWithExpenses = withExpenses - keptIds
-    require(removedWithExpenses.isEmpty()) { "Participants with expenses can't be removed" }
+    val locked = expenseRepository.observeExpenses(edit.id).first().participantIds() +
+      settlementRepository.observeSettlements(edit.id).first().participantIds()
+    require((locked - keptIds).isEmpty()) { "Participants with expenses or settlements can't be removed" }
     val participants = edit.participants.map {
       val participantName = it.name.trim()
       require(participantName.isNotEmpty()) { "A participant needs a name" }

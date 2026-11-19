@@ -55,6 +55,20 @@
     <string name="group_detail_add_expense">Add expense</string>
     <string name="group_detail_no_expenses">No expenses yet</string>
     <string name="group_detail_no_expenses_body">Add the first one and Koko will split it.</string>
+    <string name="balances_who_paid_what">Who paid what</string>
+    <string name="balances_paid_spent">Paid %1$s · Spent %2$s</string>
+    <string name="balances_net_positive">+%1$s</string>
+    <string name="balances_gets_back">gets back</string>
+    <string name="balances_owes">owes</string>
+    <string name="balances_settled">settled</string>
+    <string name="balances_how_to_settle_up">How to settle up</string>
+    <string name="balances_settled_count">%1$d of %2$d settled</string>
+    <string name="balances_pays">%1$s pays %2$s</string>
+    <string name="balances_mark_paid">Mark paid</string>
+    <string name="balances_settled_button">Settled</string>
+    <string name="balances_undo_settled">Undo: mark %1$s’s payment as not settled</string>
+    <string name="balances_fewest_payments">Suggested with the fewest possible payments.</string>
+    <string name="balances_all_settled">Everyone is settled up.</string>
     <!-- What a screen reader says for an expense's avatars, e.g. "Paid by Ana and Sofía, for everyone" -->
     <string name="expense_legend">Paid by %1$s, for %2$s</string>
     <string name="expense_legend_everyone">everyone</string>

@@ -1,0 +1,81 @@
+package io.github.gianpamx.koko.domain.usecase
+
+import io.github.gianpamx.koko.domain.FakeExpenseRepository
+import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeSettlementRepository
+import io.github.gianpamx.koko.domain.entity.Money
+import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.oaxaca
+import io.github.gianpamx.koko.domain.oaxacaExpenses
+import io.github.gianpamx.koko.domain.testExpense
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class GetGroupBalancesTest {
+  private val groups = FakeGroupRepository(listOf(oaxaca))
+  private val expenses = FakeExpenseRepository(oaxacaExpenses + testExpense("elsewhere", "other", 5_000))
+  private val settlements = FakeSettlementRepository()
+  private val getGroupBalances = GetGroupBalances(groups, expenses, settlements)
+
+  private fun mxn(minorUnits: Long) = Money(minorUnits, "MXN")
+
+  @Test
+  fun suggestsTheDesignsTransfersBeforeAnythingIsSettled() = runTest {
+    val balances = getGroupBalances(oaxaca.id).first()!!
+
+    assertEquals(oaxaca, balances.group)
+    assertEquals(listOf(-161_500L, -85_500L, -163_500L, 410_500L), balances.balances.map { it.net.minorUnits })
+    assertEquals(
+      listOf(
+        SettleUpItem("ana", "diego", mxn(161_500), null),
+        SettleUpItem("luis", "diego", mxn(85_500), null),
+        SettleUpItem("sofia", "diego", mxn(163_500), null),
+      ),
+      balances.settleUp,
+    )
+  }
+
+  @Test
+  fun aRecordedSettlementKeepsItsPlaceInTheList() = runTest {
+    settlements.createSettlement(Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500)))
+
+    assertEquals(
+      listOf(
+        SettleUpItem("ana", "diego", mxn(161_500), null),
+        SettleUpItem("luis", "diego", mxn(85_500), "s1"),
+        SettleUpItem("sofia", "diego", mxn(163_500), null),
+      ),
+      getGroupBalances(oaxaca.id).first()!!.settleUp,
+    )
+  }
+
+  @Test
+  fun emitsAgainWhenExpensesOrSettlementsChange() = runTest {
+    val emitted = mutableListOf<GroupBalances?>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      getGroupBalances(oaxaca.id).toList(emitted)
+    }
+
+    settlements.createSettlement(Settlement("other", "other", "ana", "diego", mxn(100))) // Another group.
+    settlements.createSettlement(Settlement("s1", oaxaca.id, "ana", "diego", mxn(161_500)))
+    expenses.deleteExpense("airbnb")
+    groups.deleteGroup(oaxaca.id)
+
+    assertEquals(4, emitted.size)
+    assertEquals(listOf(true, false, false), emitted[1]!!.settleUp.map { it.isSettled })
+    // Without the Airbnb, Diego now owes, Ana's settlement included.
+    assertEquals(listOf(170_000L, 84_500L, 6_500L, -261_000L), emitted[2]!!.balances.map { it.net.minorUnits })
+    assertNull(emitted[3])
+  }
+
+  @Test
+  fun emitsNullForAnUnknownGroup() = runTest {
+    assertNull(getGroupBalances("nope").first())
+  }
+}
