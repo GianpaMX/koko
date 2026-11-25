@@ -38,11 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +64,6 @@ import koko.shared.generated.resources.group_detail_no_expenses_body
 import koko.shared.generated.resources.ic_arrow_forward
 import koko.shared.generated.resources.list_last_two
 import koko.shared.generated.resources.list_separator
-import koko.shared.generated.resources.group_detail_add_participant
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.group_detail_currency
 import koko.shared.generated.resources.group_detail_edit
@@ -81,7 +75,6 @@ import koko.shared.generated.resources.ic_add
 import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.ic_edit
 import koko.shared.generated.resources.ic_payments
-import koko.shared.generated.resources.ic_person_add
 import koko.shared.generated.resources.ic_receipt_long
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -93,7 +86,6 @@ fun GroupDetailScreen(
   groupId: String,
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
-  onAddParticipantClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
 ) {
@@ -107,7 +99,6 @@ fun GroupDetailScreen(
     state = state,
     onBack = onBack,
     onEditClick = onEditClick,
-    onAddParticipantClick = onAddParticipantClick,
     onAddExpenseClick = onAddExpenseClick,
     onExpenseClick = onExpenseClick,
     onTabSelect = viewModel::onTabSelect,
@@ -121,7 +112,6 @@ fun GroupDetailScreen(
   state: GroupDetailViewModel.State,
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
-  onAddParticipantClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
   onTabSelect: (Tab) -> Unit = {},
@@ -146,7 +136,7 @@ fun GroupDetailScreen(
     // The in-memory load is instant; with nothing to show yet the body just stays empty.
     val header = state.header ?: return@Scaffold
     Column(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
-      GroupHeader(header, onAddParticipantClick)
+      GroupHeader(header)
       GroupTabs(state.selectedTab, onTabSelect)
       val body = Modifier.fillMaxWidth().weight(1f)
       when (state.selectedTab) {
@@ -191,7 +181,7 @@ private fun GroupDetailTopBar(name: String, onBack: () -> Unit, onEditClick: () 
 }
 
 @Composable
-private fun GroupHeader(header: GroupDetailViewModel.Header, onAddParticipantClick: () -> Unit) {
+private fun GroupHeader(header: GroupDetailViewModel.Header) {
   Column(
     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -217,7 +207,6 @@ private fun GroupHeader(header: GroupDetailViewModel.Header, onAddParticipantCli
       verticalAlignment = Alignment.CenterVertically,
     ) {
       AvatarStack(header.participants, size = 36.dp)
-      AddParticipantButton(onAddParticipantClick)
       Spacer(Modifier.weight(1f))
       Column(horizontalAlignment = Alignment.End) {
         Text(
@@ -258,37 +247,6 @@ private fun CurrencyLine(header: GroupDetailViewModel.Header) {
       text = text,
       style = MaterialTheme.typography.labelMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
-}
-
-/** A dashed circle the size of the header avatars, so it reads as an empty seat. */
-@Composable
-private fun AddParticipantButton(onClick: () -> Unit) {
-  val outline = MaterialTheme.colorScheme.outline
-  Box(
-    modifier = Modifier
-      .size(36.dp)
-      .clip(CircleShape)
-      .clickable(onClick = onClick, role = Role.Button)
-      .drawBehind {
-        val stroke = 1.dp.toPx()
-        drawCircle(
-          color = outline,
-          radius = size.minDimension / 2 - stroke / 2,
-          style = Stroke(
-            width = stroke,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
-          ),
-        )
-      },
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-      painter = painterResource(Res.drawable.ic_person_add),
-      contentDescription = stringResource(Res.string.group_detail_add_participant),
-      modifier = Modifier.size(20.dp),
-      tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }

@@ -47,7 +47,6 @@
     <!-- Group detail -->
     <string name="group_detail_back">Back to groups</string>
     <string name="group_detail_edit">Edit group</string>
-    <string name="group_detail_add_participant">Add participant</string>
     <!-- Currency code and name, e.g. "MXN · Mexican peso" -->
     <string name="group_detail_currency">%1$s · %2$s</string>
     <string name="group_detail_tab_expenses">Expenses</string>
