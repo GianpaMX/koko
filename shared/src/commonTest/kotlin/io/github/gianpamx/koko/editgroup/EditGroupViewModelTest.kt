@@ -51,7 +51,7 @@ class EditGroupViewModelTest {
   // Sofía has no expenses, so she's the only one who can be removed.
   private val repository = FakeGroupRepository(listOf(trip))
   private val settlementRepository = FakeSettlementRepository()
-  private val meParticipantRepository = FakeMeParticipantRepository()
+  private val meParticipantRepository = FakeMeParticipantRepository(mapOf(trip.id to ana.id))
   private val expenseRepository = FakeExpenseRepository(
     listOf(testExpense("dinner", trip.id, 1_000, payerId = ana.id, beneficiaryIds = listOf(luis.id), currency = "EUR")),
   )
@@ -67,7 +67,7 @@ class EditGroupViewModelTest {
     groupId,
     GetGroupForEdit(repository, expenseRepository, settlementRepository),
     UpdateGroup(repository, meParticipantRepository, expenseRepository, settlementRepository, IdGenerator { "new${nextId++}" }),
-    DeleteGroup(repository, meParticipantRepository, expenseRepository, settlementRepository),
+    DeleteGroup(meParticipantRepository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )
@@ -185,20 +185,22 @@ class EditGroupViewModelTest {
     advanceUntilIdle()
 
     assertFalse(viewModel.state.value.isDeleteDialogVisible)
-    assertEquals(emptyList(), repository.deleted)
+    assertEquals(mapOf(trip.id to ana.id), meParticipantRepository.ids.value)
     assertNull(viewModel.state.value.result)
   }
 
   @Test
-  fun confirmingDeleteRemovesTheGroupAndReportsDeleted() = runTest(dispatcher) {
+  fun confirmingDeleteForgetsTheGroupOnThisDeviceAndReportsDeleted() = runTest(dispatcher) {
     val viewModel = loaded()
 
     viewModel.onDeleteClick()
     viewModel.onDeleteConfirm()
     advanceUntilIdle()
 
-    assertEquals(listOf(trip.id), repository.deleted)
-    assertEquals(emptyList(), expenseRepository.expenses.value)
+    assertEquals(emptyMap(), meParticipantRepository.ids.value)
+    // The group and its expenses stay stored for everyone else in it.
+    assertEquals(emptyList(), repository.deleted)
+    assertEquals(1, expenseRepository.expenses.value.size)
     assertFalse(viewModel.state.value.isDeleteDialogVisible)
     assertEquals(EditGroupViewModel.Result.Deleted, viewModel.state.value.result)
   }

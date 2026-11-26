@@ -55,16 +55,17 @@ class GetGroupForEditTest {
   }
 
   @Test
-  fun deleteGroupRemovesItAndOnlyItsExpensesSettlementsAndMe() = runTest {
+  fun deleteGroupOnlyForgetsItsMeOnThisDevice() = runTest {
     val me = FakeMeParticipantRepository(mapOf("trip" to ana.id, "other" to sofia.id))
     settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
 
-    DeleteGroup(groups, me, expenses, settlements)("trip")
+    DeleteGroup(me)("trip")
 
-    assertEquals(listOf("trip"), groups.deleted)
-    assertNull(getGroupForEdit("trip"))
-    assertEquals(listOf("elsewhere"), expenses.observeExpenses().first().map { it.id })
-    assertEquals(listOf("paid"), settlements.settlements.value.map { it.id })
     assertEquals(mapOf("other" to sofia.id), me.ids.value)
+    // Everyone else in the group keeps it.
+    assertEquals(emptyList(), groups.deleted)
+    assertEquals(EditableGroup(group, setOf(ana.id, luis.id, sofia.id, diego.id)), getGroupForEdit("trip"))
+    assertEquals(listOf("dinner", "elsewhere"), expenses.observeExpenses().first().map { it.id })
+    assertEquals(listOf("paid", "s"), settlements.settlements.value.map { it.id })
   }
 }

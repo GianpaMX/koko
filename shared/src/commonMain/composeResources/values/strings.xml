@@ -44,7 +44,7 @@
     <string name="edit_group_you_are_body">Change this if the group was set up on someone else’s phone. It only affects your view.</string>
     <string name="edit_group_delete">Delete group</string>
     <string name="edit_group_delete_title">Delete %1$s?</string>
-    <string name="edit_group_delete_body">Its expenses and balances will be deleted too. This can’t be undone.</string>
+    <string name="edit_group_delete_body">It will be removed from this device. Everyone else in the group keeps it.</string>
     <string name="edit_group_delete_confirm">Delete</string>
     <string name="edit_group_delete_cancel">Cancel</string>
 

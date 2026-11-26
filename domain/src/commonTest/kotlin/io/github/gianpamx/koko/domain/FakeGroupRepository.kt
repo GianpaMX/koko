@@ -26,7 +26,8 @@ class FakeGroupRepository(groups: List<Group> = emptyList()) : GroupRepository {
     groups.update { list -> list.map { if (it.id == group.id) group else it } }
   }
 
-  override suspend fun deleteGroup(id: String) {
+  /** Makes the group disappear, as if it were deleted from storage. */
+  fun deleteGroup(id: String) {
     deleted += id
     groups.update { list -> list.filterNot { it.id == id } }
   }

@@ -1,0 +1,57 @@
+package io.github.gianpamx.koko.data
+
+import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.firestore
+import io.github.gianpamx.koko.data.firestore.ExpenseDocument
+import io.github.gianpamx.koko.data.firestore.FirestoreCollections
+import io.github.gianpamx.koko.data.firestore.observeWhereIn
+import io.github.gianpamx.koko.data.firestore.toDocument
+import io.github.gianpamx.koko.data.firestore.toExpense
+import io.github.gianpamx.koko.domain.entity.Expense
+import io.github.gianpamx.koko.domain.repository.ExpenseRepository
+import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+
+/**
+ * Expenses in [FirestoreCollections.Expenses]. Every expense means those of the groups this device
+ * lists, the ones [meParticipantRepository] has a "me" for.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FirestoreExpenseRepository(private val meParticipantRepository: MeParticipantRepository) : ExpenseRepository {
+  private val expenses get() = Firebase.firestore.collection(FirestoreCollections.Expenses)
+
+  override fun observeExpenses(): Flow<List<Expense>> =
+    meParticipantRepository.observeMeParticipantIds().flatMapLatest { meIds ->
+      observeWhereIn(expenses, GroupId, meIds.keys).map { snapshots -> snapshots.map { it.toExpense() } }
+    }
+
+  override fun observeExpenses(groupId: String): Flow<List<Expense>> =
+    expenses.where { GroupId equalTo groupId }.snapshots.map { snapshot ->
+      snapshot.documents.map { it.toExpense() }
+    }
+
+  override suspend fun getExpense(id: String): Expense? =
+    expenses.document(id).get().takeIf { it.exists }?.toExpense()
+
+  override suspend fun createExpense(expense: Expense) {
+    expenses.document(expense.id).set(expense.toDocument())
+  }
+
+  override suspend fun updateExpense(expense: Expense) {
+    expenses.document(expense.id).set(expense.toDocument())
+  }
+
+  override suspend fun deleteExpense(id: String) {
+    expenses.document(id).delete()
+  }
+
+  private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id)
+
+  private companion object {
+    const val GroupId = "groupId"
+  }
+}

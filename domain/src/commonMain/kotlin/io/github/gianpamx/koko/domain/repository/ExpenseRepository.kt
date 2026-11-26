@@ -3,9 +3,9 @@ package io.github.gianpamx.koko.domain.repository
 import io.github.gianpamx.koko.domain.entity.Expense
 import kotlinx.coroutines.flow.Flow
 
-/** Where expenses come from. Implemented outside the domain (in-memory, database, network). */
+/** Where expenses come from. Implemented outside the domain. */
 interface ExpenseRepository {
-  /** Emits the expenses of every group, and again whenever any of them changes. */
+  /** Emits the expenses of every group this device lists, and again whenever any of them changes. */
   fun observeExpenses(): Flow<List<Expense>>
 
   /** Emits the expenses of group [groupId], and again whenever they change. */
@@ -22,7 +22,4 @@ interface ExpenseRepository {
 
   /** Removes the expense with [id]. */
   suspend fun deleteExpense(id: String)
-
-  /** Removes every expense of group [groupId]. */
-  suspend fun deleteExpenses(groupId: String)
 }

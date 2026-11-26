@@ -13,9 +13,10 @@ Current state: the theme, logo, Navigation 3, the group list screen (`groups/`),
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
-(`editexpense/`, from tapping an expense row) are implemented, on in-memory repositories (no
-persistence yet). Firebase (GitLive SDK) is set up: new ids are Firestore auto-ids and the Firestore
-data model is defined, but the repositories don't use Firestore yet. The rest of the
+(`editexpense/`, from tapping an expense row) are implemented. Data is stored in Firestore
+(GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids; there's no auth
+yet, so the Firebase project's rules must allow unauthenticated access. A device lists only the
+groups it has a "me" for (see Firebase below). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
@@ -44,7 +45,7 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 
 Gradle configuration cache and build cache are on (`gradle.properties`). The daemon JVM is pinned to
 Azul 21 via `gradle/gradle-daemon-jvm.properties` and auto-provisioned by foojay; Kotlin/Java
-bytecode target is 11.
+bytecode target is 17.
 
 ## Architecture
 
@@ -111,10 +112,13 @@ wasmJs support) from `commonMain`.
 - A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument`.
   `MeParticipantRepository` keeps it in device storage (`SettingsMeParticipantRepository`, on
   multiplatform-settings' no-arg `Settings`: SharedPreferences, NSUserDefaults, java.util.prefs,
-  localStorage; keys `koko.me.<groupId>`). CreateGroup and UpdateGroup save it, DeleteGroup
-  removes it, and group repositories put it on the groups they serve (`InMemoryGroupRepository`
-  falls back to the sample groups' own; `GroupDocument.toGroup` takes it as a parameter). It's null
-  until this device says who it is (Friday padel's sample has none): Group detail then asks "Who
+  localStorage; keys `koko.me.<groupId>`). CreateGroup and UpdateGroup save it, and the group
+  repository puts it on the groups it serves (`GroupDocument.toGroup` / `groupsFrom` take it as a
+  parameter). It also scopes the device: `observeGroups()` and `observeExpenses()` only cover the
+  groups with a stored "me". DeleteGroup only forgets the "me", which takes the group off this
+  device's list; its documents, expenses and settlements stay in Firestore for everyone else in it.
+  `getGroup(id)` still serves any group, with a null "me" until this device says who it is
+  (Friday padel's preview sample has none): Group detail then asks "Who
   are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
   falls back to the first participant.
 - Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
@@ -130,12 +134,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `designsystem/component/` | Reusable composables shared by more than one screen                      |
 | `mapper/`                 | Domain entity → UI type conversions                                      |
 | `di/`                     | Koin modules (`appModule`)                                               |
-| `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`,       |
-|                           | `InMemoryExpenseRepository`, `InMemorySettlementRepository`, mocks),     |
+| `data/`                   | `:domain` repository implementations (`FirestoreGroupRepository`,      |
+|                           | `FirestoreExpenseRepository`, `FirestoreSettlementRepository`),          |
+|                           | `SampleData.kt` (preview fixtures only; Firestore starts empty),         |
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s), |
 |                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
 |                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
-| `data/firestore/`         | Firestore collections, `@Serializable` documents and their mappers       |
+| `data/firestore/`         | Firestore collections, `@Serializable` documents, their mappers and      |
+|                           | `FirestoreQueries` (`in` queries chunked to Firestore's 30-value limit) |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |

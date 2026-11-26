@@ -1,47 +1,67 @@
 package io.github.gianpamx.koko.data
 
+import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
+import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
+import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
-import io.github.gianpamx.koko.domain.repository.ExpenseRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
-/**
- * Mock data until persistence exists. Serves the Oaxaca road trip expenses from
- * design/Group.dc.html, and made-up ones for the other sample groups that add up to the totals in
- * design/Main.dc.html.
- */
-class InMemoryExpenseRepository : ExpenseRepository {
-  private val expenses = MutableStateFlow(SampleExpenses)
+// Preview fixtures: the sample groups from design/Main.dc.html, the Oaxaca road trip expenses from
+// design/Group.dc.html, and made-up ones for the other groups that add up to the totals in
+// design/Main.dc.html. The app never stores them; Firestore starts empty.
 
-  override fun observeExpenses(): Flow<List<Expense>> = expenses
+private val Ana = Participant("ana", "Ana López", AvatarColor.Pink)
+private val Luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
+private val Sofia = Participant("sofia", "Sofía Ruiz", AvatarColor.Green)
+private val Diego = Participant("diego", "Diego Paredes", AvatarColor.Orange)
+private val Marta = Participant("marta", "Marta Gil", AvatarColor.Purple)
+private val Teo = Participant("teo", "Teo Vega", AvatarColor.Sky)
+private val Iris = Participant("iris", "Iris Cano", AvatarColor.Red)
 
-  override fun observeExpenses(groupId: String): Flow<List<Expense>> =
-    expenses.map { all -> all.filter { it.groupId == groupId } }
-
-  override suspend fun getExpense(id: String): Expense? = expenses.value.firstOrNull { it.id == id }
-
-  override suspend fun createExpense(expense: Expense) {
-    expenses.update { it + expense }
-  }
-
-  override suspend fun updateExpense(expense: Expense) {
-    expenses.update { all -> all.map { if (it.id == expense.id) expense else it } }
-  }
-
-  override suspend fun deleteExpense(id: String) {
-    expenses.update { all -> all.filterNot { it.id == id } }
-  }
-
-  override suspend fun deleteExpenses(groupId: String) {
-    expenses.update { all -> all.filterNot { it.groupId == groupId } }
-  }
-}
+internal val SampleGroups = listOf(
+  Group(
+    id = "oaxaca",
+    name = "Oaxaca road trip",
+    description = "Long weekend in the valley · mezcal, ruins, tlayudas",
+    icon = GroupIcon.Landscape,
+    currency = "MXN",
+    participants = listOf(Ana, Luis, Sofia, Diego),
+    meParticipantId = Ana.id,
+  ),
+  Group(
+    id = "flat",
+    name = "Flat 4B",
+    description = "Rent, groceries and utilities",
+    icon = GroupIcon.Home,
+    currency = "MXN",
+    participants = listOf(Luis, Sofia, Marta),
+    meParticipantId = Luis.id,
+  ),
+  Group(
+    id = "berlin",
+    name = "Berlin conference",
+    description = "Flights, hotel and dinners",
+    icon = GroupIcon.Flight,
+    currency = "EUR",
+    participants = listOf(Ana, Diego),
+    meParticipantId = Ana.id,
+  ),
+  Group(
+    id = "padel",
+    name = "Friday padel",
+    description = "Court rental and post-game tacos",
+    icon = GroupIcon.SportsTennis,
+    currency = "MXN",
+    participants = listOf(Luis, Diego, Ana, Sofia, Teo, Iris),
+    // As if shared from another device: this one hasn't said who it is yet.
+    meParticipantId = null,
+  ),
+)
 
 private fun mxn(pesos: Long, centavos: Long = 0) = Money(pesos * 100 + centavos, "MXN")
 
@@ -142,3 +162,7 @@ internal val SampleExpenses = listOf(
     listOf(Payer("iris", mxn(2_460))), listOf("luis", "diego", "ana", "sofia", "teo", "iris"),
   ),
 )
+
+/** [SampleGroups] with the totals of [SampleExpenses], for previews. */
+internal val SampleGroupSummaries =
+  SampleGroups.map { group -> GroupSummary.of(group, SampleExpenses.filter { it.groupId == group.id }) }

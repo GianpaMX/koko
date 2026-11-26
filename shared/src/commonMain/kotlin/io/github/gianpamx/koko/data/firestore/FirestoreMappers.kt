@@ -17,12 +17,13 @@ import kotlinx.datetime.LocalDate
  * The group, shared by everyone in it. Its participants are stored separately (see
  * [Participant.toDocument]) and [Group.meParticipantId] stays on the device.
  */
-fun Group.toDocument() = GroupDocument(
+fun Group.toDocument(createdAt: Long) = GroupDocument(
   name = name,
   description = description,
   icon = icon.name,
   currency = currency,
   participantIds = participants.map { it.id },
+  createdAt = createdAt,
 )
 
 fun Participant.toDocument() = ParticipantDocument(name = name, color = color.name)
@@ -37,12 +38,13 @@ fun Expense.toDocument() = ExpenseDocument(
   beneficiaryIds = beneficiaryIds,
 )
 
-fun Settlement.toDocument() = SettlementDocument(
+fun Settlement.toDocument(createdAt: Long) = SettlementDocument(
   groupId = groupId,
   fromId = fromId,
   toId = toId,
   amount = amount.minorUnits,
   currency = amount.currency,
+  createdAt = createdAt,
 )
 
 // Firestore → domain. Enum names this version doesn't know (written by a newer one) fall back to a
@@ -61,6 +63,18 @@ fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, me
   participants = participantIds.mapNotNull { participants[it] },
   meParticipantId = meParticipantId,
 )
+
+/**
+ * The groups in [groups] (document id → document) in the order they were created, each with its
+ * participants looked up in [participants] and its "me" from [meIds] (groupId → participantId).
+ */
+fun groupsFrom(
+  groups: List<Pair<String, GroupDocument>>,
+  participants: Map<String, Participant>,
+  meIds: Map<String, String>,
+): List<Group> = groups
+  .sortedWith(compareBy({ it.second.createdAt }, { it.first }))
+  .map { (id, document) -> document.toGroup(id, participants, meIds[id]) }
 
 fun ParticipantDocument.toParticipant(id: String) = Participant(
   id = id,

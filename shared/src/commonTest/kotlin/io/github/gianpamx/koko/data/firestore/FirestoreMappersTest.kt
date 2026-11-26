@@ -38,10 +38,10 @@ class FirestoreMappersTest {
 
   @Test
   fun aGroupKeepsItsParticipantsByIdInOrderAndMeOnTheDevice() {
-    val document = oaxaca.toDocument()
+    val document = oaxaca.toDocument(createdAt = 1_700_000_000_000)
 
     assertEquals(
-      GroupDocument("Oaxaca road trip", "Long weekend in the valley", "Landscape", "MXN", listOf("ana", "luis", "sofia")),
+      GroupDocument("Oaxaca road trip", "Long weekend in the valley", "Landscape", "MXN", listOf("ana", "luis", "sofia"), 1_700_000_000_000),
       document,
     )
     val participants = oaxaca.participants.associate { it.id to it.toDocument().toParticipant(it.id) }
@@ -52,9 +52,23 @@ class FirestoreMappersTest {
 
   @Test
   fun aGroupDropsParticipantsThatAreMissing() {
-    val group = oaxaca.toDocument().toGroup(oaxaca.id, mapOf(ana.id to ana, sofia.id to sofia), ana.id)
+    val group = oaxaca.toDocument(0).toGroup(oaxaca.id, mapOf(ana.id to ana, sofia.id to sofia), ana.id)
 
     assertEquals(listOf(ana, sofia), group.participants)
+  }
+
+  @Test
+  fun groupsAreListedInTheOrderTheyWereCreatedWithThisDevicesMe() {
+    val flat = oaxaca.copy(id = "flat", name = "Flat", participants = listOf(luis))
+    val participants = listOf(ana, luis, sofia).associateBy { it.id }
+
+    val groups = groupsFrom(
+      groups = listOf("flat" to flat.toDocument(createdAt = 2), "oaxaca" to oaxaca.toDocument(createdAt = 1)),
+      participants = participants,
+      meIds = mapOf("oaxaca" to sofia.id, "flat" to luis.id),
+    )
+
+    assertEquals(listOf(oaxaca.copy(meParticipantId = sofia.id), flat.copy(meParticipantId = luis.id)), groups)
   }
 
   @Test
@@ -86,13 +100,13 @@ class FirestoreMappersTest {
   fun aSettlementRoundTrips() {
     val settlement = Settlement("s1", oaxaca.id, ana.id, luis.id, Money(161_500, "MXN"))
 
-    assertEquals(SettlementDocument("oaxaca", "ana", "luis", 161_500, "MXN"), settlement.toDocument())
-    assertEquals(settlement, settlement.toDocument().toSettlement("s1"))
+    assertEquals(SettlementDocument("oaxaca", "ana", "luis", 161_500, "MXN", 42), settlement.toDocument(createdAt = 42))
+    assertEquals(settlement, settlement.toDocument(42).toSettlement("s1"))
   }
 
   @Test
   fun unknownIconsAndColorsFallBackToADefault() {
-    assertEquals(GroupIcon.Landscape, oaxaca.toDocument().copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
+    assertEquals(GroupIcon.Landscape, oaxaca.toDocument(0).copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
     assertEquals(AvatarColor.Pink, ParticipantDocument("Ana", "Teal").toParticipant("ana").color)
     assertEquals(ExpenseIcon.Receipt, mezcal.toDocument().copy(icon = "Rocket").toExpense("mezcal").icon)
   }

@@ -5,9 +5,9 @@ import io.github.gianpamx.koko.DefaultAppDispatchers
 import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.FirestoreIdGenerator
-import io.github.gianpamx.koko.data.InMemoryExpenseRepository
-import io.github.gianpamx.koko.data.InMemoryGroupRepository
-import io.github.gianpamx.koko.data.InMemorySettlementRepository
+import io.github.gianpamx.koko.data.FirestoreExpenseRepository
+import io.github.gianpamx.koko.data.FirestoreGroupRepository
+import io.github.gianpamx.koko.data.FirestoreSettlementRepository
 import io.github.gianpamx.koko.data.SettingsMeParticipantRepository
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.domain.IdGenerator
@@ -52,9 +52,10 @@ val appModule = module {
   // The device's key-value storage, for what stays on this device (who "me" is per group).
   single<Settings> { Settings() }
   single<MeParticipantRepository> { SettingsMeParticipantRepository(get()) }
-  single<GroupRepository> { InMemoryGroupRepository(get()) }
-  single<ExpenseRepository> { InMemoryExpenseRepository() }
-  single<SettlementRepository> { InMemorySettlementRepository() }
+  single<Clock> { Clock.System }
+  single<GroupRepository> { FirestoreGroupRepository(get(), get()) }
+  single<ExpenseRepository> { FirestoreExpenseRepository(get()) }
+  single<SettlementRepository> { FirestoreSettlementRepository(get()) }
   single { CurrencyRepository() }
   // One id generator per Firestore collection, so each id is that collection's own auto-id.
   listOf(
@@ -65,7 +66,7 @@ val appModule = module {
   ).forEach { collection ->
     single<IdGenerator>(named(collection)) { FirestoreIdGenerator(collection) }
   }
-  single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
+  single<Today> { val clock = get<Clock>(); Today { clock.todayIn(TimeZone.currentSystemDefault()) } }
   factoryOf(::GetGroupSummaries)
   factory {
     CreateGroup(get(), get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))

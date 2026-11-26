@@ -27,6 +27,8 @@ data class GroupDocument(
   val currency: String = "",
   /** Ids in [FirestoreCollections.Participants], in the group's order. */
   val participantIds: List<String> = emptyList(),
+  /** When it was created, in epoch milliseconds. Groups are listed in this order. */
+  val createdAt: Long = 0,
 )
 
 /** A participant in [FirestoreCollections.Participants]. */
@@ -67,4 +69,6 @@ data class SettlementDocument(
   val toId: String = "",
   val amount: Long = 0,
   val currency: String = "",
+  /** When it was recorded, in epoch milliseconds. A group's settlements are listed in this order. */
+  val createdAt: Long = 0,
 )

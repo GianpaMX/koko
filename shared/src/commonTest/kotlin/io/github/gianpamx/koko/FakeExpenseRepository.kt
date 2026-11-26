@@ -28,8 +28,4 @@ class FakeExpenseRepository(expenses: List<Expense> = emptyList()) : ExpenseRepo
   override suspend fun deleteExpense(id: String) {
     expenses.update { all -> all.filterNot { it.id == id } }
   }
-
-  override suspend fun deleteExpenses(groupId: String) {
-    expenses.update { all -> all.filterNot { it.groupId == groupId } }
-  }
 }
