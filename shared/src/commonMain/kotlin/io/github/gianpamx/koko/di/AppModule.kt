@@ -4,10 +4,11 @@ import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.DefaultAppDispatchers
 import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.data.FirestoreIdGenerator
 import io.github.gianpamx.koko.data.InMemoryExpenseRepository
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
 import io.github.gianpamx.koko.data.InMemorySettlementRepository
-import io.github.gianpamx.koko.data.UuidIdGenerator
+import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -35,6 +36,7 @@ import io.github.gianpamx.koko.newexpense.NewExpenseViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -47,22 +49,32 @@ val appModule = module {
   single<ExpenseRepository> { InMemoryExpenseRepository() }
   single<SettlementRepository> { InMemorySettlementRepository() }
   single { CurrencyRepository() }
-  single<IdGenerator> { UuidIdGenerator() }
+  // One id generator per Firestore collection, so each id is that collection's own auto-id.
+  listOf(
+    FirestoreCollections.Groups,
+    FirestoreCollections.People,
+    FirestoreCollections.Expenses,
+    FirestoreCollections.Settlements,
+  ).forEach { collection ->
+    single<IdGenerator>(named(collection)) { FirestoreIdGenerator(collection) }
+  }
   single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
   factoryOf(::GetGroupSummaries)
-  factoryOf(::CreateGroup)
+  factory {
+    CreateGroup(get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.People)))
+  }
   factoryOf(::GetGroup)
-  factoryOf(::CreateExpense)
+  factory { CreateExpense(get(), get(), get(named(FirestoreCollections.Expenses))) }
   factoryOf(::GetExpenseForEdit)
   factoryOf(::UpdateExpense)
   factoryOf(::DeleteExpense)
   factoryOf(::GetGroupSummary)
   factoryOf(::GetGroupExpenses)
   factoryOf(::GetGroupBalances)
-  factoryOf(::RecordSettlement)
+  factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
   factoryOf(::GetGroupForEdit)
-  factoryOf(::UpdateGroup)
+  factory { UpdateGroup(get(), get(), get(), get(named(FirestoreCollections.People))) }
   factoryOf(::DeleteGroup)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)

@@ -39,7 +39,7 @@ class NewGroupViewModelTest {
   fun tearDown() = Dispatchers.resetMain()
 
   private fun viewModel() = NewGroupViewModel(
-    CreateGroup(repository, IdGenerator { "id${nextId++}" }),
+    CreateGroup(repository, IdGenerator { "id2" }, IdGenerator { "id${nextId++}" }),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )

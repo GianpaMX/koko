@@ -1,0 +1,23 @@
+# Firebase project settings for Koko. Copy this file to firebase.properties (gitignored) and fill it
+# in from the Firebase console: Project settings > General > Your apps.
+#
+# The base keys come from the Android app (google-services.json: mobilesdk_app_id, current_key).
+# Android and desktop use them; iOS and web use them too unless overridden below.
+# Required:
+apiKey=
+applicationId=
+projectId=
+# Optional:
+storageBucket=
+gcmSenderId=
+authDomain=
+#
+# iOS needs its own app (bundle id io.github.gianpamx.koko.Koko, from
+# iosApp/Configuration/Config.xcconfig); its app id contains ":ios:". Values are in its
+# GoogleService-Info.plist: GOOGLE_APP_ID and API_KEY.
+ios.applicationId=
+ios.apiKey=
+#
+# Web: the web app's firebaseConfig (appId, apiKey). Optional; falls back to the base keys.
+web.applicationId=
+web.apiKey=

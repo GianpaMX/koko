@@ -14,7 +14,8 @@ screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses 
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
 (`editexpense/`, from tapping an expense row) are implemented, on in-memory repositories (no
-persistence). The rest of the
+persistence yet). Firebase (GitLive SDK) is set up: new ids are Firestore auto-ids and the Firestore
+data model is defined, but the repositories don't use Firestore yet. The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
 
@@ -84,6 +85,34 @@ Things that differ from older Android/KMP projects:
   generated `koko.shared.generated.resources.Res` class.
 - minSdk 29, compile/target SDK 37.
 
+### Firebase
+
+Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta: the line with
+wasmJs support) from `commonMain`.
+
+- Project settings live in the gitignored `firebase.properties` at the root; copy
+  `firebase.properties.template` and fill it in from the Firebase console. Base keys come from the
+  Android app; `ios.applicationId`/`ios.apiKey` and `web.*` override them, because Firebase
+  registers one app per platform and the iOS SDK aborts on a non-`:ios:` app id. The
+  `:shared:generateFirebaseOptions` task turns it into `firebase/FirebaseConfig.kt` (generated,
+  `internal fun firebaseOptions(FirebaseTarget)`; each platform's `actual val firebaseTarget` picks
+  its options); without the file they're null and the app fails at start-up saying so.
+- Each launcher calls `initializeFirebase()` (`shared/.../firebase/KokoFirebase.kt`) before `App()`:
+  `MainActivity` (with `applicationContext`), desktop `main.kt`, web `main.kt` and iOS
+  `MainViewController()`. Options are passed in code, so there's no `google-services.json` or
+  `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
+  store is in memory for now); it's a fat jar bundling an old `androidx.savedstate`, which
+  `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed. On iOS the Firebase iOS SDK comes through Swift Package Manager: the
+  Kotlin Gradle plugin generates `iosApp/KotlinMultiplatformLinkedPackage/` from the KMP
+  dependencies' Swift package requirements and the Xcode project links it (versions pinned in
+  `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
+  dependency with Swift packages, rerun
+  `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage`.
+- A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument` and is kept
+  locally (in memory for now, device storage later); `GroupDocument.toGroup` takes it as a parameter.
+- Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
+  kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
+
 ## Conventions
 
 Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
@@ -96,7 +125,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `di/`                     | Koin modules (`appModule`)                                               |
 | `data/`                   | `:domain` repository implementations (`InMemoryGroupRepository`,       |
 |                           | `InMemoryExpenseRepository`, `InMemorySettlementRepository`, mocks),     |
-|                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s)  |
+|                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s), |
+|                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
+| `data/firestore/`         | Firestore collections, `@Serializable` documents and their mappers       |
+| `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
@@ -118,10 +150,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   are plain functions on the ViewModel. It takes its use cases as constructor parameters.
 - **DI (Koin).** Every binding lives in `di/AppModule.kt`: `single` for repositories and
   `AppDispatchers`, `factoryOf(::X)` for use cases, `viewModelOf(::XViewModel)` for ViewModels.
+  Id generators are one `FirestoreIdGenerator` per collection, bound `named(collection)`; use cases
+  that take one are bound with an explicit `factory { … get(named(…)) }` (`CreateGroup` takes the
+  groups and the people generators, since participants are stored as people).
   `App()` starts Koin with `KoinApplication(configuration = koinConfiguration { … })`, so the
   launchers need nothing. Screens get their ViewModel with `koinViewModel<XViewModel>()`. `:domain`
   never sees Koin; its classes are bound from `:shared`. `di/AppModuleTest.kt` (`jvmTest`) runs
-  `appModule.verify()` to catch missing bindings.
+  `appModule.verify()` to catch missing bindings, and resolves the `factory { … }` use cases that
+  `verify()` can't see into.
 - **Dispatchers.** A ViewModel never uses `Dispatchers` directly. It takes `AppDispatchers`
   (`main`/`io`/`default`) in its constructor and launches with
   `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass

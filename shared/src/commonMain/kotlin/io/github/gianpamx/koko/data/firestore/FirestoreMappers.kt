@@ -1,0 +1,87 @@
+package io.github.gianpamx.koko.data.firestore
+
+import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.Expense
+import io.github.gianpamx.koko.domain.entity.ExpenseIcon
+import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Money
+import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.Payer
+import io.github.gianpamx.koko.domain.entity.Settlement
+import kotlinx.datetime.LocalDate
+
+// Domain → Firestore.
+
+/**
+ * The group, shared by everyone in it. Its participants are stored separately (see
+ * [Participant.toDocument]) and [Group.meParticipantId] stays on the device.
+ */
+fun Group.toDocument() = GroupDocument(
+  name = name,
+  description = description,
+  icon = icon.name,
+  currency = currency,
+  participantIds = participants.map { it.id },
+)
+
+fun Participant.toDocument() = PersonDocument(name = name, color = color.name)
+
+fun Expense.toDocument() = ExpenseDocument(
+  groupId = groupId,
+  name = name,
+  icon = icon.name,
+  date = date.toString(),
+  currency = total.currency,
+  payers = payers.map { PayerDocument(it.participantId, it.amount.minorUnits) },
+  beneficiaryIds = beneficiaryIds,
+)
+
+fun Settlement.toDocument() = SettlementDocument(
+  groupId = groupId,
+  fromId = fromId,
+  toId = toId,
+  amount = amount.minorUnits,
+  currency = amount.currency,
+)
+
+// Firestore → domain. Enum names this version doesn't know (written by a newer one) fall back to a
+// default instead of failing.
+
+/**
+ * The group with document id [id], its participants looked up in [people] (missing ones dropped),
+ * and [meParticipantId] as this device stored it.
+ */
+fun GroupDocument.toGroup(id: String, people: Map<String, Participant>, meParticipantId: String) = Group(
+  id = id,
+  name = name,
+  description = description,
+  icon = GroupIcon.entries.firstOrNull { it.name == icon } ?: GroupIcon.Landscape,
+  currency = currency,
+  participants = participantIds.mapNotNull { people[it] },
+  meParticipantId = meParticipantId,
+)
+
+fun PersonDocument.toParticipant(id: String) = Participant(
+  id = id,
+  name = name,
+  color = AvatarColor.entries.firstOrNull { it.name == color } ?: AvatarColor.Pink,
+)
+
+fun ExpenseDocument.toExpense(id: String) = Expense(
+  id = id,
+  groupId = groupId,
+  name = name,
+  icon = ExpenseIcon.entries.firstOrNull { it.name == icon } ?: ExpenseIcon.Receipt,
+  date = LocalDate.parse(date),
+  payers = payers.map { Payer(it.personId, Money(it.amount, currency)) },
+  beneficiaryIds = beneficiaryIds,
+)
+
+fun SettlementDocument.toSettlement(id: String) = Settlement(
+  id = id,
+  groupId = groupId,
+  fromId = fromId,
+  toId = toId,
+  amount = Money(amount, currency),
+)
