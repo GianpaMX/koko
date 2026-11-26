@@ -7,6 +7,8 @@ import io.github.gianpamx.koko.data.firestore.ExpenseDocument
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.data.firestore.observeWhereIn
+import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
+import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toExpense
 import io.github.gianpamx.koko.domain.entity.Expense
@@ -14,6 +16,7 @@ import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -33,12 +36,12 @@ class FirestoreExpenseRepository(
   override fun observeExpenses(): Flow<List<Expense>> =
     meParticipantRepository.observeMeParticipantIds().flatMapLatest { meIds ->
       observeWhereIn(expenses, GroupId, meIds.keys).map { snapshots -> snapshots.map { it.toExpense() } }
-    }
+    }.distinctUntilChanged()
 
   override fun observeExpenses(groupId: String): Flow<List<Expense>> =
-    expenses.where { GroupId equalTo groupId }.snapshots.map { snapshot ->
+    expenses.where { GroupId equalTo groupId }.snapshotsWithSyncStatus.map { snapshot ->
       snapshot.documents.map { it.toExpense() }
-    }
+    }.distinctUntilChanged()
 
   override suspend fun getExpense(id: String): Expense? =
     expenses.document(id).snapshots.first().takeIf { it.exists }?.toExpense()
@@ -57,7 +60,7 @@ class FirestoreExpenseRepository(
     writes.write { expenses.document(id).delete() }
   }
 
-  private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id)
+  private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id, syncStatus)
 
   private companion object {
     const val GroupId = "groupId"

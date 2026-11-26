@@ -57,6 +57,7 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ParticipantChip
+import io.github.gianpamx.koko.designsystem.component.SyncPendingIcon
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
@@ -139,7 +140,7 @@ fun GroupDetailScreen(
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
-    topBar = { GroupDetailTopBar(state.header?.name.orEmpty(), onBack, onEditClick) },
+    topBar = { GroupDetailTopBar(state.header?.name.orEmpty(), state.header?.isPending == true, onBack, onEditClick) },
     floatingActionButton = {
       // Only on Expenses: the Balances tab has none.
       if (state.selectedTab == Tab.Expenses) {
@@ -217,9 +218,14 @@ private fun WhoAreYouDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GroupDetailTopBar(name: String, onBack: () -> Unit, onEditClick: () -> Unit) {
+private fun GroupDetailTopBar(name: String, isPending: Boolean, onBack: () -> Unit, onEditClick: () -> Unit) {
   TopAppBar(
-    title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    title = {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (isPending) SyncPendingIcon()
+      }
+    },
     navigationIcon = {
       IconButton(onClick = onBack) {
         Icon(
@@ -407,13 +413,17 @@ private fun ExpenseRow(expense: GroupDetailViewModel.ExpenseItem, onClick: () ->
       cornerRadius = 14.dp,
     )
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(
-        text = expense.name,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = expense.name,
+          modifier = Modifier.weight(1f, fill = false),
+          style = MaterialTheme.typography.bodyLarge,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (expense.isPending) SyncPendingIcon()
+      }
       Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,

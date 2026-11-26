@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 class FakeSettlementRepository(settlements: List<Settlement> = emptyList()) : SettlementRepository {
   val settlements = MutableStateFlow(settlements)
 
+  override fun observeSettlements() = settlements
+
   override fun observeSettlements(groupId: String) =
     settlements.map { all -> all.filter { it.groupId == groupId } }
 

@@ -58,7 +58,7 @@ val appModule = module {
   single { FirestoreWrites(get()) }
   single<GroupRepository> { FirestoreGroupRepository(get(), get(), get()) }
   single<ExpenseRepository> { FirestoreExpenseRepository(get(), get()) }
-  single<SettlementRepository> { FirestoreSettlementRepository(get(), get()) }
+  single<SettlementRepository> { FirestoreSettlementRepository(get(), get(), get()) }
   single { CurrencyRepository() }
   // One id generator per Firestore collection, so each id is that collection's own auto-id.
   listOf(

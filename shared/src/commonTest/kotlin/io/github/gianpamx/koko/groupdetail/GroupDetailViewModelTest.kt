@@ -16,6 +16,7 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
@@ -74,7 +75,7 @@ class GroupDetailViewModelTest {
 
   private fun TestScope.loaded(groupId: String = trip.id) = GroupDetailViewModel(
     groupId,
-    GetGroupSummary(repository, expenseRepository),
+    GetGroupSummary(repository, expenseRepository, settlementRepository),
     GetGroupExpenses(expenseRepository),
     GetGroupBalances(repository, expenseRepository, settlementRepository),
     RecordSettlement(repository, settlementRepository, IdGenerator { "s${settlementRepository.settlements.value.size}" }),
@@ -91,6 +92,26 @@ class GroupDetailViewModelTest {
     beneficiaryIds: List<String> = listOf(ana.id, luis.id),
     groupId: String = trip.id,
   ) = Expense(id, groupId, "Expense $id", ExpenseIcon.Drinks, LocalDate(2024, 11, day), payers, beneficiaryIds)
+
+  @Test
+  fun marksTheGroupAndOnlyTheExpenseWaitingToSyncAsPending() = runTest(dispatcher) {
+    expenseRepository.expenses.value = listOf(
+      expense(id = "synced", day = 7),
+      expense(id = "offline", day = 8).copy(syncStatus = SyncStatus.Pending),
+    )
+
+    val state = loaded().state.value
+
+    assertEquals(true, state.header?.isPending)
+    assertEquals(mapOf("synced" to false, "offline" to true), state.expenses.associate { it.id to it.isPending })
+  }
+
+  @Test
+  fun aGroupIsNotPendingOnceEverythingHasSynced() = runTest(dispatcher) {
+    expenseRepository.expenses.value = listOf(expense(id = "synced", day = 7))
+
+    assertEquals(false, loaded().state.value.header?.isPending)
+  }
 
   @Test
   fun mapsExpensesNewestLast() = runTest(dispatcher) {

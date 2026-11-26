@@ -7,6 +7,7 @@ data class Settlement(
   val fromId: String,
   val toId: String,
   val amount: Money,
+  val syncStatus: SyncStatus = SyncStatus.Synced,
 ) {
   init {
     require(fromId != toId) { "Someone can't pay themselves" }

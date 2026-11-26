@@ -10,6 +10,7 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
@@ -93,6 +94,8 @@ class GroupDetailViewModel(
     val currencyName: StringResource?,
     val participants: List<Avatar>,
     val totalSpent: MoneyAmount,
+    /** The group or something in it has changes the server hasn't confirmed yet. */
+    val isPending: Boolean = false,
   )
 
   /** A row of the Expenses tab. The date is formatted by the composable. */
@@ -106,6 +109,8 @@ class GroupDetailViewModel(
     val beneficiaries: List<Person>,
     /** Split between every participant, so the legend says "for everyone". */
     val isForEveryone: Boolean,
+    /** Changed on this device and not yet confirmed by the server. */
+    val isPending: Boolean = false,
   )
 
   /** The "Who are you?" dialog: one option per participant, in the group's order. */
@@ -206,6 +211,7 @@ internal fun GroupSummary.toHeader(currencies: CurrencyRepository) = GroupDetail
   currencyName = currencies.currencies.firstOrNull { it.code == group.currency }?.name,
   participants = group.participants.map { it.toAvatar() },
   totalSpent = totalSpent.toMoneyAmount(currencies.symbolOf(totalSpent.currency)),
+  isPending = syncStatus == SyncStatus.Pending,
 )
 
 internal fun GroupBalances.toBalanceItems(currencies: CurrencyRepository): List<GroupDetailViewModel.BalanceItem> {
@@ -255,5 +261,6 @@ internal fun Expense.toItem(group: Group, currencies: CurrencyRepository): Group
     payers = people(payers.map { it.participantId }),
     beneficiaries = people(beneficiaryIds),
     isForEveryone = group.participants.all { it.id in beneficiaryIds },
+    isPending = syncStatus == SyncStatus.Pending,
   )
 }

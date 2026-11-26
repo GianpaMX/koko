@@ -9,6 +9,7 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import kotlinx.datetime.LocalDate
 
 // Domain → Firestore.
@@ -54,7 +55,12 @@ fun Settlement.toDocument(createdAt: Long) = SettlementDocument(
  * The group with document id [id], its participants looked up in [participants] (missing ones dropped),
  * and [meParticipantId] as this device stored it (null if it hasn't).
  */
-fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, meParticipantId: String?) = Group(
+fun GroupDocument.toGroup(
+  id: String,
+  participants: Map<String, Participant>,
+  meParticipantId: String?,
+  syncStatus: SyncStatus = SyncStatus.Synced,
+) = Group(
   id = id,
   name = name,
   description = description,
@@ -62,19 +68,25 @@ fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, me
   currency = currency,
   participants = participantIds.mapNotNull { participants[it] },
   meParticipantId = meParticipantId,
+  syncStatus = syncStatus,
 )
 
 /**
  * The groups in [groups] (document id → document) in the order they were created, each with its
- * participants looked up in [participants] and its "me" from [meIds] (groupId → participantId).
+ * participants looked up in [participants] and its "me" from [meIds] (groupId → participantId). A
+ * group is pending when its document or any of its participants' is in [pendingIds].
  */
 fun groupsFrom(
   groups: List<Pair<String, GroupDocument>>,
   participants: Map<String, Participant>,
   meIds: Map<String, String>,
+  pendingIds: Set<String> = emptySet(),
 ): List<Group> = groups
   .sortedWith(compareBy({ it.second.createdAt }, { it.first }))
-  .map { (id, document) -> document.toGroup(id, participants, meIds[id]) }
+  .map { (id, document) ->
+    val pending = id in pendingIds || document.participantIds.any { it in pendingIds }
+    document.toGroup(id, participants, meIds[id], if (pending) SyncStatus.Pending else SyncStatus.Synced)
+  }
 
 fun ParticipantDocument.toParticipant(id: String) = Participant(
   id = id,
@@ -82,7 +94,7 @@ fun ParticipantDocument.toParticipant(id: String) = Participant(
   color = AvatarColor.entries.firstOrNull { it.name == color } ?: AvatarColor.Pink,
 )
 
-fun ExpenseDocument.toExpense(id: String) = Expense(
+fun ExpenseDocument.toExpense(id: String, syncStatus: SyncStatus = SyncStatus.Synced) = Expense(
   id = id,
   groupId = groupId,
   name = name,
@@ -90,12 +102,14 @@ fun ExpenseDocument.toExpense(id: String) = Expense(
   date = LocalDate.parse(date),
   payers = payers.map { Payer(it.participantId, Money(it.amount, currency)) },
   beneficiaryIds = beneficiaryIds,
+  syncStatus = syncStatus,
 )
 
-fun SettlementDocument.toSettlement(id: String) = Settlement(
+fun SettlementDocument.toSettlement(id: String, syncStatus: SyncStatus = SyncStatus.Synced) = Settlement(
   id = id,
   groupId = groupId,
   fromId = fromId,
   toId = toId,
   amount = Money(amount, currency),
+  syncStatus = syncStatus,
 )

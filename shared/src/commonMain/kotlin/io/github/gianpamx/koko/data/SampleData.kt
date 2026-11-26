@@ -9,6 +9,7 @@ import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import kotlinx.datetime.LocalDate
 
 // Preview fixtures: the sample groups from design/Main.dc.html, the Oaxaca road trip expenses from
@@ -107,6 +108,8 @@ internal val SampleExpenses = listOf(
     date = LocalDate(2024, 11, 8),
     payers = listOf(Payer("luis", mxn(1_200))),
     beneficiaryIds = Everyone,
+    // As if just added offline, so the previews show the sync icon.
+    syncStatus = SyncStatus.Pending,
   ),
   Expense(
     id = "tlayudas",

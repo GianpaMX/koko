@@ -2,12 +2,15 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -30,7 +33,7 @@ class GetGroupSummariesTest {
       ),
     )
 
-    val summaries = GetGroupSummaries(groups, expenses)().first()
+    val summaries = GetGroupSummaries(groups, expenses, FakeSettlementRepository())().first()
 
     assertEquals(
       listOf(
@@ -43,10 +46,29 @@ class GetGroupSummariesTest {
   }
 
   @Test
+  fun aGroupIsPendingWhileOneOfItsExpensesOrSettlementsIs() = runTest {
+    val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
+    val groups = FakeGroupRepository(listOf(group("a"), group("b"), group("c")))
+    val expenses = FakeExpenseRepository(
+      listOf(testExpense("a1", "a", 100).copy(syncStatus = SyncStatus.Pending), testExpense("b1", "b", 100)),
+    )
+    val settlements = FakeSettlementRepository(
+      listOf(Settlement("s", "c", ana.id, luis.id, Money(50, "MXN"), SyncStatus.Pending)),
+    )
+
+    val summaries = GetGroupSummaries(groups, expenses, settlements)().first()
+
+    assertEquals(
+      mapOf("a" to SyncStatus.Pending, "b" to SyncStatus.Synced, "c" to SyncStatus.Pending),
+      summaries.associate { it.group.id to it.syncStatus },
+    )
+  }
+
+  @Test
   fun emitsAgainWhenAnExpenseChanges() = runTest {
     val groups = FakeGroupRepository(listOf(group("a")))
     val expenses = FakeExpenseRepository()
-    val getGroupSummaries = GetGroupSummaries(groups, expenses)
+    val getGroupSummaries = GetGroupSummaries(groups, expenses, FakeSettlementRepository())
     assertEquals(Money.zero("MXN"), getGroupSummaries().first().single().totalSpent)
 
     expenses.expenses.value = listOf(testExpense("a1", "a", 700))

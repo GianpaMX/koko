@@ -9,6 +9,7 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +70,24 @@ class FirestoreMappersTest {
     )
 
     assertEquals(listOf(oaxaca.copy(meParticipantId = sofia.id), flat.copy(meParticipantId = luis.id)), groups)
+  }
+
+  @Test
+  fun aGroupIsPendingWhenItsDocumentOrOneOfItsParticipantsIs() {
+    val flat = oaxaca.copy(id = "flat", participants = listOf(luis))
+    val berlin = oaxaca.copy(id = "berlin", participants = listOf(ana))
+    val documents = listOf(
+      "oaxaca" to oaxaca.copy(participants = listOf(sofia)).toDocument(1),
+      "flat" to flat.toDocument(2),
+      "berlin" to berlin.toDocument(3),
+    )
+
+    val groups = groupsFrom(documents, listOf(ana, luis, sofia).associateBy { it.id }, emptyMap(), setOf("flat", sofia.id))
+
+    assertEquals(
+      listOf(SyncStatus.Pending, SyncStatus.Pending, SyncStatus.Synced),
+      groups.map { it.syncStatus },
+    )
   }
 
   @Test

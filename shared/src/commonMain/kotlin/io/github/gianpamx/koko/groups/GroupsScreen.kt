@@ -39,6 +39,7 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
 import io.github.gianpamx.koko.designsystem.component.IconTile
+import io.github.gianpamx.koko.designsystem.component.SyncPendingIcon
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.SampleGroupSummaries
@@ -160,13 +161,20 @@ private fun GroupCard(group: GroupsViewModel.GroupItem, index: Int, onClick: () 
           contentColor = onTileColor,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-          Text(
-            text = group.name,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = group.name,
+              modifier = Modifier.weight(1f, fill = false),
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            if (group.isPending) SyncPendingIcon()
+          }
           Text(
             text = group.description,
             style = MaterialTheme.typography.bodyMedium,

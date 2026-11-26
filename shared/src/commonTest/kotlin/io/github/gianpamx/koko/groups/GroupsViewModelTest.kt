@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groups
 
 import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.FakeSettlementRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.testExpense
 import io.github.gianpamx.koko.data.CurrencyRepository
@@ -11,6 +12,7 @@ import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.contentColor
@@ -36,6 +38,7 @@ class GroupsViewModelTest {
   private val dispatcher = StandardTestDispatcher()
   private val repository = FakeGroupRepository()
   private val expenseRepository = FakeExpenseRepository()
+  private val settlementRepository = FakeSettlementRepository()
 
   private val ana = Participant("ana", "Ana López", AvatarColor.Pink)
   private val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
@@ -51,10 +54,21 @@ class GroupsViewModelTest {
 
   private fun viewModel() =
     GroupsViewModel(
-      GetGroupSummaries(repository, expenseRepository),
+      GetGroupSummaries(repository, expenseRepository, settlementRepository),
       CurrencyRepository(),
       TestAppDispatchers(dispatcher),
     )
+
+  @Test
+  fun aGroupWithAnExpenseWaitingToSyncIsPending() = runTest(dispatcher) {
+    repository.groups.value = listOf(flat, berlin)
+    expenseRepository.expenses.value = listOf(testExpense("rent", "flat", 1_000).copy(syncStatus = SyncStatus.Pending))
+
+    val viewModel = viewModel()
+    advanceUntilIdle()
+
+    assertEquals(mapOf("flat" to true, "berlin" to false), viewModel.state.value.groups.associate { it.id to it.isPending })
+  }
 
   @Test
   fun startsEmptyBeforeTheRepositoryIsRead() = runTest(dispatcher) {

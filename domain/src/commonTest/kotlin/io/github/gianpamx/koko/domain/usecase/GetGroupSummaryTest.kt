@@ -2,12 +2,15 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.testExpense
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -30,16 +33,29 @@ class GetGroupSummaryTest {
       listOf(testExpense("b1", "b", 1_000), testExpense("b2", "b", 234), testExpense("a1", "a", 99)),
     )
 
-    val summary = GetGroupSummary(groups, expenses)("b").first()
+    val summary = GetGroupSummary(groups, expenses, FakeSettlementRepository())("b").first()
 
     assertEquals(GroupSummary(group("b"), Money(1_234, "MXN")), summary)
+  }
+
+  @Test
+  fun isPendingWhileOneOfItsSettlementsIs() = runTest {
+    val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
+    val groups = FakeGroupRepository(listOf(group("a"), group("b")))
+    val settlements = FakeSettlementRepository(
+      listOf(Settlement("s", "b", ana.id, luis.id, Money(50, "MXN"), SyncStatus.Pending)),
+    )
+    val getGroupSummary = GetGroupSummary(groups, FakeExpenseRepository(), settlements)
+
+    assertEquals(SyncStatus.Synced, getGroupSummary("a").first()?.syncStatus)
+    assertEquals(SyncStatus.Pending, getGroupSummary("b").first()?.syncStatus)
   }
 
   @Test
   fun emitsNullWhenThereIsNoSuchGroup() = runTest {
     val groups = FakeGroupRepository(listOf(group("a")))
 
-    assertNull(GetGroupSummary(groups, FakeExpenseRepository())("missing").first())
+    assertNull(GetGroupSummary(groups, FakeExpenseRepository(), FakeSettlementRepository())("missing").first())
   }
 
   @Test
@@ -50,7 +66,7 @@ class GetGroupSummaryTest {
     val expenses = FakeExpenseRepository()
     val emitted = mutableListOf<GroupSummary?>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-      GetGroupSummary(groups, expenses)("a").toList(emitted)
+      GetGroupSummary(groups, expenses, FakeSettlementRepository())("a").toList(emitted)
     }
 
     groups.createGroup(group("b")) // Another group: nothing new for a.

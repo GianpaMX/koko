@@ -30,6 +30,7 @@ data class Expense(
   val payers: List<Payer>,
   /** Participants the expense is split between, in the group's order. */
   val beneficiaryIds: List<String>,
+  val syncStatus: SyncStatus = SyncStatus.Synced,
 ) {
   init {
     require(payers.isNotEmpty()) { "An expense needs someone who paid" }

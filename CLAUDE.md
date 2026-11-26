@@ -54,7 +54,7 @@ per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
   (`Group`, `GroupIcon`, `Participant`, `AvatarColor`, `Money`, `Expense`, `ExpenseIcon`, `Payer`,
-  `Settlement`, and `Balance`/`Transfer` with the balance and settle-up rules),
+  `Settlement`, `SyncStatus`, and `Balance`/`Transfer` with the balance and settle-up rules),
   `repository/` interfaces and `usecase/` classes. Its only dependencies are
   `kotlinx-coroutines-core` and `kotlinx-datetime` (exposed as `api`, for `LocalDate`). It must stay free of
   Compose, Android, iOS, web and DI-framework types: no `Color`, no `DrawableResource`, no
@@ -126,6 +126,11 @@ wasmJs support) from `commonMain`.
   write through `FirestoreWrites`, which returns once the write is in the local cache and leaves
   the wait for the server in the background (rejections are only logged; Firestore rolls them
   back). One-off reads use `snapshots.first()`, which answers from the cache when it can.
+- Sync status: repositories listen with `includeMetadataChanges` (`snapshotsWithSyncStatus`, also in
+  `observeByIds`/`observeWhereIn`) and map each document's `hasPendingWrites` to the entity's
+  `SyncStatus` (`Pending` until the server confirms it). A `Group`'s own status covers its document
+  and participants; `GroupSummary.syncStatus` rolls up its expenses and settlements too. The group
+  list, Group detail's top bar and expense rows show `SyncPendingIcon` while pending.
 - Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
   kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
 

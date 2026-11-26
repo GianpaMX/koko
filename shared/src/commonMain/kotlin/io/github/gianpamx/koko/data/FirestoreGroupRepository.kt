@@ -9,16 +9,19 @@ import io.github.gianpamx.koko.data.firestore.GroupDocument
 import io.github.gianpamx.koko.data.firestore.ParticipantDocument
 import io.github.gianpamx.koko.data.firestore.groupsFrom
 import io.github.gianpamx.koko.data.firestore.observeByIds
+import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toGroup
 import io.github.gianpamx.koko.data.firestore.toParticipant
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -40,21 +43,31 @@ class FirestoreGroupRepository(
 
   override fun observeGroups(): Flow<List<Group>> =
     meParticipantRepository.observeMeParticipantIds().flatMapLatest { meIds ->
-      observeByIds(groups, meIds.keys).flatMapLatest { snapshots ->
-        val documents = snapshots.map { it.id to it.data<GroupDocument>() }
-        val participantIds = documents.flatMap { (_, document) -> document.participantIds }
-        observeByIds(participants, participantIds).map { participantSnapshots ->
-          groupsFrom(documents, participantSnapshots.toParticipants(), meIds)
+      observeByIds(groups, meIds.keys)
+        .map { snapshots -> snapshots.map { it.id to it.data<GroupDocument>() } to snapshots.pendingIds() }
+        // Metadata-only changes (e.g. leaving the cache) don't restart the participants' listener.
+        .distinctUntilChanged()
+        .flatMapLatest { (documents, pendingGroupIds) ->
+          val participantIds = documents.flatMap { (_, document) -> document.participantIds }
+          observeByIds(participants, participantIds).map { participantSnapshots ->
+            groupsFrom(documents, participantSnapshots.toParticipants(), meIds, pendingGroupIds + participantSnapshots.pendingIds())
+          }
         }
-      }
+        .distinctUntilChanged()
     }
 
   override suspend fun getGroup(id: String): Group? {
     val snapshot = groups.document(id).snapshots.first()
     if (!snapshot.exists) return null
     val document = snapshot.data<GroupDocument>()
-    val found = observeByIds(participants, document.participantIds).first().toParticipants()
-    return document.toGroup(id, found, meParticipantRepository.getMeParticipantId(id))
+    val participantSnapshots = observeByIds(participants, document.participantIds).first()
+    val pending = snapshot.syncStatus == SyncStatus.Pending || participantSnapshots.pendingIds().isNotEmpty()
+    return document.toGroup(
+      id,
+      participantSnapshots.toParticipants(),
+      meParticipantRepository.getMeParticipantId(id),
+      if (pending) SyncStatus.Pending else SyncStatus.Synced,
+    )
   }
 
   override suspend fun createGroup(group: Group) {
@@ -75,6 +88,9 @@ class FirestoreGroupRepository(
     removed.forEach { batch.delete(participants.document(it)) }
     writes.write { batch.commit() }
   }
+
+  private fun List<DocumentSnapshot>.pendingIds(): Set<String> =
+    filter { it.syncStatus == SyncStatus.Pending }.mapTo(mutableSetOf()) { it.id }
 
   private fun List<DocumentSnapshot>.toParticipants(): Map<String, Participant> =
     associate { it.id to it.data<ParticipantDocument>().toParticipant(it.id) }

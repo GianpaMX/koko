@@ -7,6 +7,7 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.GroupSummary
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -35,6 +36,8 @@ class GroupsViewModel(
     val currency: String,
     val totalSpent: MoneyAmount,
     val participants: List<Avatar>,
+    /** It or something in it has changes the server hasn't confirmed yet. */
+    val isPending: Boolean = false,
   )
 
   private val stateFlow = MutableStateFlow(State())
@@ -59,4 +62,5 @@ internal fun GroupSummary.toGroupItem(currencies: CurrencyRepository) = GroupsVi
   currency = group.currency,
   totalSpent = totalSpent.toMoneyAmount(currencies.symbolOf(totalSpent.currency)),
   participants = group.participants.map { it.toAvatar() },
+  isPending = syncStatus == SyncStatus.Pending,
 )

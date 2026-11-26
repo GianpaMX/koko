@@ -25,16 +25,24 @@ data class Group(
    * is, e.g. for a group shared from another device.
    */
   val meParticipantId: String?,
+  /** Whether the group itself and its participants have reached the server; not its expenses. */
+  val syncStatus: SyncStatus = SyncStatus.Synced,
 )
 
 /** A group together with what has been spent in it so far. */
 data class GroupSummary(
   val group: Group,
   val totalSpent: Money,
+  /** Pending while the group, its participants or any of its expenses or settlements are. */
+  val syncStatus: SyncStatus = SyncStatus.Synced,
 ) {
   companion object {
-    /** [group] with the sum of [expenses], which must all be its own. */
-    fun of(group: Group, expenses: List<Expense>) =
-      GroupSummary(group, expenses.map { it.total }.sum(group.currency))
+    /** [group] with the sum of [expenses]; [expenses] and [settlements] must all be its own. */
+    fun of(group: Group, expenses: List<Expense>, settlements: List<Settlement> = emptyList()) =
+      GroupSummary(
+        group = group,
+        totalSpent = expenses.map { it.total }.sum(group.currency),
+        syncStatus = (listOf(group.syncStatus) + expenses.map { it.syncStatus } + settlements.map { it.syncStatus }).combined(),
+      )
   }
 }
