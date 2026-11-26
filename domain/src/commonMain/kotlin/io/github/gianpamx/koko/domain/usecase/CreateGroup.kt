@@ -45,6 +45,7 @@ class CreateGroup(
       require(participantName.isNotEmpty()) { "A participant needs a name" }
       Participant(participantIdGenerator.newId(), participantName, it.color)
     }
+    val meId = participants[newGroup.meIndex].id
     val group = Group(
       id = groupIdGenerator.newId(),
       name = name,
@@ -52,10 +53,10 @@ class CreateGroup(
       icon = newGroup.icon,
       currency = newGroup.currency,
       participants = participants,
-      meParticipantId = participants[newGroup.meIndex].id,
+      meParticipantId = meId,
     )
     // "Me" first, so the group is never seen without it.
-    meParticipantRepository.setMeParticipantId(group.id, group.meParticipantId)
+    meParticipantRepository.setMeParticipantId(group.id, meId)
     groupRepository.createGroup(group)
     return group
   }

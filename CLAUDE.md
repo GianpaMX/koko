@@ -113,7 +113,10 @@ wasmJs support) from `commonMain`.
   multiplatform-settings' no-arg `Settings`: SharedPreferences, NSUserDefaults, java.util.prefs,
   localStorage; keys `koko.me.<groupId>`). CreateGroup and UpdateGroup save it, DeleteGroup
   removes it, and group repositories put it on the groups they serve (`InMemoryGroupRepository`
-  falls back to the sample groups' own; `GroupDocument.toGroup` takes it as a parameter).
+  falls back to the sample groups' own; `GroupDocument.toGroup` takes it as a parameter). It's null
+  until this device says who it is (Friday padel's sample has none): Group detail then asks "Who
+  are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
+  falls back to the first participant.
 - Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
   kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
 

@@ -16,6 +16,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
+import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -38,6 +39,7 @@ class GroupDetailViewModel(
   private val getGroupBalances: GetGroupBalances,
   private val recordSettlement: RecordSettlement,
   private val deleteSettlement: DeleteSettlement,
+  private val setMeParticipant: SetMeParticipant,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -53,6 +55,8 @@ class GroupDetailViewModel(
     val selectedTab: Tab = Tab.Expenses,
     /** The group doesn't exist (or was deleted); the screen then navigates back. */
     val isNotFound: Boolean = false,
+    /** Asks who the person using the app is, while this device doesn't know. Null: don't ask. */
+    val whoAreYou: WhoAreYou? = null,
   ) {
     val settledCount: Int get() = settleUp.count { it.isSettled }
   }
@@ -104,6 +108,13 @@ class GroupDetailViewModel(
     val isForEveryone: Boolean,
   )
 
+  /** The "Who are you?" dialog: one option per participant, in the group's order. */
+  data class WhoAreYou(val options: List<MeOption>, val selectedId: String? = null) {
+    val canConfirm: Boolean get() = selectedId != null
+  }
+
+  data class MeOption(val id: String, val avatar: Avatar, val firstName: String)
+
   /** A participant as an expense row shows them: avatar, and first name for the legend. */
   data class Person(val avatar: Avatar, val firstName: String)
 
@@ -114,6 +125,9 @@ class GroupDetailViewModel(
 
   /** The domain items behind [State.settleUp], index for index. Only touched on the main thread. */
   private var settleUp: List<SettleUpItem> = emptyList()
+
+  /** Who "me" is was answered or put off while this screen is open, so don't ask again. Main thread only. */
+  private var meAnswered = false
 
   init {
     viewModelScope.launch(dispatchers.io) {
@@ -136,6 +150,7 @@ class GroupDetailViewModel(
                   balances = balances.toBalanceItems(currencyRepository),
                   settleUp = balances.toTransferItems(currencyRepository),
                   isNotFound = false,
+                  whoAreYou = whoAreYouFor(summary.group, state.whoAreYou),
                 )
               }
             }
@@ -145,6 +160,30 @@ class GroupDetailViewModel(
   }
 
   fun onTabSelect(tab: Tab) = stateFlow.update { it.copy(selectedTab = tab) }
+
+  fun onMeSelect(participantId: String) =
+    stateFlow.update { state -> state.copy(whoAreYou = state.whoAreYou?.copy(selectedId = participantId)) }
+
+  /** Stores the chosen participant as "me" on this device. */
+  fun onMeConfirm() {
+    val participantId = stateFlow.value.whoAreYou?.selectedId ?: return
+    meAnswered = true
+    stateFlow.update { it.copy(whoAreYou = null) }
+    viewModelScope.launch(dispatchers.io) { setMeParticipant(groupId, participantId) }
+  }
+
+  /** "Not now": asks again the next time the group is opened. */
+  fun onMeDismiss() {
+    meAnswered = true
+    stateFlow.update { it.copy(whoAreYou = null) }
+  }
+
+  /** The prompt to show for [group], keeping what was already picked in [current]. */
+  private fun whoAreYouFor(group: Group, current: WhoAreYou?): WhoAreYou? {
+    if (meAnswered || group.participants.any { it.id == group.meParticipantId }) return null
+    val options = group.participants.map { MeOption(it.id, it.toAvatar(), it.name.trim().substringBefore(' ')) }
+    return WhoAreYou(options, current?.selectedId?.takeIf { id -> options.any { it.id == id } })
+  }
 
   /** Records the suggested payment at [index] of [State.settleUp] as made. */
   fun onMarkPaid(index: Int) {

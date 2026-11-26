@@ -14,6 +14,15 @@ class InMemoryGroupRepositoryTest {
   fun sampleGroupsKeepTheirOwnMeUntilOneIsStored() = runTest {
     assertEquals(SampleGroups, repository.observeGroups().first())
     assertEquals("ana", repository.getGroup("oaxaca")?.meParticipantId)
+    // Friday padel is as if shared from another device: no "me" yet.
+    assertEquals(null, repository.getGroup("padel")?.meParticipantId)
+  }
+
+  @Test
+  fun aGroupWithoutMeGetsTheStoredOne() = runTest {
+    me.setMeParticipantId("padel", "teo")
+
+    assertEquals("teo", repository.getGroup("padel")?.meParticipantId)
   }
 
   @Test

@@ -28,6 +28,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
+import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
@@ -79,6 +80,7 @@ val appModule = module {
   factoryOf(::GetGroupBalances)
   factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
+  factoryOf(::SetMeParticipant)
   factoryOf(::GetGroupForEdit)
   factory { UpdateGroup(get(), get(), get(), get(), get(named(FirestoreCollections.Participants))) }
   factoryOf(::DeleteGroup)

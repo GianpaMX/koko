@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,10 +21,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.Avatar
-import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
+import io.github.gianpamx.koko.designsystem.component.ParticipantChip
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.group_form_not_on_list
-import koko.shared.generated.resources.ic_check
 import koko.shared.generated.resources.ic_person_pin
 import koko.shared.generated.resources.new_group_who_are_you
 import koko.shared.generated.resources.new_group_who_are_you_body
@@ -79,7 +76,12 @@ internal fun MeSelector(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           participants.forEach { participant ->
-            MeChip(participant, onClick = { onSelect(participant.key) })
+            ParticipantChip(
+              firstName = participant.firstName,
+              avatar = participant.avatar,
+              selected = participant.isMe,
+              onClick = { onSelect(participant.key) },
+            )
           }
         }
       }
@@ -93,32 +95,6 @@ internal fun MeSelector(
       }
     }
   }
-}
-
-@Composable
-private fun MeChip(participant: ParticipantItem, onClick: () -> Unit) {
-  FilterChip(
-    selected = participant.isMe,
-    onClick = onClick,
-    label = { Text(participant.firstName) },
-    leadingIcon = {
-      if (participant.isMe) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_check),
-          contentDescription = null,
-          modifier = Modifier.size(18.dp),
-        )
-      } else {
-        ParticipantAvatar(
-          initials = participant.avatar.initials,
-          containerColor = participant.avatar.containerColor,
-          contentColor = participant.avatar.contentColor,
-          size = 24.dp,
-          borderWidth = 0.dp,
-        )
-      }
-    },
-  )
 }
 
 @Composable

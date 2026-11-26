@@ -53,6 +53,7 @@ class UpdateGroup(
       require(participantName.isNotEmpty()) { "A participant needs a name" }
       Participant(it.id ?: participantIdGenerator.newId(), participantName, it.color)
     }
+    val meId = participants[edit.meIndex].id
     val group = Group(
       id = edit.id,
       name = name,
@@ -60,9 +61,9 @@ class UpdateGroup(
       icon = edit.icon,
       currency = edit.currency,
       participants = participants,
-      meParticipantId = participants[edit.meIndex].id,
+      meParticipantId = meId,
     )
-    meParticipantRepository.setMeParticipantId(group.id, group.meParticipantId)
+    meParticipantRepository.setMeParticipantId(group.id, meId)
     groupRepository.updateGroup(group)
     return group
   }

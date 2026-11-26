@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -27,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -52,9 +56,11 @@ import io.github.gianpamx.koko.data.SampleGroupSummaries
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.IconTile
+import io.github.gianpamx.koko.designsystem.component.ParticipantChip
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
+import io.github.gianpamx.koko.mapper.toAvatar
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.expense_legend
 import koko.shared.generated.resources.expense_legend_everyone
@@ -69,12 +75,17 @@ import koko.shared.generated.resources.group_detail_currency
 import koko.shared.generated.resources.group_detail_edit
 import koko.shared.generated.resources.group_detail_tab_balances
 import koko.shared.generated.resources.group_detail_tab_expenses
+import koko.shared.generated.resources.group_detail_who_are_you
+import koko.shared.generated.resources.group_detail_who_are_you_body
+import koko.shared.generated.resources.group_detail_who_are_you_confirm
+import koko.shared.generated.resources.group_detail_who_are_you_not_now
 import koko.shared.generated.resources.group_total_spent
 import koko.shared.generated.resources.ic_account_balance_wallet
 import koko.shared.generated.resources.ic_add
 import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.ic_edit
 import koko.shared.generated.resources.ic_payments
+import koko.shared.generated.resources.ic_person_pin
 import koko.shared.generated.resources.ic_receipt_long
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -104,6 +115,9 @@ fun GroupDetailScreen(
     onTabSelect = viewModel::onTabSelect,
     onMarkPaid = viewModel::onMarkPaid,
     onUndoSettled = viewModel::onUndoSettled,
+    onMeSelect = viewModel::onMeSelect,
+    onMeConfirm = viewModel::onMeConfirm,
+    onMeDismiss = viewModel::onMeDismiss,
   )
 }
 
@@ -117,7 +131,11 @@ fun GroupDetailScreen(
   onTabSelect: (Tab) -> Unit = {},
   onMarkPaid: (index: Int) -> Unit = {},
   onUndoSettled: (index: Int) -> Unit = {},
+  onMeSelect: (participantId: String) -> Unit = {},
+  onMeConfirm: () -> Unit = {},
+  onMeDismiss: () -> Unit = {},
 ) {
+  state.whoAreYou?.let { WhoAreYouDialog(it, onMeSelect, onMeConfirm, onMeDismiss) }
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
@@ -152,6 +170,49 @@ fun GroupDetailScreen(
       }
     }
   }
+}
+
+/** Asks which participant is the person using the app, for a group this device doesn't know that for. */
+@Composable
+private fun WhoAreYouDialog(
+  whoAreYou: GroupDetailViewModel.WhoAreYou,
+  onSelect: (participantId: String) -> Unit,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    icon = { Icon(painterResource(Res.drawable.ic_person_pin), contentDescription = null) },
+    title = { Text(stringResource(Res.string.group_detail_who_are_you)) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(Res.string.group_detail_who_are_you_body))
+        FlowRow(
+          modifier = Modifier.selectableGroup(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          whoAreYou.options.forEach { option ->
+            ParticipantChip(
+              firstName = option.firstName,
+              avatar = option.avatar,
+              selected = option.id == whoAreYou.selectedId,
+              onClick = { onSelect(option.id) },
+            )
+          }
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm, enabled = whoAreYou.canConfirm) {
+        Text(stringResource(Res.string.group_detail_who_are_you_confirm))
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(stringResource(Res.string.group_detail_who_are_you_not_now))
+      }
+    },
+  )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -479,4 +540,26 @@ private fun GroupDetailBalancesLightPreview() {
 @Composable
 private fun GroupDetailBalancesDarkPreview() {
   KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(selectedTab = Tab.Balances)) }
+}
+
+/** As a group opens on a device that doesn't know who it is yet, with Sofía picked. */
+private val PreviewWhoAreYouState = PreviewState.copy(
+  whoAreYou = GroupDetailViewModel.WhoAreYou(
+    options = PreviewBalances.group.participants.map {
+      GroupDetailViewModel.MeOption(it.id, it.toAvatar(), it.name.substringBefore(' '))
+    },
+    selectedId = "sofia",
+  ),
+)
+
+@Preview
+@Composable
+private fun GroupDetailWhoAreYouLightPreview() {
+  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewWhoAreYouState) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailWhoAreYouDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewWhoAreYouState) }
 }

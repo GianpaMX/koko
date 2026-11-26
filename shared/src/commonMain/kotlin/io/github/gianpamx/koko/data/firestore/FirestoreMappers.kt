@@ -50,9 +50,9 @@ fun Settlement.toDocument() = SettlementDocument(
 
 /**
  * The group with document id [id], its participants looked up in [participants] (missing ones dropped),
- * and [meParticipantId] as this device stored it.
+ * and [meParticipantId] as this device stored it (null if it hasn't).
  */
-fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, meParticipantId: String) = Group(
+fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, meParticipantId: String?) = Group(
   id = id,
   name = name,
   description = description,

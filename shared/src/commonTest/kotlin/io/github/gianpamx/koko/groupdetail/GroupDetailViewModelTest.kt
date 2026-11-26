@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groupdetail
 
 import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.FakeMeParticipantRepository
 import io.github.gianpamx.koko.FakeSettlementRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
@@ -21,6 +22,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -62,6 +64,7 @@ class GroupDetailViewModelTest {
   private val repository = FakeGroupRepository(listOf(trip))
   private val expenseRepository = FakeExpenseRepository()
   private val settlementRepository = FakeSettlementRepository()
+  private val meParticipantRepository = FakeMeParticipantRepository()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -76,6 +79,7 @@ class GroupDetailViewModelTest {
     GetGroupBalances(repository, expenseRepository, settlementRepository),
     RecordSettlement(repository, settlementRepository, IdGenerator { "s${settlementRepository.settlements.value.size}" }),
     DeleteSettlement(settlementRepository),
+    SetMeParticipant(repository, meParticipantRepository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   ).also { advanceUntilIdle() }
@@ -304,5 +308,75 @@ class GroupDetailViewModelTest {
 
     assertEquals(listOf(0f, 0f), state.balances.map { it.barFraction })
     assertEquals(emptyList(), state.settleUp)
+  }
+
+  @Test
+  fun doesNotAskWhoYouAreWhenTheDeviceKnows() = runTest(dispatcher) {
+    assertNull(loaded().state.value.whoAreYou)
+  }
+
+  @Test
+  fun asksWhoYouAreWithEveryParticipantWhenTheDeviceDoesNotKnow() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+
+    val whoAreYou = loaded().state.value.whoAreYou
+
+    assertEquals(
+      GroupDetailViewModel.WhoAreYou(
+        options = listOf(
+          GroupDetailViewModel.MeOption(ana.id, ana.toAvatar(), "Ana"),
+          GroupDetailViewModel.MeOption(luis.id, luis.toAvatar(), "Luis"),
+        ),
+      ),
+      whoAreYou,
+    )
+    assertFalse(whoAreYou!!.canConfirm)
+  }
+
+  @Test
+  fun alsoAsksWhenMeIsNoLongerAParticipant() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = "gone"))
+
+    assertTrue(loaded().state.value.whoAreYou != null)
+  }
+
+  @Test
+  fun confirmingStoresTheChosenParticipantAsMe() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+    val viewModel = loaded()
+
+    viewModel.onMeSelect(luis.id)
+    assertTrue(viewModel.state.value.whoAreYou!!.canConfirm)
+    viewModel.onMeConfirm()
+    advanceUntilIdle()
+
+    assertEquals(mapOf(trip.id to luis.id), meParticipantRepository.ids.value)
+    assertNull(viewModel.state.value.whoAreYou)
+  }
+
+  @Test
+  fun notNowClosesItWithoutStoringAnything() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+    val viewModel = loaded()
+
+    viewModel.onMeSelect(luis.id)
+    viewModel.onMeDismiss()
+    repository.groups.value = listOf(trip.copy(meParticipantId = null, name = "Renamed")) // Doesn't bring it back.
+    advanceUntilIdle()
+
+    assertNull(viewModel.state.value.whoAreYou)
+    assertTrue(meParticipantRepository.ids.value.isEmpty())
+  }
+
+  @Test
+  fun confirmingNeedsAChoice() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+    val viewModel = loaded()
+
+    viewModel.onMeConfirm()
+    advanceUntilIdle()
+
+    assertTrue(viewModel.state.value.whoAreYou != null)
+    assertTrue(meParticipantRepository.ids.value.isEmpty())
   }
 }

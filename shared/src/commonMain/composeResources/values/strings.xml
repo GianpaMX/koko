@@ -29,6 +29,10 @@
     <string name="group_form_add_participant">Add participant</string>
     <string name="group_form_add_participant_placeholder">Name</string>
     <string name="new_group_add_later">You can add more people later from the group.</string>
+    <string name="group_detail_who_are_you">Who are you?</string>
+    <string name="group_detail_who_are_you_body">Pick yourself so Koko knows which balance is yours.</string>
+    <string name="group_detail_who_are_you_not_now">Not now</string>
+    <string name="group_detail_who_are_you_confirm">Confirm</string>
     <string name="new_group_who_are_you">Who are you?</string>
     <string name="new_group_who_are_you_body">Balances will show what you owe and what you’re owed.</string>
     <string name="group_form_not_on_list">Not on the list? Add yourself above first.</string>

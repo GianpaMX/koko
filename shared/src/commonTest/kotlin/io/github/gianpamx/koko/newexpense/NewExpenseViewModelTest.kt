@@ -54,8 +54,8 @@ class NewExpenseViewModelTest {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  private fun TestScope.loaded(groupId: String = trip.id): NewExpenseViewModel {
-    val groups = FakeGroupRepository(listOf(trip))
+  private fun TestScope.loaded(groupId: String = trip.id, group: Group = trip): NewExpenseViewModel {
+    val groups = FakeGroupRepository(listOf(group))
     return NewExpenseViewModel(
       groupId,
       GetGroup(groups),
@@ -85,6 +85,13 @@ class NewExpenseViewModelTest {
     assertEquals("", form.name)
     assertEquals(eur(0), form.total)
     assertEquals("EUR", form.currencyCode)
+  }
+
+  @Test
+  fun withoutAMeTheFirstParticipantPays() = runTest(dispatcher) {
+    val form = loaded(group = trip.copy(meParticipantId = null)).form
+
+    assertEquals(listOf("ana"), form.payers.map { it.participantId })
   }
 
   @Test

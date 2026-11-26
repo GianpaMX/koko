@@ -87,7 +87,8 @@ internal val SampleGroups = listOf(
     icon = GroupIcon.SportsTennis,
     currency = "MXN",
     participants = listOf(Luis, Diego, Ana, Sofia, Teo, Iris),
-    meParticipantId = Ana.id,
+    // As if shared from another device: this one hasn't said who it is yet.
+    meParticipantId = null,
   ),
 )
 

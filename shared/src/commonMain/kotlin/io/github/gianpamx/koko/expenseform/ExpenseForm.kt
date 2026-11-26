@@ -133,11 +133,17 @@ internal data class ExpenseForm(
     copy(payers = payers.map { if (it.key == key) transform(it) else it })
 
   companion object {
-    /** A new expense: "me" pays, everyone shares, dated [today]. */
+    /** A new expense: "me" (or, if unknown, the first participant) pays, everyone shares, dated [today]. */
     fun startingFor(group: Group, today: LocalDate) = ExpenseForm(
       group = group,
       date = today,
-      payers = listOf(FormPayer(key = 1, participantId = group.meParticipantId)),
+      payers = listOf(
+        FormPayer(
+          key = 1,
+          participantId = group.participants.firstOrNull { it.id == group.meParticipantId }?.id
+            ?: group.participants.first().id,
+        ),
+      ),
       checkedIds = group.participants.map { it.id }.toSet(),
     )
 

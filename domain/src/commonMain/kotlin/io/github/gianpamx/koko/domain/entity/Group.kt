@@ -20,8 +20,11 @@ data class Group(
   /** ISO 4217 code, e.g. "MXN". Every expense in the group uses it. */
   val currency: String,
   val participants: List<Participant>,
-  /** Which of [participants] is the person using the app. */
-  val meParticipantId: String,
+  /**
+   * Which of [participants] is the person using the app. Null until this device has said who it
+   * is, e.g. for a group shared from another device.
+   */
+  val meParticipantId: String?,
 )
 
 /** A group together with what has been spent in it so far. */
