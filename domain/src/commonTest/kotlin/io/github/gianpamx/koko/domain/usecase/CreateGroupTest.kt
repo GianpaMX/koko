@@ -14,10 +14,10 @@ import kotlin.test.assertTrue
 
 class CreateGroupTest {
   private val repository = FakeGroupRepository()
-  private var nextPersonId = 0
-  // Separate generators, as groups and people are separate collections.
+  private var nextParticipantId = 0
+  // Separate generators, as groups and participants are separate collections.
   private val createGroup =
-    CreateGroup(repository, IdGenerator { "group" }, IdGenerator { "person${nextPersonId++}" })
+    CreateGroup(repository, IdGenerator { "group" }, IdGenerator { "participant${nextParticipantId++}" })
 
   private val valid = NewGroup(
     name = "  Oaxaca road trip ",
@@ -42,10 +42,10 @@ class CreateGroupTest {
       icon = GroupIcon.Landscape,
       currency = "MXN",
       participants = listOf(
-        Participant("person0", "Ana López", AvatarColor.Pink),
-        Participant("person1", "Luis Méndez", AvatarColor.Blue),
+        Participant("participant0", "Ana López", AvatarColor.Pink),
+        Participant("participant1", "Luis Méndez", AvatarColor.Blue),
       ),
-      meParticipantId = "person1",
+      meParticipantId = "participant1",
     )
     assertEquals(expected, group)
     assertEquals(listOf(expected), repository.created)

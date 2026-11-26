@@ -37,29 +37,29 @@ class FirestoreMappersTest {
   )
 
   @Test
-  fun aGroupKeepsItsParticipantsAsPeopleByIdInOrderAndMeOnTheDevice() {
+  fun aGroupKeepsItsParticipantsByIdInOrderAndMeOnTheDevice() {
     val document = oaxaca.toDocument()
 
     assertEquals(
       GroupDocument("Oaxaca road trip", "Long weekend in the valley", "Landscape", "MXN", listOf("ana", "luis", "sofia")),
       document,
     )
-    val people = oaxaca.participants.associate { it.id to it.toDocument().toParticipant(it.id) }
-    assertEquals(oaxaca, document.toGroup(oaxaca.id, people, meParticipantId = ana.id))
+    val participants = oaxaca.participants.associate { it.id to it.toDocument().toParticipant(it.id) }
+    assertEquals(oaxaca, document.toGroup(oaxaca.id, participants, meParticipantId = ana.id))
     // Someone else's device: same group, their own "me".
-    assertEquals(oaxaca.copy(meParticipantId = luis.id), document.toGroup(oaxaca.id, people, meParticipantId = luis.id))
+    assertEquals(oaxaca.copy(meParticipantId = luis.id), document.toGroup(oaxaca.id, participants, meParticipantId = luis.id))
   }
 
   @Test
-  fun aGroupDropsParticipantsWhosePersonIsMissing() {
+  fun aGroupDropsParticipantsThatAreMissing() {
     val group = oaxaca.toDocument().toGroup(oaxaca.id, mapOf(ana.id to ana, sofia.id to sofia), ana.id)
 
     assertEquals(listOf(ana, sofia), group.participants)
   }
 
   @Test
-  fun aPersonIsANameAndAColor() {
-    assertEquals(PersonDocument("Ana López", "Pink"), ana.toDocument())
+  fun aParticipantIsANameAndAColor() {
+    assertEquals(ParticipantDocument("Ana López", "Pink"), ana.toDocument())
     assertEquals(ana, ana.toDocument().toParticipant("ana"))
   }
 
@@ -93,7 +93,7 @@ class FirestoreMappersTest {
   @Test
   fun unknownIconsAndColorsFallBackToADefault() {
     assertEquals(GroupIcon.Landscape, oaxaca.toDocument().copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
-    assertEquals(AvatarColor.Pink, PersonDocument("Ana", "Teal").toParticipant("ana").color)
+    assertEquals(AvatarColor.Pink, ParticipantDocument("Ana", "Teal").toParticipant("ana").color)
     assertEquals(ExpenseIcon.Receipt, mezcal.toDocument().copy(icon = "Rocket").toExpense("mezcal").icon)
   }
 }

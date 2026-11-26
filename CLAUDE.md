@@ -152,7 +152,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `AppDispatchers`, `factoryOf(::X)` for use cases, `viewModelOf(::XViewModel)` for ViewModels.
   Id generators are one `FirestoreIdGenerator` per collection, bound `named(collection)`; use cases
   that take one are bound with an explicit `factory { … get(named(…)) }` (`CreateGroup` takes the
-  groups and the people generators, since participants are stored as people).
+  groups and the participants generators, since participants are stored in their own collection).
   `App()` starts Koin with `KoinApplication(configuration = koinConfiguration { … })`, so the
   launchers need nothing. Screens get their ViewModel with `koinViewModel<XViewModel>()`. `:domain`
   never sees Koin; its classes are bound from `:shared`. `di/AppModuleTest.kt` (`jvmTest`) runs

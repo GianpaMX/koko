@@ -34,7 +34,7 @@ class AppModuleTest {
     assertNotNull(koin.get<RecordSettlement>())
     listOf(
       FirestoreCollections.Groups,
-      FirestoreCollections.People,
+      FirestoreCollections.Participants,
       FirestoreCollections.Expenses,
       FirestoreCollections.Settlements,
     ).forEach { assertIs<FirestoreIdGenerator>(koin.get<IdGenerator>(named(it))) }

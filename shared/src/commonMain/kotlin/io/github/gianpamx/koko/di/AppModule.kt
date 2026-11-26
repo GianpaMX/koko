@@ -52,7 +52,7 @@ val appModule = module {
   // One id generator per Firestore collection, so each id is that collection's own auto-id.
   listOf(
     FirestoreCollections.Groups,
-    FirestoreCollections.People,
+    FirestoreCollections.Participants,
     FirestoreCollections.Expenses,
     FirestoreCollections.Settlements,
   ).forEach { collection ->
@@ -61,7 +61,7 @@ val appModule = module {
   single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
   factoryOf(::GetGroupSummaries)
   factory {
-    CreateGroup(get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.People)))
+    CreateGroup(get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))
   }
   factoryOf(::GetGroup)
   factory { CreateExpense(get(), get(), get(named(FirestoreCollections.Expenses))) }
@@ -74,7 +74,7 @@ val appModule = module {
   factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
   factoryOf(::GetGroupForEdit)
-  factory { UpdateGroup(get(), get(), get(), get(named(FirestoreCollections.People))) }
+  factory { UpdateGroup(get(), get(), get(), get(named(FirestoreCollections.Participants))) }
   factoryOf(::DeleteGroup)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)

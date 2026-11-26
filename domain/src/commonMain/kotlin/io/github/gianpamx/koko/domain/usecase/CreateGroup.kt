@@ -30,8 +30,8 @@ class CreateGroup(
   private val groupRepository: GroupRepository,
   /** Ids for the group. */
   private val groupIdGenerator: IdGenerator,
-  /** Ids for its participants, which are stored as people of their own. */
-  private val personIdGenerator: IdGenerator,
+  /** Ids for its participants, which are stored in a collection of their own. */
+  private val participantIdGenerator: IdGenerator,
 ) {
   suspend operator fun invoke(newGroup: NewGroup): Group {
     val name = newGroup.name.trim()
@@ -41,7 +41,7 @@ class CreateGroup(
     val participants = newGroup.participants.map {
       val participantName = it.name.trim()
       require(participantName.isNotEmpty()) { "A participant needs a name" }
-      Participant(personIdGenerator.newId(), participantName, it.color)
+      Participant(participantIdGenerator.newId(), participantName, it.color)
     }
     val group = Group(
       id = groupIdGenerator.newId(),

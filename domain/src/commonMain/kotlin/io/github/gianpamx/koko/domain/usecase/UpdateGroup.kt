@@ -35,7 +35,7 @@ class UpdateGroup(
   private val groupRepository: GroupRepository,
   private val expenseRepository: ExpenseRepository,
   private val settlementRepository: SettlementRepository,
-  private val personIdGenerator: IdGenerator,
+  private val participantIdGenerator: IdGenerator,
 ) {
   suspend operator fun invoke(edit: GroupEdit): Group {
     val name = edit.name.trim()
@@ -49,7 +49,7 @@ class UpdateGroup(
     val participants = edit.participants.map {
       val participantName = it.name.trim()
       require(participantName.isNotEmpty()) { "A participant needs a name" }
-      Participant(it.id ?: personIdGenerator.newId(), participantName, it.color)
+      Participant(it.id ?: participantIdGenerator.newId(), participantName, it.color)
     }
     val group = Group(
       id = edit.id,

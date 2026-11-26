@@ -8,13 +8,13 @@ import kotlinx.serialization.Serializable
  */
 object FirestoreCollections {
   const val Groups = "groups"
-  const val People = "people"
+  const val Participants = "participants"
   const val Expenses = "expenses"
   const val Settlements = "settlements"
 }
 
 /**
- * A group in [FirestoreCollections.Groups]. Its participants are [PersonDocument]s, by id. Which of
+ * A group in [FirestoreCollections.Groups]. Its participants are [ParticipantDocument]s, by id. Which of
  * them is "me" differs per device, so it's kept on the device rather than here.
  */
 @Serializable
@@ -25,13 +25,13 @@ data class GroupDocument(
   val icon: String = "",
   /** ISO 4217 code, e.g. "MXN". */
   val currency: String = "",
-  /** Ids in [FirestoreCollections.People], in the group's order. */
+  /** Ids in [FirestoreCollections.Participants], in the group's order. */
   val participantIds: List<String> = emptyList(),
 )
 
-/** A participant in [FirestoreCollections.People]. */
+/** A participant in [FirestoreCollections.Participants]. */
 @Serializable
-data class PersonDocument(
+data class ParticipantDocument(
   val name: String = "",
   /** An `AvatarColor` name. */
   val color: String = "",
@@ -48,14 +48,14 @@ data class ExpenseDocument(
   val date: String = "",
   val currency: String = "",
   val payers: List<PayerDocument> = emptyList(),
-  /** Ids in [FirestoreCollections.People], in the group's order. */
+  /** Ids in [FirestoreCollections.Participants], in the group's order. */
   val beneficiaryIds: List<String> = emptyList(),
 )
 
 /** Someone who paid [amount] minor units towards an expense. */
 @Serializable
 data class PayerDocument(
-  val personId: String = "",
+  val participantId: String = "",
   val amount: Long = 0,
 )
 

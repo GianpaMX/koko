@@ -25,7 +25,7 @@ fun Group.toDocument() = GroupDocument(
   participantIds = participants.map { it.id },
 )
 
-fun Participant.toDocument() = PersonDocument(name = name, color = color.name)
+fun Participant.toDocument() = ParticipantDocument(name = name, color = color.name)
 
 fun Expense.toDocument() = ExpenseDocument(
   groupId = groupId,
@@ -49,20 +49,20 @@ fun Settlement.toDocument() = SettlementDocument(
 // default instead of failing.
 
 /**
- * The group with document id [id], its participants looked up in [people] (missing ones dropped),
+ * The group with document id [id], its participants looked up in [participants] (missing ones dropped),
  * and [meParticipantId] as this device stored it.
  */
-fun GroupDocument.toGroup(id: String, people: Map<String, Participant>, meParticipantId: String) = Group(
+fun GroupDocument.toGroup(id: String, participants: Map<String, Participant>, meParticipantId: String) = Group(
   id = id,
   name = name,
   description = description,
   icon = GroupIcon.entries.firstOrNull { it.name == icon } ?: GroupIcon.Landscape,
   currency = currency,
-  participants = participantIds.mapNotNull { people[it] },
+  participants = participantIds.mapNotNull { participants[it] },
   meParticipantId = meParticipantId,
 )
 
-fun PersonDocument.toParticipant(id: String) = Participant(
+fun ParticipantDocument.toParticipant(id: String) = Participant(
   id = id,
   name = name,
   color = AvatarColor.entries.firstOrNull { it.name == color } ?: AvatarColor.Pink,
@@ -74,7 +74,7 @@ fun ExpenseDocument.toExpense(id: String) = Expense(
   name = name,
   icon = ExpenseIcon.entries.firstOrNull { it.name == icon } ?: ExpenseIcon.Receipt,
   date = LocalDate.parse(date),
-  payers = payers.map { Payer(it.personId, Money(it.amount, currency)) },
+  payers = payers.map { Payer(it.participantId, Money(it.amount, currency)) },
   beneficiaryIds = beneficiaryIds,
 )
 
