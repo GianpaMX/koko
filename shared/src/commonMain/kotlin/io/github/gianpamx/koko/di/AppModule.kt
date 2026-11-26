@@ -10,6 +10,7 @@ import io.github.gianpamx.koko.data.FirestoreGroupRepository
 import io.github.gianpamx.koko.data.FirestoreSettlementRepository
 import io.github.gianpamx.koko.data.SettingsMeParticipantRepository
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
+import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -53,9 +54,11 @@ val appModule = module {
   single<Settings> { Settings() }
   single<MeParticipantRepository> { SettingsMeParticipantRepository(get()) }
   single<Clock> { Clock.System }
-  single<GroupRepository> { FirestoreGroupRepository(get(), get()) }
-  single<ExpenseRepository> { FirestoreExpenseRepository(get()) }
-  single<SettlementRepository> { FirestoreSettlementRepository(get()) }
+  // Writes outlive the screen that started them, so saving doesn't wait for the server.
+  single { FirestoreWrites(get()) }
+  single<GroupRepository> { FirestoreGroupRepository(get(), get(), get()) }
+  single<ExpenseRepository> { FirestoreExpenseRepository(get(), get()) }
+  single<SettlementRepository> { FirestoreSettlementRepository(get(), get()) }
   single { CurrencyRepository() }
   // One id generator per Firestore collection, so each id is that collection's own auto-id.
   listOf(

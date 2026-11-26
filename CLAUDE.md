@@ -102,7 +102,7 @@ wasmJs support) from `commonMain`.
   `MainActivity` (with `applicationContext`), desktop `main.kt`, web `main.kt` and iOS
   `MainViewController()`. Options are passed in code, so there's no `google-services.json` or
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
-  store is in memory for now); it's a fat jar bundling an old `androidx.savedstate`, which
+  key-value store is in memory; Firestore's cache goes in `~/.koko/firebase`); it's a fat jar bundling an old `androidx.savedstate`, which
   `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed. On iOS the Firebase iOS SDK comes through Swift Package Manager: the
   Kotlin Gradle plugin generates `iosApp/KotlinMultiplatformLinkedPackage/` from the KMP
   dependencies' Swift package requirements and the Xcode project links it (versions pinned in
@@ -121,6 +121,11 @@ wasmJs support) from `commonMain`.
   (Friday padel's preview sample has none): Group detail then asks "Who
   are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
   falls back to the first participant.
+- Data works offline. `initializeFirebase()` turns on Firestore's persistent cache (the default on
+  Android/iOS, IndexedDB on web, SQLite in `~/.koko/firebase` on desktop). Repositories send every
+  write through `FirestoreWrites`, which returns once the write is in the local cache and leaves
+  the wait for the server in the background (rejections are only logged; Firestore rolls them
+  back). One-off reads use `snapshots.first()`, which answers from the cache when it can.
 - Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
   kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
 
@@ -142,6 +147,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
 | `data/firestore/`         | Firestore collections, `@Serializable` documents, their mappers and      |
 |                           | `FirestoreQueries` (`in` queries chunked to Firestore's 30-value limit) |
+|                           | and `FirestoreWrites` (writes that don't wait for the server)            |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |

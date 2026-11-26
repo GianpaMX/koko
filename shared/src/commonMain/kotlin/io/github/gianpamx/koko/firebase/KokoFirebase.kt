@@ -1,6 +1,9 @@
 package io.github.gianpamx.koko.firebase
 
 import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.firestore.firestore
+import dev.gitlive.firebase.firestore.firestoreSettings
+import dev.gitlive.firebase.firestore.persistentCacheSettings
 import dev.gitlive.firebase.initialize
 
 private var initialized = false
@@ -22,6 +25,10 @@ fun initializeFirebase(context: Any? = null) {
   }
   // Options are passed explicitly on every platform, so no google-services.json or plist is needed.
   Firebase.initialize(platformFirebaseContext(context), options)
+  // A cache on disk, so data and pending writes survive restarts offline: the default on Android
+  // and iOS, IndexedDB on web (in memory otherwise) and SQLite in ~/.koko/firebase on desktop.
+  // It has to be set before anything uses Firestore.
+  Firebase.firestore.settings = firestoreSettings { cacheSettings = persistentCacheSettings { } }
   initialized = true
 }
 

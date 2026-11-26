@@ -5,6 +5,7 @@ import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.firestore
 import io.github.gianpamx.koko.data.firestore.ExpenseDocument
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
+import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.data.firestore.observeWhereIn
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toExpense
@@ -13,15 +14,20 @@ import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /**
  * Expenses in [FirestoreCollections.Expenses]. Every expense means those of the groups this device
- * lists, the ones [meParticipantRepository] has a "me" for.
+ * lists, the ones [meParticipantRepository] has a "me" for. Reads come from the cache when it has
+ * the documents and writes don't wait for the server, so it works offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class FirestoreExpenseRepository(private val meParticipantRepository: MeParticipantRepository) : ExpenseRepository {
+class FirestoreExpenseRepository(
+  private val meParticipantRepository: MeParticipantRepository,
+  private val writes: FirestoreWrites,
+) : ExpenseRepository {
   private val expenses get() = Firebase.firestore.collection(FirestoreCollections.Expenses)
 
   override fun observeExpenses(): Flow<List<Expense>> =
@@ -35,18 +41,20 @@ class FirestoreExpenseRepository(private val meParticipantRepository: MeParticip
     }
 
   override suspend fun getExpense(id: String): Expense? =
-    expenses.document(id).get().takeIf { it.exists }?.toExpense()
+    expenses.document(id).snapshots.first().takeIf { it.exists }?.toExpense()
 
   override suspend fun createExpense(expense: Expense) {
-    expenses.document(expense.id).set(expense.toDocument())
+    val document = expense.toDocument()
+    writes.write { expenses.document(expense.id).set(document) }
   }
 
   override suspend fun updateExpense(expense: Expense) {
-    expenses.document(expense.id).set(expense.toDocument())
+    val document = expense.toDocument()
+    writes.write { expenses.document(expense.id).set(document) }
   }
 
   override suspend fun deleteExpense(id: String) {
-    expenses.document(id).delete()
+    writes.write { expenses.document(id).delete() }
   }
 
   private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id)

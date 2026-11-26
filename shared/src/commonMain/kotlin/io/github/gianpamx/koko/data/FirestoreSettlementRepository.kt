@@ -3,6 +3,7 @@ package io.github.gianpamx.koko.data
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.firestore
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
+import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.data.firestore.SettlementDocument
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toSettlement
@@ -15,8 +16,12 @@ import kotlinx.coroutines.flow.map
 /**
  * Settlements in [FirestoreCollections.Settlements]. Each one stores when it was recorded, so a group's
  * settlements come back in that order. The sort happens here, so Firestore needs no composite index.
+ * Writes don't wait for the server, so it works offline.
  */
-class FirestoreSettlementRepository(private val clock: Clock) : SettlementRepository {
+class FirestoreSettlementRepository(
+  private val clock: Clock,
+  private val writes: FirestoreWrites,
+) : SettlementRepository {
   private val settlements get() = Firebase.firestore.collection(FirestoreCollections.Settlements)
 
   override fun observeSettlements(groupId: String): Flow<List<Settlement>> =
@@ -28,10 +33,11 @@ class FirestoreSettlementRepository(private val clock: Clock) : SettlementReposi
     }
 
   override suspend fun createSettlement(settlement: Settlement) {
-    settlements.document(settlement.id).set(settlement.toDocument(createdAt = clock.now().toEpochMilliseconds()))
+    val document = settlement.toDocument(createdAt = clock.now().toEpochMilliseconds())
+    writes.write { settlements.document(settlement.id).set(document) }
   }
 
   override suspend fun deleteSettlement(id: String) {
-    settlements.document(id).delete()
+    writes.write { settlements.document(id).delete() }
   }
 }
