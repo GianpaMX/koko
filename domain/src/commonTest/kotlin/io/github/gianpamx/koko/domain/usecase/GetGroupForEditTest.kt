@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeMeParticipantRepository
 import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
@@ -54,14 +55,16 @@ class GetGroupForEditTest {
   }
 
   @Test
-  fun deleteGroupRemovesItAndOnlyItsExpensesAndSettlements() = runTest {
+  fun deleteGroupRemovesItAndOnlyItsExpensesSettlementsAndMe() = runTest {
+    val me = FakeMeParticipantRepository(mapOf("trip" to ana.id, "other" to sofia.id))
     settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
 
-    DeleteGroup(groups, expenses, settlements)("trip")
+    DeleteGroup(groups, me, expenses, settlements)("trip")
 
     assertEquals(listOf("trip"), groups.deleted)
     assertNull(getGroupForEdit("trip"))
     assertEquals(listOf("elsewhere"), expenses.observeExpenses().first().map { it.id })
     assertEquals(listOf("paid"), settlements.settlements.value.map { it.id })
+    assertEquals(mapOf("other" to sofia.id), me.ids.value)
   }
 }

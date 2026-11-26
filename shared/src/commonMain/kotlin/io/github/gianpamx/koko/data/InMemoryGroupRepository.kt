@@ -6,17 +6,27 @@ import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
-/** Mock data until persistence exists. Serves the sample groups from design/Main.dc.html. */
-class InMemoryGroupRepository : GroupRepository {
+/**
+ * Mock data until persistence exists. Serves the sample groups from design/Main.dc.html. Who "me"
+ * is comes from [meParticipantRepository] (device storage) when it has one for the group; the
+ * sample groups fall back to their own.
+ */
+class InMemoryGroupRepository(private val meParticipantRepository: MeParticipantRepository) : GroupRepository {
   private val groups = MutableStateFlow(SampleGroups)
 
-  override fun observeGroups(): Flow<List<Group>> = groups
+  override fun observeGroups(): Flow<List<Group>> =
+    combine(groups, meParticipantRepository.observeMeParticipantIds()) { list, meIds ->
+      list.map { it.withMe(meIds[it.id]) }
+    }
 
-  override suspend fun getGroup(id: String): Group? = groups.value.firstOrNull { it.id == id }
+  override suspend fun getGroup(id: String): Group? =
+    groups.value.firstOrNull { it.id == id }?.withMe(meParticipantRepository.getMeParticipantId(id))
 
   override suspend fun createGroup(group: Group) {
     groups.update { it + group }
@@ -29,6 +39,9 @@ class InMemoryGroupRepository : GroupRepository {
   override suspend fun deleteGroup(id: String) {
     groups.update { list -> list.filterNot { it.id == id } }
   }
+
+  private fun Group.withMe(meParticipantId: String?) =
+    if (meParticipantId == null) this else copy(meParticipantId = meParticipantId)
 }
 
 private val Ana = Participant("ana", "Ana López", AvatarColor.Pink)

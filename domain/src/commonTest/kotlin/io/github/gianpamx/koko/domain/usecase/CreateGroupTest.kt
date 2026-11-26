@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.FakeGroupRepository
+import io.github.gianpamx.koko.domain.FakeMeParticipantRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
@@ -14,10 +15,11 @@ import kotlin.test.assertTrue
 
 class CreateGroupTest {
   private val repository = FakeGroupRepository()
+  private val me = FakeMeParticipantRepository()
   private var nextParticipantId = 0
   // Separate generators, as groups and participants are separate collections.
   private val createGroup =
-    CreateGroup(repository, IdGenerator { "group" }, IdGenerator { "participant${nextParticipantId++}" })
+    CreateGroup(repository, me, IdGenerator { "group" }, IdGenerator { "participant${nextParticipantId++}" })
 
   private val valid = NewGroup(
     name = "  Oaxaca road trip ",
@@ -49,12 +51,14 @@ class CreateGroupTest {
     )
     assertEquals(expected, group)
     assertEquals(listOf(expected), repository.created)
+    assertEquals(mapOf("group" to "participant1"), me.ids.value)
   }
 
   @Test
   fun rejectsABlankName() = runTest {
     assertFailsWith<IllegalArgumentException> { createGroup(valid.copy(name = "   ")) }
     assertTrue(repository.created.isEmpty())
+    assertTrue(me.ids.value.isEmpty())
   }
 
   @Test

@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 
 /** What the user filled in for a group that doesn't exist yet. Nothing has an id. */
 data class NewGroup(
@@ -28,6 +29,7 @@ data class NewParticipant(val name: String, val color: AvatarColor)
  */
 class CreateGroup(
   private val groupRepository: GroupRepository,
+  private val meParticipantRepository: MeParticipantRepository,
   /** Ids for the group. */
   private val groupIdGenerator: IdGenerator,
   /** Ids for its participants, which are stored in a collection of their own. */
@@ -52,6 +54,8 @@ class CreateGroup(
       participants = participants,
       meParticipantId = participants[newGroup.meIndex].id,
     )
+    // "Me" first, so the group is never seen without it.
+    meParticipantRepository.setMeParticipantId(group.id, group.meParticipantId)
     groupRepository.createGroup(group)
     return group
   }

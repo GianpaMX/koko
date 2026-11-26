@@ -143,10 +143,12 @@ kotlin {
       implementation(libs.koin.composeViewmodel)
       implementation(libs.gitlive.firebaseApp)
       implementation(libs.gitlive.firebaseFirestore)
+      implementation(libs.multiplatformSettings.noArg)
     }
     commonTest.dependencies {
       implementation(libs.kotlin.test)
       implementation(libs.kotlinx.coroutinesTest)
+      implementation(libs.multiplatformSettings.test)
     }
     jvmTest.dependencies {
       implementation(libs.koin.test)

@@ -8,6 +8,7 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.participantIds
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import kotlinx.coroutines.flow.first
 
@@ -33,6 +34,7 @@ data class EditedParticipant(val id: String?, val name: String, val color: Avata
  */
 class UpdateGroup(
   private val groupRepository: GroupRepository,
+  private val meParticipantRepository: MeParticipantRepository,
   private val expenseRepository: ExpenseRepository,
   private val settlementRepository: SettlementRepository,
   private val participantIdGenerator: IdGenerator,
@@ -60,6 +62,7 @@ class UpdateGroup(
       participants = participants,
       meParticipantId = participants[edit.meIndex].id,
     )
+    meParticipantRepository.setMeParticipantId(group.id, group.meParticipantId)
     groupRepository.updateGroup(group)
     return group
   }

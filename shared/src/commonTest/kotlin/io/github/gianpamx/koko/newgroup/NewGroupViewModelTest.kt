@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.newgroup
 
 import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.FakeMeParticipantRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.IdGenerator
@@ -39,7 +40,7 @@ class NewGroupViewModelTest {
   fun tearDown() = Dispatchers.resetMain()
 
   private fun viewModel() = NewGroupViewModel(
-    CreateGroup(repository, IdGenerator { "id2" }, IdGenerator { "id${nextId++}" }),
+    CreateGroup(repository, FakeMeParticipantRepository(), IdGenerator { "id2" }, IdGenerator { "id${nextId++}" }),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )

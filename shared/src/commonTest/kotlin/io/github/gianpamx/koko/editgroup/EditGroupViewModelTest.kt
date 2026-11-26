@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.editgroup
 
 import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
+import io.github.gianpamx.koko.FakeMeParticipantRepository
 import io.github.gianpamx.koko.FakeSettlementRepository
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.testExpense
@@ -50,6 +51,7 @@ class EditGroupViewModelTest {
   // Sofía has no expenses, so she's the only one who can be removed.
   private val repository = FakeGroupRepository(listOf(trip))
   private val settlementRepository = FakeSettlementRepository()
+  private val meParticipantRepository = FakeMeParticipantRepository()
   private val expenseRepository = FakeExpenseRepository(
     listOf(testExpense("dinner", trip.id, 1_000, payerId = ana.id, beneficiaryIds = listOf(luis.id), currency = "EUR")),
   )
@@ -64,8 +66,8 @@ class EditGroupViewModelTest {
   private fun viewModel(groupId: String = trip.id) = EditGroupViewModel(
     groupId,
     GetGroupForEdit(repository, expenseRepository, settlementRepository),
-    UpdateGroup(repository, expenseRepository, settlementRepository, IdGenerator { "new${nextId++}" }),
-    DeleteGroup(repository, expenseRepository, settlementRepository),
+    UpdateGroup(repository, meParticipantRepository, expenseRepository, settlementRepository, IdGenerator { "new${nextId++}" }),
+    DeleteGroup(repository, meParticipantRepository, expenseRepository, settlementRepository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )

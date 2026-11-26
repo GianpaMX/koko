@@ -8,10 +8,12 @@ import io.github.gianpamx.koko.data.FirestoreIdGenerator
 import io.github.gianpamx.koko.data.InMemoryExpenseRepository
 import io.github.gianpamx.koko.data.InMemoryGroupRepository
 import io.github.gianpamx.koko.data.InMemorySettlementRepository
+import io.github.gianpamx.koko.data.SettingsMeParticipantRepository
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
@@ -34,6 +36,7 @@ import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.newexpense.NewExpenseViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
+import com.russhwolf.settings.Settings
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
@@ -45,7 +48,10 @@ import kotlinx.datetime.todayIn
 /** The app's object graph. `:domain` knows nothing about Koin; its classes are bound here. */
 val appModule = module {
   single<AppDispatchers> { DefaultAppDispatchers }
-  single<GroupRepository> { InMemoryGroupRepository() }
+  // The device's key-value storage, for what stays on this device (who "me" is per group).
+  single<Settings> { Settings() }
+  single<MeParticipantRepository> { SettingsMeParticipantRepository(get()) }
+  single<GroupRepository> { InMemoryGroupRepository(get()) }
   single<ExpenseRepository> { InMemoryExpenseRepository() }
   single<SettlementRepository> { InMemorySettlementRepository() }
   single { CurrencyRepository() }
@@ -61,7 +67,7 @@ val appModule = module {
   single<Today> { Today { Clock.System.todayIn(TimeZone.currentSystemDefault()) } }
   factoryOf(::GetGroupSummaries)
   factory {
-    CreateGroup(get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))
+    CreateGroup(get(), get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))
   }
   factoryOf(::GetGroup)
   factory { CreateExpense(get(), get(), get(named(FirestoreCollections.Expenses))) }
@@ -74,7 +80,7 @@ val appModule = module {
   factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
   factoryOf(::GetGroupForEdit)
-  factory { UpdateGroup(get(), get(), get(), get(named(FirestoreCollections.Participants))) }
+  factory { UpdateGroup(get(), get(), get(), get(), get(named(FirestoreCollections.Participants))) }
   factoryOf(::DeleteGroup)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)

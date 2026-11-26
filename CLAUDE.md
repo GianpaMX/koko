@@ -108,8 +108,12 @@ wasmJs support) from `commonMain`.
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
   dependency with Swift packages, rerun
   `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage`.
-- A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument` and is kept
-  locally (in memory for now, device storage later); `GroupDocument.toGroup` takes it as a parameter.
+- A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument`.
+  `MeParticipantRepository` keeps it in device storage (`SettingsMeParticipantRepository`, on
+  multiplatform-settings' no-arg `Settings`: SharedPreferences, NSUserDefaults, java.util.prefs,
+  localStorage; keys `koko.me.<groupId>`). CreateGroup and UpdateGroup save it, DeleteGroup
+  removes it, and group repositories put it on the groups they serve (`InMemoryGroupRepository`
+  falls back to the sample groups' own; `GroupDocument.toGroup` takes it as a parameter).
 - Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
   kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
 
@@ -127,6 +131,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | `InMemoryExpenseRepository`, `InMemorySettlementRepository`, mocks),     |
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s), |
 |                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
+|                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
 | `data/firestore/`         | Firestore collections, `@Serializable` documents and their mappers       |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |

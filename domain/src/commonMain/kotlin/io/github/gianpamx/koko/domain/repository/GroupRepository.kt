@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Where groups come from. Implemented outside the domain (in-memory, database, network). It knows
- * nothing about expenses: totals and who has expenses come from [ExpenseRepository].
+ * nothing about expenses: totals and who has expenses come from [ExpenseRepository]. Each group's
+ * [Group.meParticipantId] comes from [MeParticipantRepository], which is kept on the device.
  */
 interface GroupRepository {
   /** Emits every group, and again whenever any of them changes. */
