@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -14,10 +15,13 @@ import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupsScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
+import io.github.gianpamx.koko.sharing.GroupLinks
+import io.github.gianpamx.koko.sharing.IncomingLinks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import org.koin.compose.koinInject
 
 @Serializable
 data object GroupsRoute : NavKey
@@ -58,6 +62,14 @@ private val NavConfiguration = SavedStateConfiguration {
 @Composable
 fun KokoNavDisplay() {
   val backStack = rememberNavBackStack(NavConfiguration, GroupsRoute)
+  val groupLinks = koinInject<GroupLinks>()
+  // A group link the app was opened with goes to that group, which asks "Who are you?" if needed.
+  LaunchedEffect(Unit) {
+    IncomingLinks.links.collect { url ->
+      val route = groupLinks.groupIdInLink(url)?.let(::GroupDetailRoute) ?: return@collect
+      if (backStack.lastOrNull() != route) backStack.add(route)
+    }
+  }
   NavDisplay(
     backStack = backStack,
     onBack = { backStack.removeLastOrNull() },

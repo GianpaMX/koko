@@ -13,7 +13,8 @@ Current state: the theme, logo, Navigation 3, the group list screen (`groups/`),
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
-(`editexpense/`, from tapping an expense row) are implemented. Data is stored in Firestore
+(`editexpense/`, from tapping an expense row) are implemented, and groups can be shared between
+devices by link (`sharing/`, see Firebase below). Data is stored in Firestore
 (GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids; there's no auth
 yet, so the Firebase project's rules must allow unauthenticated access. A device lists only the
 groups it has a "me" for (see Firebase below). The rest of the
@@ -117,10 +118,25 @@ wasmJs support) from `commonMain`.
   parameter). It also scopes the device: `observeGroups()` and `observeExpenses()` only cover the
   groups with a stored "me". DeleteGroup only forgets the "me", which takes the group off this
   device's list; its documents, expenses and settlements stay in Firestore for everyone else in it.
-  `getGroup(id)` still serves any group, with a null "me" until this device says who it is
+  `getGroup(id)` and `observeGroup(id)` (behind Group detail's summary and balances) still serve
+  any group, with a null "me" until this device says who it is (a group joined by link isn't
+  listed until then)
   (Friday padel's preview sample has none): Group detail then asks "Who
   are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
   falls back to the first participant.
+- Sharing a group: Group detail's Share action sends `https://<linkHost>/join/<groupId>`
+  (`GroupLinks`; `linkHost` in `firebase.properties`, default `<projectId>.web.app`, generated as
+  `linkHostOrNull` and also read by `androidApp/build.gradle.kts` for the manifest's App Links
+  filter). The group id is the only secret. Opening the link calls `openLink(url)` (Android
+  `MainActivity`, singleTask; iOS `ContentView`'s `onOpenURL`; web `openLaunchLink()` in `main.kt`),
+  and `KokoNavDisplay` pushes `GroupDetailRoute`, whose "Who are you?" stores the "me" or, with
+  "Not on the list", adds a participant (`AddMeParticipant`, `GroupRepository.addParticipant`, an
+  `arrayUnion` on `participantIds`). Desktop, or any device a link doesn't open the app on, pastes
+  it into the group list's "Join a group" dialog. `firebase.json` hosts the web app on Firebase
+  Hosting with `/join/**` rewritten to `index.html` (which has `<base href="/">`), so a link works
+  without the app. App Links/Universal Links only open the app once verified: that needs
+  `.well-known/assetlinks.json` (signing cert SHA-256) and `apple-app-site-association` (team id)
+  on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode.
 - Data works offline. `initializeFirebase()` turns on Firestore's persistent cache (the default on
   Android/iOS, IndexedDB on web, SQLite in `~/.koko/firebase` on desktop). Repositories send every
   write through `FirestoreWrites`, which returns once the write is in the local cache and leaves
@@ -155,6 +171,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | and `FirestoreWrites` (writes that don't wait for the server)            |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
+| `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink` and    |
+|                           | `rememberShareText()` (`expect`: share sheet or clipboard)               |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |

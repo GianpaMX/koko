@@ -14,5 +14,7 @@ struct ContentView: View {
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
+            // Group links, as Universal Links (needs the Associated Domains capability).
+            .onOpenURL { url in IncomingLinksKt.openLink(url: url.absoluteString) }
     }
 }

@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.data
 
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.firestore
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
@@ -21,9 +22,11 @@ import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -56,6 +59,24 @@ class FirestoreGroupRepository(
         .distinctUntilChanged()
     }
 
+  override fun observeGroup(id: String): Flow<Group?> =
+    groups.document(id).snapshots(includeMetadataChanges = true)
+      .map { snapshot -> snapshot.takeIf { it.exists }?.let { it.data<GroupDocument>() to it.syncStatus } }
+      // Metadata-only changes (e.g. leaving the cache) don't restart the participants' listener.
+      .distinctUntilChanged()
+      .flatMapLatest { found ->
+        val (document, groupStatus) = found ?: return@flatMapLatest flowOf(null)
+        combine(
+          observeByIds(participants, document.participantIds),
+          // The "me" too, so the group shows who you are as soon as you say.
+          meParticipantRepository.observeMeParticipantIds().map { it[id] }.distinctUntilChanged(),
+        ) { participantSnapshots, meId ->
+          val pending = groupStatus == SyncStatus.Pending || participantSnapshots.pendingIds().isNotEmpty()
+          document.toGroup(id, participantSnapshots.toParticipants(), meId, if (pending) SyncStatus.Pending else SyncStatus.Synced)
+        }
+      }
+      .distinctUntilChanged()
+
   override suspend fun getGroup(id: String): Group? {
     val snapshot = groups.document(id).snapshots.first()
     if (!snapshot.exists) return null
@@ -86,6 +107,14 @@ class FirestoreGroupRepository(
     // UpdateGroup only lets participants without expenses or settlements go.
     val removed = old?.participantIds.orEmpty() - group.participants.map { it.id }.toSet()
     removed.forEach { batch.delete(participants.document(it)) }
+    writes.write { batch.commit() }
+  }
+
+  override suspend fun addParticipant(groupId: String, participant: Participant) {
+    val batch = Firebase.firestore.batch()
+    batch.set(participants.document(participant.id), participant.toDocument())
+    // arrayUnion rather than rewriting the group, so it keeps what others changed meanwhile.
+    batch.update(groups.document(groupId), "participantIds" to FieldValue.arrayUnion(participant.id))
     writes.write { batch.commit() }
   }
 

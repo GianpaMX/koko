@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "public": "webApp/build/dist/wasmJs/productionExecutable",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [{ "source": "/join/**", "destination": "/index.html" }]
+  }
+}

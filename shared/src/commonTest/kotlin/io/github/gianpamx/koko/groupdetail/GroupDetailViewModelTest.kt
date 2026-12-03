@@ -18,6 +18,7 @@ import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
@@ -27,6 +28,7 @@ import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
+import io.github.gianpamx.koko.sharing.GroupLinks
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.currency_eur
 import koko.shared.generated.resources.currency_symbol_eur
@@ -81,6 +83,8 @@ class GroupDetailViewModelTest {
     RecordSettlement(repository, settlementRepository, IdGenerator { "s${settlementRepository.settlements.value.size}" }),
     DeleteSettlement(settlementRepository),
     SetMeParticipant(repository, meParticipantRepository),
+    AddMeParticipant(repository, meParticipantRepository) { "new" },
+    GroupLinks("koko.web.app"),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   ).also { advanceUntilIdle() }
@@ -399,5 +403,42 @@ class GroupDetailViewModelTest {
 
     assertTrue(viewModel.state.value.whoAreYou != null)
     assertTrue(meParticipantRepository.ids.value.isEmpty())
+  }
+
+  @Test
+  fun offersTheLinkThatSharesTheGroup() = runTest(dispatcher) {
+    assertEquals("https://koko.web.app/join/trip", loaded().state.value.inviteLink)
+  }
+
+  @Test
+  fun someoneNotOnTheListJoinsWithTheirName() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+    val viewModel = loaded()
+
+    viewModel.onMeSelect(luis.id)
+    viewModel.onMeNewSelect()
+    assertEquals(null, viewModel.state.value.whoAreYou!!.selectedId)
+    assertFalse(viewModel.state.value.whoAreYou!!.canConfirm) // Needs a name.
+    viewModel.onMeNameChange(" Sofía Ruiz ")
+    viewModel.onMeConfirm()
+    advanceUntilIdle()
+
+    assertEquals(listOf(trip.id to Participant("new", "Sofía Ruiz", AvatarColor.Green)), repository.addedParticipants)
+    assertEquals(mapOf(trip.id to "new"), meParticipantRepository.ids.value)
+    assertNull(viewModel.state.value.whoAreYou)
+  }
+
+  @Test
+  fun pickingSomeoneOnTheListLeavesNotOnTheList() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(meParticipantId = null))
+    val viewModel = loaded()
+
+    viewModel.onMeNewSelect()
+    viewModel.onMeSelect(luis.id)
+    viewModel.onMeConfirm()
+    advanceUntilIdle()
+
+    assertTrue(repository.addedParticipants.isEmpty())
+    assertEquals(mapOf(trip.id to luis.id), meParticipantRepository.ids.value)
   }
 }

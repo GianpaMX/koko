@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.repository
 
 import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.Participant
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -15,6 +16,12 @@ interface GroupRepository {
    */
   fun observeGroups(): Flow<List<Group>>
 
+  /**
+   * Emits the group with [id], whether or not this device lists it (a group opened from a link has
+   * no "me" yet), and again whenever it changes; null while there's no such group.
+   */
+  fun observeGroup(id: String): Flow<Group?>
+
   /** The group with [id], or null if there's none. */
   suspend fun getGroup(id: String): Group?
 
@@ -23,4 +30,10 @@ interface GroupRepository {
 
   /** Replaces the stored group that has the same id. */
   suspend fun updateGroup(group: Group)
+
+  /**
+   * Adds [participant] at the end of group [groupId]'s participants without touching the rest of
+   * the group, so it doesn't undo changes someone else made on another device meanwhile.
+   */
+  suspend fun addParticipant(groupId: String, participant: Participant)
 }

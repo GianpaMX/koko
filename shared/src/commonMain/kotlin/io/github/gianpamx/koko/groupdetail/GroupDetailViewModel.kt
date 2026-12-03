@@ -11,6 +11,7 @@ import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
@@ -22,6 +23,7 @@ import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.mapper.toMoneyAmount
+import io.github.gianpamx.koko.sharing.GroupLinks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,6 +43,8 @@ class GroupDetailViewModel(
   private val recordSettlement: RecordSettlement,
   private val deleteSettlement: DeleteSettlement,
   private val setMeParticipant: SetMeParticipant,
+  private val addMeParticipant: AddMeParticipant,
+  groupLinks: GroupLinks,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -58,6 +62,8 @@ class GroupDetailViewModel(
     val isNotFound: Boolean = false,
     /** Asks who the person using the app is, while this device doesn't know. Null: don't ask. */
     val whoAreYou: WhoAreYou? = null,
+    /** The link that shares this group with someone else's device. */
+    val inviteLink: String = "",
   ) {
     val settledCount: Int get() = settleUp.count { it.isSettled }
   }
@@ -113,9 +119,17 @@ class GroupDetailViewModel(
     val isPending: Boolean = false,
   )
 
-  /** The "Who are you?" dialog: one option per participant, in the group's order. */
-  data class WhoAreYou(val options: List<MeOption>, val selectedId: String? = null) {
-    val canConfirm: Boolean get() = selectedId != null
+  /**
+   * The "Who are you?" dialog: one option per participant, in the group's order, and "Not on the
+   * list" ([isNew]) for someone joining a shared group, who then types their name.
+   */
+  data class WhoAreYou(
+    val options: List<MeOption>,
+    val selectedId: String? = null,
+    val isNew: Boolean = false,
+    val newName: String = "",
+  ) {
+    val canConfirm: Boolean get() = if (isNew) newName.isNotBlank() else selectedId != null
   }
 
   data class MeOption(val id: String, val avatar: Avatar, val firstName: String)
@@ -125,7 +139,7 @@ class GroupDetailViewModel(
 
   enum class Tab { Expenses, Balances }
 
-  private val stateFlow = MutableStateFlow(State())
+  private val stateFlow = MutableStateFlow(State(inviteLink = groupLinks.linkTo(groupId)))
   val state: StateFlow<State> = stateFlow
 
   /** The domain items behind [State.settleUp], index for index. Only touched on the main thread. */
@@ -167,14 +181,27 @@ class GroupDetailViewModel(
   fun onTabSelect(tab: Tab) = stateFlow.update { it.copy(selectedTab = tab) }
 
   fun onMeSelect(participantId: String) =
-    stateFlow.update { state -> state.copy(whoAreYou = state.whoAreYou?.copy(selectedId = participantId)) }
+    stateFlow.update { state -> state.copy(whoAreYou = state.whoAreYou?.copy(selectedId = participantId, isNew = false)) }
 
-  /** Stores the chosen participant as "me" on this device. */
+  /** "Not on the list": the person using the app joins as a new participant. */
+  fun onMeNewSelect() =
+    stateFlow.update { state -> state.copy(whoAreYou = state.whoAreYou?.copy(selectedId = null, isNew = true)) }
+
+  fun onMeNameChange(name: String) =
+    stateFlow.update { state -> state.copy(whoAreYou = state.whoAreYou?.copy(newName = name)) }
+
+  /** Stores the chosen participant as "me" on this device, adding them to the group if they're new. */
   fun onMeConfirm() {
-    val participantId = stateFlow.value.whoAreYou?.selectedId ?: return
+    val whoAreYou = stateFlow.value.whoAreYou?.takeIf { it.canConfirm } ?: return
     meAnswered = true
     stateFlow.update { it.copy(whoAreYou = null) }
-    viewModelScope.launch(dispatchers.io) { setMeParticipant(groupId, participantId) }
+    viewModelScope.launch(dispatchers.io) {
+      if (whoAreYou.isNew) {
+        addMeParticipant(groupId, whoAreYou.newName)
+      } else {
+        setMeParticipant(groupId, checkNotNull(whoAreYou.selectedId))
+      }
+    }
   }
 
   /** "Not now": asks again the next time the group is opened. */
@@ -187,7 +214,12 @@ class GroupDetailViewModel(
   private fun whoAreYouFor(group: Group, current: WhoAreYou?): WhoAreYou? {
     if (meAnswered || group.participants.any { it.id == group.meParticipantId }) return null
     val options = group.participants.map { MeOption(it.id, it.toAvatar(), it.name.trim().substringBefore(' ')) }
-    return WhoAreYou(options, current?.selectedId?.takeIf { id -> options.any { it.id == id } })
+    return WhoAreYou(
+      options = options,
+      selectedId = current?.selectedId?.takeIf { id -> options.any { it.id == id } },
+      isNew = current?.isNew == true,
+      newName = current?.newName.orEmpty(),
+    )
   }
 
   /** Records the suggested payment at [index] of [State.settleUp] as made. */

@@ -52,6 +52,15 @@ class GetGroupSummaryTest {
   }
 
   @Test
+  fun emitsAGroupThisDeviceDoesNotListYet() = runTest {
+    // Opened from a link: no "me" yet, so it isn't on the list, but its detail must still load.
+    val joined = group("b").copy(meParticipantId = null)
+    val groups = FakeGroupRepository(listOf(group("a"), joined))
+
+    assertEquals(joined, GetGroupSummary(groups, FakeExpenseRepository(), FakeSettlementRepository())("b").first()?.group)
+  }
+
+  @Test
   fun emitsNullWhenThereIsNoSuchGroup() = runTest {
     val groups = FakeGroupRepository(listOf(group("a")))
 

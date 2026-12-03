@@ -3,6 +3,7 @@ package io.github.gianpamx.koko.di
 import io.github.gianpamx.koko.data.FirestoreIdGenerator
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
@@ -19,7 +20,8 @@ class AppModuleTest {
   @OptIn(KoinExperimentalAPI::class)
   @Test
   fun everyDefinitionCanBeResolved() {
-    appModule.verify()
+    // GroupLinks' host is a plain String, given in its definition.
+    appModule.verify(extraTypes = listOf(String::class))
   }
 
   // verify() can't see inside `factory { … }` lambdas, so the use cases taking named id generators
@@ -32,6 +34,7 @@ class AppModuleTest {
     assertNotNull(koin.get<UpdateGroup>())
     assertNotNull(koin.get<CreateExpense>())
     assertNotNull(koin.get<RecordSettlement>())
+    assertNotNull(koin.get<AddMeParticipant>())
     listOf(
       FirestoreCollections.Groups,
       FirestoreCollections.Participants,

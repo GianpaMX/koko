@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -30,6 +31,13 @@ android {
     targetSdk = libs.versions.android.targetSdk.get().toInt()
     versionCode = 1
     versionName = "1.0"
+    // The host of group links, as :shared:generateFirebaseOptions works it out from firebase.properties.
+    val firebase = Properties().apply {
+      rootProject.file("firebase.properties").takeIf { it.isFile }?.reader()?.use { load(it) }
+    }
+    fun value(key: String) = firebase.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
+    manifestPlaceholders["linkHost"] =
+      value("linkHost") ?: value("projectId")?.let { "$it.web.app" } ?: "koko.invalid"
   }
   packaging {
     resources {

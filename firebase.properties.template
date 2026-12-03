@@ -21,3 +21,7 @@ ios.apiKey=
 # Web: the web app's firebaseConfig (appId, apiKey). Optional; falls back to the base keys.
 web.applicationId=
 web.apiKey=
+#
+# Host of the links that share a group (https://<linkHost>/join/<groupId>). Optional; defaults to
+# Firebase Hosting's <projectId>.web.app, where the web app is deployed (see firebase.json).
+linkHost=

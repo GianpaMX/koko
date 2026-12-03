@@ -16,6 +16,7 @@ import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import io.github.gianpamx.koko.domain.repository.SettlementRepository
+import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
@@ -33,11 +34,13 @@ import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
+import io.github.gianpamx.koko.firebase.linkHostOrNull
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.newexpense.NewExpenseViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
+import io.github.gianpamx.koko.sharing.GroupLinks
 import com.russhwolf.settings.Settings
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
@@ -60,6 +63,8 @@ val appModule = module {
   single<ExpenseRepository> { FirestoreExpenseRepository(get(), get()) }
   single<SettlementRepository> { FirestoreSettlementRepository(get(), get(), get()) }
   single { CurrencyRepository() }
+  // Without firebase.properties the app fails at start-up anyway; .invalid never resolves.
+  single { GroupLinks(linkHostOrNull ?: "koko.invalid") }
   // One id generator per Firestore collection, so each id is that collection's own auto-id.
   listOf(
     FirestoreCollections.Groups,
@@ -85,6 +90,7 @@ val appModule = module {
   factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
   factoryOf(::SetMeParticipant)
+  factory { AddMeParticipant(get(), get(), get(named(FirestoreCollections.Participants))) }
   factoryOf(::GetGroupForEdit)
   factory { UpdateGroup(get(), get(), get(), get(), get(named(FirestoreCollections.Participants))) }
   factoryOf(::DeleteGroup)

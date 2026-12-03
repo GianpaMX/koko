@@ -16,15 +16,24 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,11 +54,19 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.data.SampleGroupSummaries
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.group_total_spent
+import koko.shared.generated.resources.groups_join
+import koko.shared.generated.resources.groups_join_body
+import koko.shared.generated.resources.groups_join_cancel
+import koko.shared.generated.resources.groups_join_confirm
+import koko.shared.generated.resources.groups_join_invalid
+import koko.shared.generated.resources.groups_join_link
+import koko.shared.generated.resources.groups_join_not_found
 import koko.shared.generated.resources.groups_new_group
 import koko.shared.generated.resources.groups_search
 import koko.shared.generated.resources.groups_settings
 import koko.shared.generated.resources.groups_title
 import koko.shared.generated.resources.ic_group_add
+import koko.shared.generated.resources.ic_link
 import koko.shared.generated.resources.ic_search
 import koko.shared.generated.resources.ic_settings
 import org.jetbrains.compose.resources.painterResource
@@ -65,7 +82,24 @@ fun GroupsScreen(
 ) {
   val viewModel = koinViewModel<GroupsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
-  GroupsScreen(state, onGroupClick, onNewGroupClick, onSearchClick, onSettingsClick)
+  val currentOnGroupClick by rememberUpdatedState(onGroupClick)
+  LaunchedEffect(state.joinedGroupId) {
+    state.joinedGroupId?.let {
+      viewModel.onJoinedGroupOpened()
+      currentOnGroupClick(it)
+    }
+  }
+  GroupsScreen(
+    state = state,
+    onGroupClick = onGroupClick,
+    onNewGroupClick = onNewGroupClick,
+    onJoinClick = viewModel::onJoinClick,
+    onJoinLinkChange = viewModel::onJoinLinkChange,
+    onJoinConfirm = viewModel::onJoinConfirm,
+    onJoinDismiss = viewModel::onJoinDismiss,
+    onSearchClick = onSearchClick,
+    onSettingsClick = onSettingsClick,
+  )
 }
 
 @Composable
@@ -73,13 +107,18 @@ fun GroupsScreen(
   state: GroupsViewModel.State,
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
+  onJoinClick: () -> Unit = {},
+  onJoinLinkChange: (link: String) -> Unit = {},
+  onJoinConfirm: () -> Unit = {},
+  onJoinDismiss: () -> Unit = {},
   onSearchClick: () -> Unit = {},
   onSettingsClick: () -> Unit = {},
 ) {
+  state.join?.let { JoinDialog(it, onJoinLinkChange, onJoinConfirm, onJoinDismiss) }
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
-    topBar = { GroupsHeader(onSearchClick, onSettingsClick) },
+    topBar = { GroupsHeader(onJoinClick, onSearchClick, onSettingsClick) },
     floatingActionButton = {
       ExtendedFloatingActionButton(
         onClick = onNewGroupClick,
@@ -101,8 +140,55 @@ fun GroupsScreen(
   }
 }
 
+/** Joins a group someone shared, from its link: for devices the link can't open the app on. */
 @Composable
-private fun GroupsHeader(onSearchClick: () -> Unit, onSettingsClick: () -> Unit) {
+private fun JoinDialog(
+  join: GroupsViewModel.Join,
+  onLinkChange: (link: String) -> Unit,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    icon = { Icon(painterResource(Res.drawable.ic_link), contentDescription = null) },
+    title = { Text(stringResource(Res.string.groups_join)) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(Res.string.groups_join_body))
+        OutlinedTextField(
+          value = join.link,
+          onValueChange = onLinkChange,
+          modifier = Modifier.fillMaxWidth(),
+          label = { Text(stringResource(Res.string.groups_join_link)) },
+          isError = join.error != null,
+          supportingText = join.error?.let { error -> { Text(stringResource(error.message)) } },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+          keyboardActions = KeyboardActions(onGo = { onConfirm() }),
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm, enabled = join.canJoin) {
+        Text(stringResource(Res.string.groups_join_confirm))
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(stringResource(Res.string.groups_join_cancel))
+      }
+    },
+  )
+}
+
+private val GroupsViewModel.JoinError.message
+  get() = when (this) {
+    GroupsViewModel.JoinError.InvalidLink -> Res.string.groups_join_invalid
+    GroupsViewModel.JoinError.NotFound -> Res.string.groups_join_not_found
+  }
+
+@Composable
+private fun GroupsHeader(onJoinClick: () -> Unit, onSearchClick: () -> Unit, onSettingsClick: () -> Unit) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -114,6 +200,13 @@ private fun GroupsHeader(onSearchClick: () -> Unit, onSettingsClick: () -> Unit)
       horizontalArrangement = Arrangement.End,
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      IconButton(onClick = onJoinClick) {
+        Icon(
+          painterResource(Res.drawable.ic_link),
+          contentDescription = stringResource(Res.string.groups_join),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       IconButton(onClick = onSearchClick) {
         Icon(
           painterResource(Res.drawable.ic_search),
@@ -233,4 +326,20 @@ private fun GroupsScreenLightPreview() {
 @Composable
 private fun GroupsScreenDarkPreview() {
   KokoTheme(darkTheme = true) { GroupsScreen(PreviewState) }
+}
+
+private val PreviewJoinState = PreviewState.copy(
+  join = GroupsViewModel.Join("https://koko.web.app/join/nope", GroupsViewModel.JoinError.NotFound),
+)
+
+@Preview
+@Composable
+private fun GroupsScreenJoinLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewJoinState) }
+}
+
+@Preview
+@Composable
+private fun GroupsScreenJoinDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewJoinState) }
 }

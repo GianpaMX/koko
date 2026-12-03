@@ -23,12 +23,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LeadingIconTab
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -37,6 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,6 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +72,8 @@ import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.toAvatar
+import io.github.gianpamx.koko.sharing.ShareResult
+import io.github.gianpamx.koko.sharing.rememberShareText
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.expense_legend
 import koko.shared.generated.resources.expense_legend_everyone
@@ -74,11 +86,16 @@ import koko.shared.generated.resources.list_separator
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.group_detail_currency
 import koko.shared.generated.resources.group_detail_edit
+import koko.shared.generated.resources.group_detail_link_copied
+import koko.shared.generated.resources.group_detail_share
+import koko.shared.generated.resources.group_detail_share_text
 import koko.shared.generated.resources.group_detail_tab_balances
 import koko.shared.generated.resources.group_detail_tab_expenses
 import koko.shared.generated.resources.group_detail_who_are_you
 import koko.shared.generated.resources.group_detail_who_are_you_body
 import koko.shared.generated.resources.group_detail_who_are_you_confirm
+import koko.shared.generated.resources.group_detail_who_are_you_name
+import koko.shared.generated.resources.group_detail_who_are_you_new
 import koko.shared.generated.resources.group_detail_who_are_you_not_now
 import koko.shared.generated.resources.group_total_spent
 import koko.shared.generated.resources.ic_account_balance_wallet
@@ -86,12 +103,16 @@ import koko.shared.generated.resources.ic_add
 import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.ic_edit
 import koko.shared.generated.resources.ic_payments
+import koko.shared.generated.resources.ic_check
+import koko.shared.generated.resources.ic_person_add
 import koko.shared.generated.resources.ic_person_pin
+import koko.shared.generated.resources.ic_share
 import koko.shared.generated.resources.ic_receipt_long
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlinx.coroutines.launch
 
 @Composable
 fun GroupDetailScreen(
@@ -107,16 +128,26 @@ fun GroupDetailScreen(
   LaunchedEffect(state.isNotFound) {
     if (state.isNotFound) currentOnBack()
   }
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  val shareText = rememberShareText()
+  val linkCopied = stringResource(Res.string.group_detail_link_copied)
   GroupDetailScreen(
     state = state,
+    snackbarHostState = snackbarHostState,
     onBack = onBack,
     onEditClick = onEditClick,
+    onShareClick = { text ->
+      if (shareText(text) == ShareResult.Copied) scope.launch { snackbarHostState.showSnackbar(linkCopied) }
+    },
     onAddExpenseClick = onAddExpenseClick,
     onExpenseClick = onExpenseClick,
     onTabSelect = viewModel::onTabSelect,
     onMarkPaid = viewModel::onMarkPaid,
     onUndoSettled = viewModel::onUndoSettled,
     onMeSelect = viewModel::onMeSelect,
+    onMeNewSelect = viewModel::onMeNewSelect,
+    onMeNameChange = viewModel::onMeNameChange,
     onMeConfirm = viewModel::onMeConfirm,
     onMeDismiss = viewModel::onMeDismiss,
   )
@@ -125,22 +156,32 @@ fun GroupDetailScreen(
 @Composable
 fun GroupDetailScreen(
   state: GroupDetailViewModel.State,
+  snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
+  /** Shares [text], which invites someone to the group with its link. */
+  onShareClick: (text: String) -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
   onTabSelect: (Tab) -> Unit = {},
   onMarkPaid: (index: Int) -> Unit = {},
   onUndoSettled: (index: Int) -> Unit = {},
   onMeSelect: (participantId: String) -> Unit = {},
+  onMeNewSelect: () -> Unit = {},
+  onMeNameChange: (name: String) -> Unit = {},
   onMeConfirm: () -> Unit = {},
   onMeDismiss: () -> Unit = {},
 ) {
-  state.whoAreYou?.let { WhoAreYouDialog(it, onMeSelect, onMeConfirm, onMeDismiss) }
+  state.whoAreYou?.let { WhoAreYouDialog(it, onMeSelect, onMeNewSelect, onMeNameChange, onMeConfirm, onMeDismiss) }
+  val name = state.header?.name.orEmpty()
+  val shareText = stringResource(Res.string.group_detail_share_text, name, state.inviteLink)
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
-    topBar = { GroupDetailTopBar(state.header?.name.orEmpty(), state.header?.isPending == true, onBack, onEditClick) },
+    snackbarHost = { SnackbarHost(snackbarHostState) },
+    topBar = {
+      GroupDetailTopBar(name, state.header?.isPending == true, onBack, onEditClick, onShareClick = { onShareClick(shareText) })
+    },
     floatingActionButton = {
       // Only on Expenses: the Balances tab has none.
       if (state.selectedTab == Tab.Expenses) {
@@ -178,6 +219,8 @@ fun GroupDetailScreen(
 private fun WhoAreYouDialog(
   whoAreYou: GroupDetailViewModel.WhoAreYou,
   onSelect: (participantId: String) -> Unit,
+  onNewSelect: () -> Unit,
+  onNameChange: (name: String) -> Unit,
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -200,6 +243,27 @@ private fun WhoAreYouDialog(
               onClick = { onSelect(option.id) },
             )
           }
+          FilterChip(
+            selected = whoAreYou.isNew,
+            onClick = onNewSelect,
+            label = { Text(stringResource(Res.string.group_detail_who_are_you_new)) },
+            leadingIcon = {
+              // Like a participant chip: a check once picked.
+              val icon = if (whoAreYou.isNew) Res.drawable.ic_check else Res.drawable.ic_person_add
+              Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp))
+            },
+          )
+        }
+        if (whoAreYou.isNew) {
+          OutlinedTextField(
+            value = whoAreYou.newName,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(Res.string.group_detail_who_are_you_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (whoAreYou.canConfirm) onConfirm() }),
+          )
         }
       }
     },
@@ -218,7 +282,13 @@ private fun WhoAreYouDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GroupDetailTopBar(name: String, isPending: Boolean, onBack: () -> Unit, onEditClick: () -> Unit) {
+private fun GroupDetailTopBar(
+  name: String,
+  isPending: Boolean,
+  onBack: () -> Unit,
+  onEditClick: () -> Unit,
+  onShareClick: () -> Unit,
+) {
   TopAppBar(
     title = {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -235,6 +305,13 @@ private fun GroupDetailTopBar(name: String, isPending: Boolean, onBack: () -> Un
       }
     },
     actions = {
+      IconButton(onClick = onShareClick) {
+        Icon(
+          painter = painterResource(Res.drawable.ic_share),
+          contentDescription = stringResource(Res.string.group_detail_share),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       IconButton(onClick = onEditClick) {
         Icon(
           painter = painterResource(Res.drawable.ic_edit),
@@ -572,4 +649,21 @@ private fun GroupDetailWhoAreYouLightPreview() {
 @Composable
 private fun GroupDetailWhoAreYouDarkPreview() {
   KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewWhoAreYouState) }
+}
+
+/** Someone who isn't on the list, joining a shared group, typing their name. */
+private val PreviewWhoAreYouNewState = PreviewWhoAreYouState.copy(
+  whoAreYou = PreviewWhoAreYouState.whoAreYou?.copy(selectedId = null, isNew = true, newName = "Marta"),
+)
+
+@Preview
+@Composable
+private fun GroupDetailWhoAreYouNewLightPreview() {
+  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewWhoAreYouNewState) }
+}
+
+@Preview
+@Composable
+private fun GroupDetailWhoAreYouNewDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewWhoAreYouNewState) }
 }

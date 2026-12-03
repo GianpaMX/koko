@@ -13,7 +13,10 @@ import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.groups.GroupsViewModel.JoinError
+import io.github.gianpamx.koko.sharing.GroupLinks
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.contentColor
 import koko.shared.generated.resources.Res
@@ -32,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupsViewModelTest {
@@ -55,6 +59,8 @@ class GroupsViewModelTest {
   private fun viewModel() =
     GroupsViewModel(
       GetGroupSummaries(repository, expenseRepository, settlementRepository),
+      GetGroup(repository),
+      GroupLinks("koko.web.app"),
       CurrencyRepository(),
       TestAppDispatchers(dispatcher),
     )
@@ -153,5 +159,39 @@ class GroupsViewModelTest {
     advanceUntilIdle()
 
     assertEquals(emptyList(), viewModel.state.value.groups)
+  }
+
+  @Test
+  fun joiningOpensTheGroupInThePastedLink() = runTest(dispatcher) {
+    // Shared from another device: this one doesn't know who it is in it.
+    repository.groups.value = listOf(flat.copy(meParticipantId = null))
+    val viewModel = viewModel()
+
+    viewModel.onJoinClick()
+    viewModel.onJoinLinkChange("Join “Flat 4B” on Koko: https://koko.web.app/join/flat")
+    viewModel.onJoinConfirm()
+    advanceUntilIdle()
+
+    assertNull(viewModel.state.value.join)
+    assertEquals("flat", viewModel.state.value.joinedGroupId)
+    viewModel.onJoinedGroupOpened()
+    assertNull(viewModel.state.value.joinedGroupId)
+  }
+
+  @Test
+  fun joiningSaysWhenTheLinkIsWrongOrTheGroupIsMissing() = runTest(dispatcher) {
+    val viewModel = viewModel()
+    viewModel.onJoinClick()
+
+    viewModel.onJoinLinkChange("https://example.com/")
+    viewModel.onJoinConfirm()
+    assertEquals(JoinError.InvalidLink, viewModel.state.value.join?.error)
+
+    viewModel.onJoinLinkChange("https://koko.web.app/join/nope")
+    assertNull(viewModel.state.value.join?.error) // Typing clears it.
+    viewModel.onJoinConfirm()
+    advanceUntilIdle()
+    assertEquals(GroupsViewModel.Join("https://koko.web.app/join/nope", JoinError.NotFound), viewModel.state.value.join)
+    assertNull(viewModel.state.value.joinedGroupId)
   }
 }

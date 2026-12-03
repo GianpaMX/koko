@@ -11,7 +11,6 @@ import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /** A group's balances and how to settle them. */
 data class GroupBalances(
@@ -45,7 +44,8 @@ class GetGroupBalances(
   private val settlementRepository: SettlementRepository,
 ) {
   operator fun invoke(groupId: String): Flow<GroupBalances?> {
-    val group = groupRepository.observeGroups().map { groups -> groups.firstOrNull { it.id == groupId } }
+    // Any group, not only the ones this device lists: one opened from a link has no "me" yet.
+    val group = groupRepository.observeGroup(groupId)
     return combine(
       group,
       expenseRepository.observeExpenses(groupId),

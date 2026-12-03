@@ -3,6 +3,13 @@
     <string name="groups_search">Search groups</string>
     <string name="groups_settings">Settings</string>
     <string name="groups_new_group">New group</string>
+    <string name="groups_join">Join a group</string>
+    <string name="groups_join_body">Paste the link someone shared with you.</string>
+    <string name="groups_join_link">Link</string>
+    <string name="groups_join_confirm">Join</string>
+    <string name="groups_join_cancel">Cancel</string>
+    <string name="groups_join_invalid">That isn’t a Koko group link.</string>
+    <string name="groups_join_not_found">Couldn’t find that group. Check the link and that you’re online.</string>
     <string name="group_total_spent">Total spent</string>
     <plurals name="participants_count">
         <item quantity="one">%1$d participant</item>
@@ -33,6 +40,8 @@
     <string name="group_detail_who_are_you_body">Pick yourself so Koko knows which balance is yours.</string>
     <string name="group_detail_who_are_you_not_now">Not now</string>
     <string name="group_detail_who_are_you_confirm">Confirm</string>
+    <string name="group_detail_who_are_you_new">Not on the list</string>
+    <string name="group_detail_who_are_you_name">Your name</string>
     <string name="new_group_who_are_you">Who are you?</string>
     <string name="new_group_who_are_you_body">Balances will show what you owe and what you’re owed.</string>
     <string name="group_form_not_on_list">Not on the list? Add yourself above first.</string>
@@ -52,6 +61,9 @@
     <!-- Group detail -->
     <string name="group_detail_back">Back to groups</string>
     <string name="group_detail_edit">Edit group</string>
+    <string name="group_detail_share">Share group</string>
+    <string name="group_detail_share_text">Join “%1$s” on Koko: %2$s</string>
+    <string name="group_detail_link_copied">Link copied</string>
     <!-- Currency code and name, e.g. "MXN · Mexican peso" -->
     <string name="group_detail_currency">%1$s · %2$s</string>
     <string name="group_detail_tab_expenses">Expenses</string>

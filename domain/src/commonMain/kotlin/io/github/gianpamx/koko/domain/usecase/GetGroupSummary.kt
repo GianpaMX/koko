@@ -7,7 +7,6 @@ import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /**
  * One group with the sum of its expenses and whether everything in it has synced, emitted again
@@ -20,7 +19,8 @@ class GetGroupSummary(
   private val settlementRepository: SettlementRepository,
 ) {
   operator fun invoke(groupId: String): Flow<GroupSummary?> {
-    val group = groupRepository.observeGroups().map { groups -> groups.firstOrNull { it.id == groupId } }
+    // Any group, not only the ones this device lists: one opened from a link has no "me" yet.
+    val group = groupRepository.observeGroup(groupId)
     return combine(
       group,
       expenseRepository.observeExpenses(groupId),

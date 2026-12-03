@@ -15,7 +15,8 @@ plugins {
  * `firebase.properties.template`) into Kotlin, so no project values are committed. Each platform
  * gets its own options: `ios.<key>` and `web.<key>` override the base keys, since Firebase registers
  * a separate app (id and key) per platform. Without the file the options are null: the app still
- * builds, and fails at start-up saying what's missing.
+ * builds, and fails at start-up saying what's missing. It also writes the host of the links that
+ * share a group (`linkHost`, or else Firebase Hosting's default `<projectId>.web.app`).
  */
 abstract class GenerateFirebaseOptions : DefaultTask() {
   @get:InputFiles
@@ -60,6 +61,9 @@ abstract class GenerateFirebaseOptions : DefaultTask() {
       |package io.github.gianpamx.koko.firebase
       |
       |import dev.gitlive.firebase.FirebaseOptions
+      |
+      |/** Host of the https links that share a group, or null if firebase.properties doesn't say. */
+      |internal val linkHostOrNull: String? = ${quote(value("linkHost") ?: value("projectId")?.let { "$it.web.app" })}
       |
       |/** [target]'s Firebase settings, or null if firebase.properties is missing or incomplete. */
       |internal fun firebaseOptions(target: FirebaseTarget): FirebaseOptions? = when (target) {

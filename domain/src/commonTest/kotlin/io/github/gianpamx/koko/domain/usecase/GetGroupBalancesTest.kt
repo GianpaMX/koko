@@ -75,6 +75,14 @@ class GetGroupBalancesTest {
   }
 
   @Test
+  fun coversAGroupThisDeviceDoesNotListYet() = runTest {
+    // Opened from a link: no "me" yet, so it isn't on the list, but its balances must still load.
+    groups.groups.value = listOf(oaxaca.copy(meParticipantId = null))
+
+    assertEquals(oaxaca.copy(meParticipantId = null), getGroupBalances(oaxaca.id).first()?.group)
+  }
+
+  @Test
   fun emitsNullForAnUnknownGroup() = runTest {
     assertNull(getGroupBalances("nope").first())
   }
