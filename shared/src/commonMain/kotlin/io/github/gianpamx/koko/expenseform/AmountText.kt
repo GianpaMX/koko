@@ -1,9 +1,9 @@
 package io.github.gianpamx.koko.expenseform
 
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 
 /** More digits than this before the point could overflow a Long of minor units. */
 private const val MaxWholeDigits = 12
@@ -43,31 +43,38 @@ internal fun formatAmountInput(minorUnits: Long): String {
   return "${minorUnits / 100}.${(minorUnits % 100).toString().padStart(2, '0')}"
 }
 
+/** Lets an edit into an amount field only as [filterAmountInput] keeps it. */
+internal object AmountInputTransformation : InputTransformation {
+  override fun TextFieldBuffer.transformInput() {
+    val typed = asCharSequence().toString()
+    when (val kept = filterAmountInput(typed)) {
+      null -> revertAllChanges()
+      typed -> Unit
+      else -> replace(0, length, kept)
+    }
+  }
+}
+
 /**
  * Shows an amount field's text with its whole part grouped by commas ("1400.50" → "1,400.50")
- * without changing the text itself, so typing and parsing never see the commas.
+ * without changing the text itself, so typing and parsing never see the commas. The field maps the
+ * cursor across the inserted commas.
  */
-internal object AmountVisualTransformation : VisualTransformation {
-  override fun filter(text: AnnotatedString): TransformedText {
-    val original = text.text
-    val wholeLength = original.indexOf('.').let { if (it < 0) original.length else it }
-    val grouped = buildString {
-      original.forEachIndexed { index, char ->
-        if (index.hasCommaBefore(wholeLength)) append(',')
-        append(char)
-      }
-    }
-    val mapping = object : OffsetMapping {
-      // A cursor right before a grouped digit sits after its comma.
-      override fun originalToTransformed(offset: Int) =
-        offset + (1..offset.coerceAtMost(wholeLength - 1)).count { it.hasCommaBefore(wholeLength) }
-
-      override fun transformedToOriginal(offset: Int) =
-        (0..original.length).last { originalToTransformed(it) <= offset }
-    }
-    return TransformedText(AnnotatedString(grouped), mapping)
+internal object AmountOutputTransformation : OutputTransformation {
+  override fun TextFieldBuffer.transformOutput() {
+    // Right to left, so each insert leaves the indices still to come where they were.
+    amountCommaIndices(asCharSequence()).asReversed().forEach { insert(it, ",") }
   }
+}
 
-  /** A comma goes before the digit at this index when a multiple of three digits follow it. */
-  private fun Int.hasCommaBefore(wholeLength: Int) = this in 1 until wholeLength && (wholeLength - this) % 3 == 0
+/** How [AmountOutputTransformation] shows [text]: "1234567.89" → "1,234,567.89". */
+internal fun groupAmount(text: String): String {
+  val commas = amountCommaIndices(text).toSet()
+  return buildString { text.forEachIndexed { index, char -> if (index in commas) append(','); append(char) } }
+}
+
+/** Indices in [text] whose digit gets a comma before it: those with a multiple of three whole digits after. */
+private fun amountCommaIndices(text: CharSequence): List<Int> {
+  val wholeLength = text.indexOf('.').let { if (it < 0) text.length else it }
+  return (1 until wholeLength).filter { (wholeLength - it) % 3 == 0 }
 }

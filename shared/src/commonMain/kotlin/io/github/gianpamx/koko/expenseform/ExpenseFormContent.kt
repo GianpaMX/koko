@@ -18,6 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -25,6 +28,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.HorizontalDivider
@@ -40,11 +44,14 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +98,8 @@ import koko.shared.generated.resources.expense_form_remove_payer
 import koko.shared.generated.resources.expense_form_select_all
 import koko.shared.generated.resources.expense_form_split_between
 import koko.shared.generated.resources.expense_form_total
+import koko.shared.generated.resources.expense_icon_drinks
+import koko.shared.generated.resources.expense_icon_general
 import koko.shared.generated.resources.ic_add
 import koko.shared.generated.resources.ic_arrow_drop_down
 import koko.shared.generated.resources.ic_calendar_today
@@ -98,8 +107,7 @@ import koko.shared.generated.resources.ic_check
 import koko.shared.generated.resources.ic_do_not_disturb_on
 import koko.shared.generated.resources.ic_local_bar
 import koko.shared.generated.resources.ic_receipt_long
-import koko.shared.generated.resources.expense_icon_drinks
-import koko.shared.generated.resources.expense_icon_general
+import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -349,14 +357,17 @@ private fun PayerSection(
       }
     }
     state.payers.forEachIndexed { index, payer ->
-      PayerRow(
-        payer = payer,
-        position = index + 1,
-        currencyCode = state.currencyCode,
-        currencySymbol = state.currencySymbol,
-        callbacks = callbacks,
-        amountFocusRequester = focusRequesterFor(payer.key),
-      )
+      // Keyed, so each amount field keeps its own text state when a payer above it is removed.
+      key(payer.key) {
+        PayerRow(
+          payer = payer,
+          position = index + 1,
+          currencyCode = state.currencyCode,
+          currencySymbol = state.currencySymbol,
+          callbacks = callbacks,
+          amountFocusRequester = focusRequesterFor(payer.key),
+        )
+      }
     }
   }
 }
@@ -416,9 +427,17 @@ private fun PayerRow(
     }
     val amountLabel = stringResource(Res.string.expense_form_amount_paid_by, payer.name)
     val amountStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum")
+    val amountState = rememberTextFieldState(payer.amountText)
+    val onAmountChange by rememberUpdatedState(callbacks.onAmountChange)
+    LaunchedEffect(amountState) {
+      snapshotFlow { amountState.text.toString() }.drop(1).collect { onAmountChange(payer.key, it) }
+    }
+    // Takes in text the form sets itself, e.g. when an expense loads.
+    LaunchedEffect(payer.amountText) {
+      if (amountState.text.toString() != payer.amountText) amountState.setTextAndPlaceCursorAtEnd(payer.amountText)
+    }
     TextField(
-      value = payer.amountText,
-      onValueChange = { callbacks.onAmountChange(payer.key, it) },
+      state = amountState,
       modifier = Modifier
         .width(112.dp)
         .focusRequester(amountFocusRequester)
@@ -432,9 +451,10 @@ private fun PayerRow(
         )
       },
       prefix = { Text(currencySymbol?.let { stringResource(it) } ?: currencyCode) },
+      inputTransformation = AmountInputTransformation,
       // Shows "1,400.00" while the text stays "1400.00".
-      visualTransformation = AmountVisualTransformation,
-      singleLine = true,
+      outputTransformation = AmountOutputTransformation,
+      lineLimits = TextFieldLineLimits.SingleLine,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
     )
     if (payer.removable) {

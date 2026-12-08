@@ -114,7 +114,7 @@ class FirestoreGroupRepository(
     val batch = Firebase.firestore.batch()
     batch.set(participants.document(participant.id), participant.toDocument())
     // arrayUnion rather than rewriting the group, so it keeps what others changed meanwhile.
-    batch.update(groups.document(groupId), "participantIds" to FieldValue.arrayUnion(participant.id))
+    batch.updateFields(groups.document(groupId)) { "participantIds" to FieldValue.arrayUnion(participant.id) }
     writes.write { batch.commit() }
   }
 
