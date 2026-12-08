@@ -16,7 +16,7 @@ the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit exp
 (`editexpense/`, from tapping an expense row) are implemented, and groups can be shared between
 devices by link (`sharing/`, see Firebase below). Data is stored in Firestore
 (GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids; there's no auth
-yet, so the Firebase project's rules must allow unauthenticated access. A device lists only the
+yet, so `firestore.rules` lets anyone who has a group's id read and write it (see Firebase below). A device lists only the
 groups it has a "me" for (see Firebase below). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
@@ -137,13 +137,22 @@ wasmJs support) from `commonMain`.
   without the app. App Links/Universal Links only open the app once verified: that needs
   `.well-known/assetlinks.json` (signing cert SHA-256) and `apple-app-site-association` (team id)
   on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode.
+- Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
+  expenses and settlements are its subcollections (`groupCollection(groupId, name)` in
+  `FirestoreDocuments.kt`; expense and settlement documents still repeat `groupId`). `firestore.rules`
+  (deployed with `firebase deploy --only firestore:rules`, wired in `firebase.json`) allows `get` but
+  not `list` on groups, reads and writes inside a group's subcollections (writes only under an
+  existing group, with a matching `groupId`), and nothing else: no collection-group queries, no
+  top-level `in` queries. So repositories read a group by id and keep one listener per group, merged
+  with `combineAll` (`FirestoreQueries.kt`); expenses and settlements are addressed with their
+  `groupId` (`EditExpenseRoute(groupId, expenseId)`).
 - Data works offline. `initializeFirebase()` turns on Firestore's persistent cache (the default on
   Android/iOS, IndexedDB on web, SQLite in `~/.koko/firebase` on desktop). Repositories send every
   write through `FirestoreWrites`, which returns once the write is in the local cache and leaves
   the wait for the server in the background (rejections are only logged; Firestore rolls them
   back). One-off reads use `snapshots.first()`, which answers from the cache when it can.
-- Sync status: repositories listen with `includeMetadataChanges` (`snapshotsWithSyncStatus`, also in
-  `observeByIds`/`observeWhereIn`) and map each document's `hasPendingWrites` to the entity's
+- Sync status: repositories listen with `includeMetadataChanges` (`snapshotsWithSyncStatus`, and
+  `snapshots(includeMetadataChanges = true)` on group documents) and map each document's `hasPendingWrites` to the entity's
   `SyncStatus` (`Pending` until the server confirms it). A `Group`'s own status covers its document
   and participants; `GroupSummary.syncStatus` rolls up its expenses and settlements too. The group
   list, Group detail's top bar and expense rows show `SyncPendingIcon` while pending.
@@ -167,7 +176,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
 |                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
 | `data/firestore/`         | Firestore collections, `@Serializable` documents, their mappers and      |
-|                           | `FirestoreQueries` (`in` queries chunked to Firestore's 30-value limit) |
+|                           | `FirestoreQueries` (`combineAll`: one listener per group, merged)        |
 |                           | and `FirestoreWrites` (writes that don't wait for the server)            |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |

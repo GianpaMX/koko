@@ -19,7 +19,7 @@ class FakeSettlementRepository(settlements: List<Settlement> = emptyList()) : Se
     settlements.update { it + settlement }
   }
 
-  override suspend fun deleteSettlement(id: String) {
-    settlements.update { all -> all.filterNot { it.id == id } }
+  override suspend fun deleteSettlement(groupId: String, id: String) {
+    settlements.update { all -> all.filterNot { it.groupId == groupId && it.id == id } }
   }
 }

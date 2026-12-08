@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// A group's id is the only way in: groups can be read by id but never listed, and everything
+// else lives under its group, so a query has to name one. There's no auth yet (see CLAUDE.md), so
+// whoever has the id (from a shared link) can read and write the group.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{groupId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if true;
+      // The app never deletes a group document; DeleteGroup only forgets it on the device.
+      allow delete: if false;
+
+      // groups/{groupId}/participants|expenses|settlements. Listing is fine here: the path
+      // already names the group. No {path=**} match, so collection-group queries are denied.
+      match /{collection}/{documentId} {
+        allow read: if collection in ['participants', 'expenses', 'settlements'];
+        allow write: if collection in ['participants', 'expenses', 'settlements']
+          // Not under a group that doesn't exist (after this write, for batches that create both).
+          && existsAfter(/databases/$(database)/documents/groups/$(groupId))
+          // Expenses and settlements repeat their group, which has to be this one.
+          && (collection == 'participants'
+              || request.resource == null
+              || request.resource.data.groupId == groupId);
+      }
+    }
+    // Anything else, the old top-level collections included, is denied by default.
+  }
+}

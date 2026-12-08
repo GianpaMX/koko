@@ -6,7 +6,8 @@ import dev.gitlive.firebase.firestore.firestore
 import io.github.gianpamx.koko.data.firestore.ExpenseDocument
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
-import io.github.gianpamx.koko.data.firestore.observeWhereIn
+import io.github.gianpamx.koko.data.firestore.combineAll
+import io.github.gianpamx.koko.data.firestore.groupCollection
 import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
@@ -22,47 +23,44 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /**
- * Expenses in [FirestoreCollections.Expenses]. Every expense means those of the groups this device
- * lists, the ones [meParticipantRepository] has a "me" for. Reads come from the cache when it has
- * the documents and writes don't wait for the server, so it works offline.
+ * Expenses, in each group's [FirestoreCollections.Expenses] subcollection. Every expense means those
+ * of the groups this device lists, the ones [meParticipantRepository] has a "me" for, with one
+ * listener per group. Reads come from the cache when it has the documents and writes don't wait for
+ * the server, so it works offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirestoreExpenseRepository(
   private val meParticipantRepository: MeParticipantRepository,
   private val writes: FirestoreWrites,
 ) : ExpenseRepository {
-  private val expenses get() = Firebase.firestore.collection(FirestoreCollections.Expenses)
+  private fun expensesOf(groupId: String) = Firebase.firestore.groupCollection(groupId, FirestoreCollections.Expenses)
 
   override fun observeExpenses(): Flow<List<Expense>> =
     meParticipantRepository.observeMeParticipantIds().flatMapLatest { meIds ->
-      observeWhereIn(expenses, GroupId, meIds.keys).map { snapshots -> snapshots.map { it.toExpense() } }
+      combineAll(meIds.keys.sorted().map(::observeExpenses)).map { it.flatten() }
     }.distinctUntilChanged()
 
   override fun observeExpenses(groupId: String): Flow<List<Expense>> =
-    expenses.where { GroupId equalTo groupId }.snapshotsWithSyncStatus.map { snapshot ->
+    expensesOf(groupId).snapshotsWithSyncStatus.map { snapshot ->
       snapshot.documents.map { it.toExpense() }
     }.distinctUntilChanged()
 
-  override suspend fun getExpense(id: String): Expense? =
-    expenses.document(id).snapshots.first().takeIf { it.exists }?.toExpense()
+  override suspend fun getExpense(groupId: String, id: String): Expense? =
+    expensesOf(groupId).document(id).snapshots.first().takeIf { it.exists }?.toExpense()
 
   override suspend fun createExpense(expense: Expense) {
     val document = expense.toDocument()
-    writes.write { expenses.document(expense.id).set(document) }
+    writes.write { expensesOf(expense.groupId).document(expense.id).set(document) }
   }
 
   override suspend fun updateExpense(expense: Expense) {
     val document = expense.toDocument()
-    writes.write { expenses.document(expense.id).set(document) }
+    writes.write { expensesOf(expense.groupId).document(expense.id).set(document) }
   }
 
-  override suspend fun deleteExpense(id: String) {
-    writes.write { expenses.document(id).delete() }
+  override suspend fun deleteExpense(groupId: String, id: String) {
+    writes.write { expensesOf(groupId).document(id).delete() }
   }
 
   private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id, syncStatus)
-
-  private companion object {
-    const val GroupId = "groupId"
-  }
 }

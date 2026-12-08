@@ -11,8 +11,8 @@ interface ExpenseRepository {
   /** Emits the expenses of group [groupId], and again whenever they change. */
   fun observeExpenses(groupId: String): Flow<List<Expense>>
 
-  /** The expense with [id], or null if there's none. */
-  suspend fun getExpense(id: String): Expense?
+  /** The expense with [id] in group [groupId], or null if there's none. */
+  suspend fun getExpense(groupId: String, id: String): Expense?
 
   /** Stores a new expense. */
   suspend fun createExpense(expense: Expense)
@@ -20,6 +20,6 @@ interface ExpenseRepository {
   /** Replaces the stored expense that has the same id. */
   suspend fun updateExpense(expense: Expense)
 
-  /** Removes the expense with [id]. */
-  suspend fun deleteExpense(id: String)
+  /** Removes the expense with [id] from group [groupId]. */
+  suspend fun deleteExpense(groupId: String, id: String)
 }

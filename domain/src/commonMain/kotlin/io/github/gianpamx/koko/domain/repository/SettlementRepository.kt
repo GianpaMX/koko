@@ -14,6 +14,6 @@ interface SettlementRepository {
   /** Stores a new settlement. */
   suspend fun createSettlement(settlement: Settlement)
 
-  /** Removes the settlement with [id]. */
-  suspend fun deleteSettlement(id: String)
+  /** Removes the settlement with [id] from group [groupId]. */
+  suspend fun deleteSettlement(groupId: String, id: String)
 }

@@ -28,7 +28,7 @@ class RecordSettlementTest {
   fun deleteSettlementForgetsIt() = runTest {
     recordSettlement(oaxaca.id, "ana", "diego", Money(161_500, "MXN"))
 
-    DeleteSettlement(settlements)("s1")
+    DeleteSettlement(settlements)(oaxaca.id, "s1")
 
     assertTrue(settlements.settlements.value.isEmpty())
   }

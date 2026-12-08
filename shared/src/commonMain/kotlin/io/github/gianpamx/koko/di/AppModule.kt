@@ -44,6 +44,7 @@ import io.github.gianpamx.koko.sharing.GroupLinks
 import com.russhwolf.settings.Settings
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import kotlin.time.Clock
@@ -100,6 +101,9 @@ val appModule = module {
   viewModelOf(::GroupDetailViewModel)
   viewModelOf(::NewExpenseViewModel)
   viewModelOf(::EditGroupViewModel)
-  // Its expenseId comes from parametersOf in EditExpenseScreen.
-  viewModelOf(::EditExpenseViewModel)
+  // Its groupId and expenseId come from parametersOf in EditExpenseScreen. Both are Strings, so
+  // they are taken by position here rather than by type as viewModelOf would.
+  viewModel { (groupId: String, expenseId: String) ->
+    EditExpenseViewModel(groupId, expenseId, get(), get(), get(), get(), get())
+  }
 }

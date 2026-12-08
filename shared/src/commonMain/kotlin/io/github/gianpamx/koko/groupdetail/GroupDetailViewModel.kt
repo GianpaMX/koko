@@ -231,7 +231,7 @@ class GroupDetailViewModel(
   /** Forgets the recorded payment at [index] of [State.settleUp]. */
   fun onUndoSettled(index: Int) {
     val settlementId = settleUp.getOrNull(index)?.settlementId ?: return
-    viewModelScope.launch(dispatchers.io) { deleteSettlement(settlementId) }
+    viewModelScope.launch(dispatchers.io) { deleteSettlement(groupId, settlementId) }
   }
 }
 

@@ -13,9 +13,9 @@ class GetExpenseForEdit(
   private val groupRepository: GroupRepository,
   private val expenseRepository: ExpenseRepository,
 ) {
-  suspend operator fun invoke(expenseId: String): EditableExpense? {
-    val expense = expenseRepository.getExpense(expenseId) ?: return null
-    val group = groupRepository.getGroup(expense.groupId) ?: return null
+  suspend operator fun invoke(groupId: String, expenseId: String): EditableExpense? {
+    val expense = expenseRepository.getExpense(groupId, expenseId) ?: return null
+    val group = groupRepository.getGroup(groupId) ?: return null
     return EditableExpense(group, expense)
   }
 }

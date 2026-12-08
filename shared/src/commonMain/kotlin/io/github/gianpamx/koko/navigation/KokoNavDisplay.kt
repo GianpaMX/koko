@@ -39,7 +39,7 @@ data class EditGroupRoute(val groupId: String) : NavKey
 data class NewExpenseRoute(val groupId: String) : NavKey
 
 @Serializable
-data class EditExpenseRoute(val expenseId: String) : NavKey
+data class EditExpenseRoute(val groupId: String, val expenseId: String) : NavKey
 
 /**
  * Non-JVM targets can't find [NavKey] subclasses by reflection, so the back stack needs every route
@@ -98,7 +98,7 @@ fun KokoNavDisplay() {
           onBack = { backStack.removeLastOrNull() },
           onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
           onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
-          onExpenseClick = { backStack.add(EditExpenseRoute(it)) },
+          onExpenseClick = { backStack.add(EditExpenseRoute(route.groupId, it)) },
         )
       }
       entry<NewExpenseRoute> { route ->
@@ -111,6 +111,7 @@ fun KokoNavDisplay() {
       }
       entry<EditExpenseRoute> { route ->
         EditExpenseScreen(
+          groupId = route.groupId,
           expenseId = route.expenseId,
           // Group detail observes the expenses, so it already shows the change.
           onClose = { backStack.removeLastOrNull() },

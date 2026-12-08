@@ -38,12 +38,13 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun EditExpenseScreen(
+  groupId: String,
   expenseId: String,
   onClose: () -> Unit = {},
   onSaved: () -> Unit = {},
   onDeleted: () -> Unit = {},
 ) {
-  val viewModel = koinViewModel<EditExpenseViewModel>(key = expenseId) { parametersOf(expenseId) }
+  val viewModel = koinViewModel<EditExpenseViewModel>(key = expenseId) { parametersOf(groupId, expenseId) }
   val state by viewModel.state.collectAsStateWithLifecycle()
   val currentOnClose by rememberUpdatedState(onClose)
   val currentOnSaved by rememberUpdatedState(onSaved)

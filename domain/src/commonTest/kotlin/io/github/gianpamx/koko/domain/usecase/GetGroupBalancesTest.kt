@@ -64,7 +64,7 @@ class GetGroupBalancesTest {
 
     settlements.createSettlement(Settlement("other", "other", "ana", "diego", mxn(100))) // Another group.
     settlements.createSettlement(Settlement("s1", oaxaca.id, "ana", "diego", mxn(161_500)))
-    expenses.deleteExpense("airbnb")
+    expenses.deleteExpense(oaxaca.id, "airbnb")
     groups.deleteGroup(oaxaca.id)
 
     assertEquals(4, emitted.size)

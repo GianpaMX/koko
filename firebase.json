@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "webApp/build/dist/wasmJs/productionExecutable",
     "ignore": ["firebase.json", "**/.*"],

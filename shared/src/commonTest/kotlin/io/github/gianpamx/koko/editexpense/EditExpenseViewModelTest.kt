@@ -66,6 +66,7 @@ class EditExpenseViewModelTest {
   fun tearDown() = Dispatchers.resetMain()
 
   private fun TestScope.loaded(expenseId: String = mezcal.id) = EditExpenseViewModel(
+    mezcal.groupId,
     expenseId,
     GetExpenseForEdit(groups, expenses),
     UpdateExpense(groups, expenses),
@@ -80,6 +81,7 @@ class EditExpenseViewModelTest {
   @Test
   fun startsEmptyUntilLoaded() = runTest(dispatcher) {
     val viewModel = EditExpenseViewModel(
+      mezcal.groupId,
       mezcal.id,
       GetExpenseForEdit(groups, expenses),
       UpdateExpense(groups, expenses),

@@ -1,10 +1,14 @@
 package io.github.gianpamx.koko.data.firestore
 
+import dev.gitlive.firebase.firestore.CollectionReference
+import dev.gitlive.firebase.firestore.FirebaseFirestore
 import kotlinx.serialization.Serializable
 
 /**
- * Koko's top-level Firestore collections. Every document's id is its Firestore document id, which
- * is never repeated as a field.
+ * Koko's Firestore collections. [Groups] is the only top-level one; everything else lives under its
+ * group, `groups/{groupId}/participants|expenses|settlements`, so a group's id is the only way to
+ * reach it (see firestore.rules, which don't let anyone list the groups). Every document's id is its
+ * Firestore document id, which is never repeated as a field.
  */
 object FirestoreCollections {
   const val Groups = "groups"
@@ -12,6 +16,10 @@ object FirestoreCollections {
   const val Expenses = "expenses"
   const val Settlements = "settlements"
 }
+
+/** Subcollection [name] (one of [FirestoreCollections]' others) of group [groupId]. */
+fun FirebaseFirestore.groupCollection(groupId: String, name: String): CollectionReference =
+  collection(FirestoreCollections.Groups).document(groupId).collection(name)
 
 /**
  * A group in [FirestoreCollections.Groups]. Its participants are [ParticipantDocument]s, by id. Which of
@@ -31,7 +39,7 @@ data class GroupDocument(
   val createdAt: Long = 0,
 )
 
-/** A participant in [FirestoreCollections.Participants]. */
+/** A participant, in its group's [FirestoreCollections.Participants]. */
 @Serializable
 data class ParticipantDocument(
   val name: String = "",
@@ -39,7 +47,10 @@ data class ParticipantDocument(
   val color: String = "",
 )
 
-/** An expense in [FirestoreCollections.Expenses]. Amounts are minor units of [currency]. */
+/**
+ * An expense, in its group's [FirestoreCollections.Expenses]. Amounts are minor units of [currency].
+ * [groupId] repeats the path's group; the rules check that they match.
+ */
 @Serializable
 data class ExpenseDocument(
   val groupId: String = "",
@@ -61,7 +72,10 @@ data class PayerDocument(
   val amount: Long = 0,
 )
 
-/** A settlement in [FirestoreCollections.Settlements]: [fromId] paid [toId] [amount] minor units. */
+/**
+ * A settlement, in its group's [FirestoreCollections.Settlements]: [fromId] paid [toId] [amount] minor
+ * units. [groupId] repeats the path's group; the rules check that they match.
+ */
 @Serializable
 data class SettlementDocument(
   val groupId: String = "",

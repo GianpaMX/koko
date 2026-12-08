@@ -15,7 +15,8 @@ class FakeExpenseRepository(expenses: List<Expense> = emptyList()) : ExpenseRepo
   override fun observeExpenses(groupId: String) =
     expenses.map { all -> all.filter { it.groupId == groupId } }
 
-  override suspend fun getExpense(id: String): Expense? = expenses.value.firstOrNull { it.id == id }
+  override suspend fun getExpense(groupId: String, id: String): Expense? =
+    expenses.value.firstOrNull { it.groupId == groupId && it.id == id }
 
   override suspend fun createExpense(expense: Expense) {
     expenses.update { it + expense }
@@ -25,7 +26,7 @@ class FakeExpenseRepository(expenses: List<Expense> = emptyList()) : ExpenseRepo
     expenses.update { all -> all.map { if (it.id == expense.id) expense else it } }
   }
 
-  override suspend fun deleteExpense(id: String) {
-    expenses.update { all -> all.filterNot { it.id == id } }
+  override suspend fun deleteExpense(groupId: String, id: String) {
+    expenses.update { all -> all.filterNot { it.groupId == groupId && it.id == id } }
   }
 }

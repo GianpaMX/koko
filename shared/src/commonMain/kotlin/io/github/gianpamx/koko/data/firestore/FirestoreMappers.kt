@@ -72,21 +72,23 @@ fun GroupDocument.toGroup(
 )
 
 /**
- * The groups in [groups] (document id → document) in the order they were created, each with its
- * participants looked up in [participants] and its "me" from [meIds] (groupId → participantId). A
- * group is pending when its document or any of its participants' is in [pendingIds].
+ * What a group is read from: its document, the participants in its subcollection (by id) and
+ * whether any of those has changes the server hasn't confirmed.
  */
-fun groupsFrom(
-  groups: List<Pair<String, GroupDocument>>,
-  participants: Map<String, Participant>,
-  meIds: Map<String, String>,
-  pendingIds: Set<String> = emptySet(),
-): List<Group> = groups
-  .sortedWith(compareBy({ it.second.createdAt }, { it.first }))
-  .map { (id, document) ->
-    val pending = id in pendingIds || document.participantIds.any { it in pendingIds }
-    document.toGroup(id, participants, meIds[id], if (pending) SyncStatus.Pending else SyncStatus.Synced)
-  }
+data class GroupParts(
+  val id: String,
+  val document: GroupDocument,
+  val participants: Map<String, Participant>,
+  val syncStatus: SyncStatus,
+) {
+  /** The group, with [meParticipantId] as this device stored it. */
+  fun toGroup(meParticipantId: String?) = document.toGroup(id, participants, meParticipantId, syncStatus)
+}
+
+/** The groups in [parts] in the order they were created, each with its "me" from [meIds] (groupId → participantId). */
+fun groupsFrom(parts: List<GroupParts>, meIds: Map<String, String>): List<Group> = parts
+  .sortedWith(compareBy({ it.document.createdAt }, { it.id }))
+  .map { it.toGroup(meIds[it.id]) }
 
 fun ParticipantDocument.toParticipant(id: String) = Participant(
   id = id,

@@ -64,8 +64,10 @@ class FirestoreMappersTest {
     val participants = listOf(ana, luis, sofia).associateBy { it.id }
 
     val groups = groupsFrom(
-      groups = listOf("flat" to flat.toDocument(createdAt = 2), "oaxaca" to oaxaca.toDocument(createdAt = 1)),
-      participants = participants,
+      parts = listOf(
+        GroupParts("flat", flat.toDocument(createdAt = 2), participants, SyncStatus.Synced),
+        GroupParts("oaxaca", oaxaca.toDocument(createdAt = 1), participants, SyncStatus.Synced),
+      ),
       meIds = mapOf("oaxaca" to sofia.id, "flat" to luis.id),
     )
 
@@ -73,21 +75,10 @@ class FirestoreMappersTest {
   }
 
   @Test
-  fun aGroupIsPendingWhenItsDocumentOrOneOfItsParticipantsIs() {
-    val flat = oaxaca.copy(id = "flat", participants = listOf(luis))
-    val berlin = oaxaca.copy(id = "berlin", participants = listOf(ana))
-    val documents = listOf(
-      "oaxaca" to oaxaca.copy(participants = listOf(sofia)).toDocument(1),
-      "flat" to flat.toDocument(2),
-      "berlin" to berlin.toDocument(3),
-    )
+  fun aGroupKeepsTheSyncStatusOfItsParts() {
+    val parts = GroupParts("oaxaca", oaxaca.toDocument(1), listOf(ana, luis, sofia).associateBy { it.id }, SyncStatus.Pending)
 
-    val groups = groupsFrom(documents, listOf(ana, luis, sofia).associateBy { it.id }, emptyMap(), setOf("flat", sofia.id))
-
-    assertEquals(
-      listOf(SyncStatus.Pending, SyncStatus.Pending, SyncStatus.Synced),
-      groups.map { it.syncStatus },
-    )
+    assertEquals(SyncStatus.Pending, parts.toGroup(meParticipantId = null).syncStatus)
   }
 
   @Test

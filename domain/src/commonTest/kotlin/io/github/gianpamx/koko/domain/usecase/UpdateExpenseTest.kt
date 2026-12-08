@@ -57,7 +57,7 @@ class UpdateExpenseTest {
       beneficiaryIds = listOf(ana.id, sofia.id),
     )
 
-    assertEquals(expected, updateExpense("mezcal", draft))
+    assertEquals(expected, updateExpense(trip.id, "mezcal", draft))
     assertEquals(listOf(expected), expenses.expenses.value)
   }
 
@@ -80,7 +80,7 @@ class UpdateExpenseTest {
     val gas = mezcal.copy(id = "gas", name = "Gas")
     expenses.expenses.value = listOf(mezcal, gas)
 
-    DeleteExpense(expenses)("mezcal")
+    DeleteExpense(expenses)(trip.id, "mezcal")
 
     assertEquals(listOf(gas), expenses.expenses.value)
   }
@@ -89,14 +89,15 @@ class UpdateExpenseTest {
   fun getExpenseForEditReturnsItWithItsGroup() = runTest {
     val getExpenseForEdit = GetExpenseForEdit(groups, expenses)
 
-    assertEquals(EditableExpense(trip, mezcal), getExpenseForEdit("mezcal"))
-    assertNull(getExpenseForEdit("nope"))
+    assertEquals(EditableExpense(trip, mezcal), getExpenseForEdit(trip.id, "mezcal"))
+    assertNull(getExpenseForEdit(trip.id, "nope"))
+    assertNull(getExpenseForEdit(other.id, "mezcal")) // Looked up in its own group only.
     groups.deleteGroup(trip.id)
-    assertNull(getExpenseForEdit("mezcal"))
+    assertNull(getExpenseForEdit(trip.id, "mezcal"))
   }
 
   private fun assertRejected(expenseId: String, draft: ExpenseDraft) = runTest {
-    assertFailsWith<IllegalArgumentException> { updateExpense(expenseId, draft) }
+    assertFailsWith<IllegalArgumentException> { updateExpense(trip.id, expenseId, draft) }
     assertEquals(listOf(mezcal), expenses.expenses.value)
   }
 }

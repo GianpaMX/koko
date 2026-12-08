@@ -12,8 +12,8 @@ class UpdateExpense(
   private val groupRepository: GroupRepository,
   private val expenseRepository: ExpenseRepository,
 ) {
-  suspend operator fun invoke(expenseId: String, draft: ExpenseDraft): Expense {
-    val stored = requireNotNull(expenseRepository.getExpense(expenseId)) { "No such expense" }
+  suspend operator fun invoke(groupId: String, expenseId: String, draft: ExpenseDraft): Expense {
+    val stored = requireNotNull(expenseRepository.getExpense(groupId, expenseId)) { "No such expense" }
     require(draft.groupId == stored.groupId) { "An expense can't move to another group" }
     val group = requireNotNull(groupRepository.getGroup(stored.groupId)) { "No such group" }
     val expense = group.buildExpense(stored.id, draft)

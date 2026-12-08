@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 
 class EditExpenseViewModel(
+  private val groupId: String,
   private val expenseId: String,
   private val getExpenseForEdit: GetExpenseForEdit,
   private val updateExpense: UpdateExpense,
@@ -54,7 +55,7 @@ class EditExpenseViewModel(
 
   init {
     viewModelScope.launch(dispatchers.io) {
-      val editable = getExpenseForEdit(expenseId)
+      val editable = getExpenseForEdit(groupId, expenseId)
       withContext(dispatchers.main) {
         update {
           if (editable == null) {
@@ -96,7 +97,7 @@ class EditExpenseViewModel(
     update { it.copy(isBusy = true) }
     val draft = form.toDraft()
     viewModelScope.launch(dispatchers.io) {
-      updateExpense(expenseId, draft)
+      updateExpense(groupId, expenseId, draft)
       withContext(dispatchers.main) { update { it.copy(result = Result.Saved) } }
     }
   }
@@ -111,7 +112,7 @@ class EditExpenseViewModel(
     if (!screen.isDeleteDialogVisible) return
     update { it.copy(isDeleteDialogVisible = false, isBusy = true) }
     viewModelScope.launch(dispatchers.io) {
-      deleteExpense(expenseId)
+      deleteExpense(groupId, expenseId)
       withContext(dispatchers.main) { update { it.copy(result = Result.Deleted) } }
     }
   }
