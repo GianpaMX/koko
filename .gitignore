@@ -20,3 +20,6 @@ node_modules/
 
 # Firebase project settings (see firebase.properties.template)
 firebase.properties
+
+# Firebase CLI deploy cache
+.firebase/
