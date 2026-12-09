@@ -33,8 +33,9 @@ android {
     applicationId = "io.github.gianpamx.koko"
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
-    versionCode = 1
-    versionName = "1.0"
+    // Release builds get their version from CI (.github/workflows/android-release.yml).
+    versionCode = providers.environmentVariable("KOKO_VERSION_CODE").orNull?.toInt() ?: 1
+    versionName = providers.environmentVariable("KOKO_VERSION_NAME").orNull ?: "1.0"
     // The host of group links, as :shared:generateFirebaseOptions works it out from firebase.properties.
     val firebase = Properties().apply {
       rootProject.file("firebase.properties").takeIf { it.isFile }?.reader()?.use { load(it) }

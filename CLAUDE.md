@@ -45,6 +45,15 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 ./gradlew :shared:connectedAndroidDeviceTest   # instrumented, needs a device
 ```
 
+Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
+`.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` (unsigned;
+`KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from the tag and the run number), signs it
+with `zipalign` + `apksigner` and publishes `koko-<version>.apk` to a GitHub Release whose notes are
+the first line of each commit since the previous `v*` tag. Gradle never sees the keystore. Repository
+secrets: `FIREBASE_PROPERTIES` (the whole file), `ANDROID_KEYSTORE_BASE64`
+(`base64 -i release.jks | pbcopy`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`.
+
 Gradle configuration cache and build cache are on (`gradle.properties`). The daemon JVM is pinned to
 Azul 21 via `gradle/gradle-daemon-jvm.properties` and auto-provisioned by foojay; Kotlin/Java
 bytecode target is 17.

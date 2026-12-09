@@ -1,0 +1,109 @@
+# Builds the Android release APK, signs it and publishes it to a GitHub Release whose notes are the
+# first line of every commit since the previous v* tag. Push a tag (git tag v1.0.0 && git push
+# origin v1.0.0) or run it by hand with an existing tag. Needs the repository secrets
+# FIREBASE_PROPERTIES (the whole firebase.properties file), ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
+name: Android release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (e.g. v1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Work out the version
+        run: |
+          version="${TAG#v}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "APK=koko-$version.apk" >> "$GITHUB_ENV"
+
+      - name: Write firebase.properties
+        env:
+          FIREBASE_PROPERTIES: ${{ secrets.FIREBASE_PROPERTIES }}
+        run: |
+          if [ -z "$FIREBASE_PROPERTIES" ]; then
+            echo "::error::The FIREBASE_PROPERTIES secret is missing; the app can't start without it."
+            exit 1
+          fi
+          printf '%s\n' "$FIREBASE_PROPERTIES" > firebase.properties
+
+      - name: Build the unsigned release APK
+        env:
+          KOKO_VERSION_NAME: ${{ env.VERSION }}
+          KOKO_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew :androidApp:assembleRelease
+
+      - name: Sign the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing."
+            exit 1
+          fi
+          build_tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          keystore="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unsigned=androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+          "$build_tools/zipalign" -p -f 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+          "$build_tools/apksigner" sign \
+            --ks "$keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$APK" \
+            "$RUNNER_TEMP/aligned.apk"
+          "$build_tools/apksigner" verify --print-certs "$APK"
+
+      - name: Delete the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Write the release notes
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)"
+          range="${previous:+$previous..}$TAG"
+          echo "Commits in $range"
+          git log --no-merges --pretty='- %s' "$range" > notes.md
+          cat notes.md
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "$TAG" --notes-file notes.md --verify-tag
+          fi
