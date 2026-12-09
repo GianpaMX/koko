@@ -13,9 +13,10 @@ import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.SyncStatus
-import io.github.gianpamx.koko.domain.usecase.GetGroup
+import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.groups.GroupsViewModel.JoinError
+import io.github.gianpamx.koko.domain.entity.JoinResult
 import io.github.gianpamx.koko.sharing.GroupLinks
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.contentColor
@@ -59,7 +60,7 @@ class GroupsViewModelTest {
   private fun viewModel() =
     GroupsViewModel(
       GetGroupSummaries(repository, expenseRepository, settlementRepository),
-      GetGroup(repository),
+      JoinGroup(repository),
       GroupLinks("koko.web.app"),
       CurrencyRepository(),
       TestAppDispatchers(dispatcher),
@@ -168,10 +169,11 @@ class GroupsViewModelTest {
     val viewModel = viewModel()
 
     viewModel.onJoinClick()
-    viewModel.onJoinLinkChange("Join “Flat 4B” on Koko: https://koko.web.app/join/flat")
+    viewModel.onJoinLinkChange("Join “Flat 4B” on Koko: https://koko.web.app/join/flat/t0k3n")
     viewModel.onJoinConfirm()
     advanceUntilIdle()
 
+    assertEquals(listOf("flat" to "t0k3n"), repository.joined)
     assertNull(viewModel.state.value.join)
     assertEquals("flat", viewModel.state.value.joinedGroupId)
     viewModel.onJoinedGroupOpened()
@@ -179,19 +181,26 @@ class GroupsViewModelTest {
   }
 
   @Test
-  fun joiningSaysWhenTheLinkIsWrongOrTheGroupIsMissing() = runTest(dispatcher) {
+  fun joiningSaysWhenTheLinkIsWrongResetOrCantBeChecked() = runTest(dispatcher) {
     val viewModel = viewModel()
     viewModel.onJoinClick()
 
-    viewModel.onJoinLinkChange("https://example.com/")
+    // Links from before invites carry no token.
+    viewModel.onJoinLinkChange("https://koko.web.app/join/flat")
     viewModel.onJoinConfirm()
     assertEquals(JoinError.InvalidLink, viewModel.state.value.join?.error)
 
-    viewModel.onJoinLinkChange("https://koko.web.app/join/nope")
+    repository.joinResult = JoinResult.InvalidInvite
+    viewModel.onJoinLinkChange("https://koko.web.app/join/flat/0ld")
     assertNull(viewModel.state.value.join?.error) // Typing clears it.
     viewModel.onJoinConfirm()
     advanceUntilIdle()
-    assertEquals(GroupsViewModel.Join("https://koko.web.app/join/nope", JoinError.NotFound), viewModel.state.value.join)
+    assertEquals(GroupsViewModel.Join("https://koko.web.app/join/flat/0ld", JoinError.Expired), viewModel.state.value.join)
+
+    repository.joinResult = JoinResult.Offline
+    viewModel.onJoinConfirm()
+    advanceUntilIdle()
+    assertEquals(JoinError.Offline, viewModel.state.value.join?.error)
     assertNull(viewModel.state.value.joinedGroupId)
   }
 }

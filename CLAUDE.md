@@ -15,8 +15,9 @@ and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
 (`editexpense/`, from tapping an expense row) are implemented, and groups can be shared between
 devices by link (`sharing/`, see Firebase below). Data is stored in Firestore
-(GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids; there's no auth
-yet, so `firestore.rules` lets anyone who has a group's id read and write it (see Firebase below). A device lists only the
+(GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids. Each install signs
+in anonymously, and `firestore.rules` lets only a group's members read and write it; a group's
+link makes you one, and its owner can reset the link and remove people (see Firebase below). A device lists only the
 groups it has a "me" for (see Firebase below). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
 `shared/src/commonTest`. No lint/formatter is configured.
@@ -103,47 +104,71 @@ wasmJs support) from `commonMain`.
   `MainActivity` (with `applicationContext`), desktop `main.kt`, web `main.kt` and iOS
   `MainViewController()`. Options are passed in code, so there's no `google-services.json` or
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
-  key-value store is in memory; Firestore's cache goes in `~/.koko/firebase`); it's a fat jar bundling an old `androidx.savedstate`, which
+  key-value store, which holds the signed-in account, is `~/.koko/firebase/platform.properties`;
+  Firestore's cache goes in `~/.koko/firebase` too); it's a fat jar bundling an old `androidx.savedstate`, which
   `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed. On iOS the Firebase iOS SDK comes through Swift Package Manager: the
   Kotlin Gradle plugin generates `iosApp/KotlinMultiplatformLinkedPackage/` from the KMP
   dependencies' Swift package requirements and the Xcode project links it (versions pinned in
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
   dependency with Swift packages, rerun
   `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage`.
+- Auth: Firebase Anonymous Auth (enable the Anonymous provider in the console), through
+  `AuthRepository` (`FirebaseAuthRepository`). `App()` wraps everything in `SignInGate`
+  (`signin/`), which waits for `SignIn` the first time an install runs (that needs the network;
+  the SDK keeps the account after that) and offers a retry. Repositories can assume a uid.
+- Members: only a group's members read or write it. A member is `groups/{groupId}/members/{uid}`
+  (`MemberDocument`: the `invite` it joined with and the `participantId` it said it is, kept up to
+  date by `setMyParticipant` from SetMeParticipant, AddMeParticipant and UpdateGroup).
+  `GroupDocument` has `ownerUid` (the creator; `Group.isOwner`) and `inviteToken`
+  (`Group.inviteToken`, a Firestore auto-id). `createGroup` writes the owner's membership in the
+  same batch. `joinGroup` (the `JoinGroup` use case) is the one write that waits for the server
+  (with a timeout): it returns `JoinResult.Joined`, `InvalidInvite` (wrong or reset token, no such
+  group) or `Offline`. The owner sees "People with access" in Edit group (`GetGroupMembers`,
+  `RemoveMember`, `ResetInviteLink`, which replaces the token). A group this device can't read any
+  more (removed, left) reads as missing: listeners go through `whileDenied` (`FirestoreQueries.kt`),
+  which retries a few refusals quietly first, since a listener can reach the server before the
+  batch that creates a group does.
 - A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument`.
   `MeParticipantRepository` keeps it in device storage (`SettingsMeParticipantRepository`, on
   multiplatform-settings' no-arg `Settings`: SharedPreferences, NSUserDefaults, java.util.prefs,
   localStorage; keys `koko.me.<groupId>`). CreateGroup and UpdateGroup save it, and the group
   repository puts it on the groups it serves (`GroupDocument.toGroup` / `groupsFrom` take it as a
   parameter). It also scopes the device: `observeGroups()` and `observeExpenses()` only cover the
-  groups with a stored "me". DeleteGroup only forgets the "me", which takes the group off this
-  device's list; its documents, expenses and settlements stay in Firestore for everyone else in it.
-  `getGroup(id)` and `observeGroup(id)` (behind Group detail's summary and balances) still serve
-  any group, with a null "me" until this device says who it is (a group joined by link isn't
-  listed until then)
+  groups with a stored "me". DeleteGroup forgets the "me", which takes the group off this
+  device's list, and leaves the group (`leaveGroup`, so it takes a new link to come back); its
+  documents, expenses and settlements stay in Firestore for everyone else in it.
+  `getGroup(id)` and `observeGroup(id)` (behind Group detail's summary and balances) serve any
+  group this device is a member of, with a null "me" until it says who it is (a group joined by
+  link isn't listed until then)
   (Friday padel's preview sample has none): Group detail then asks "Who
   are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
   falls back to the first participant.
-- Sharing a group: Group detail's Share action sends `https://<linkHost>/join/<groupId>`
+- Sharing a group: Group detail's Share action sends `https://<linkHost>/join/<groupId>/<inviteToken>`
   (`GroupLinks`; `linkHost` in `firebase.properties`, default `<projectId>.web.app`, generated as
   `linkHostOrNull` and also read by `androidApp/build.gradle.kts` for the manifest's App Links
-  filter). The group id is the only secret. Opening the link calls `openLink(url)` (Android
+  filter). The invite token is the secret; a link without one (from before invites) doesn't join.
+  Opening the link calls `openLink(url)` (Android
   `MainActivity`, singleTask; iOS `ContentView`'s `onOpenURL`; web `openLaunchLink()` in `main.kt`),
-  and `KokoNavDisplay` pushes `GroupDetailRoute`, whose "Who are you?" stores the "me" or, with
+  and `KokoNavDisplay` pushes `JoinGroupRoute(groupId, inviteToken)` (`joingroup/`), which joins
+  and replaces itself with `GroupDetailRoute`, whose "Who are you?" stores the "me" or, with
   "Not on the list", adds a participant (`AddMeParticipant`, `GroupRepository.addParticipant`, an
   `arrayUnion` on `participantIds`). Desktop, or any device a link doesn't open the app on, pastes
-  it into the group list's "Join a group" dialog. `firebase.json` hosts the web app on Firebase
+  it into the group list's "Join a group" dialog, which joins the same way. `firebase.json` hosts the web app on Firebase
   Hosting with `/join/**` rewritten to `index.html` (which has `<base href="/">`), so a link works
   without the app. App Links/Universal Links only open the app once verified: that needs
   `.well-known/assetlinks.json` (signing cert SHA-256) and `apple-app-site-association` (team id)
   on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode.
 - Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
-  expenses and settlements are its subcollections (`groupCollection(groupId, name)` in
+  expenses, settlements and members are its subcollections (`groupCollection(groupId, name)` in
   `FirestoreDocuments.kt`; expense and settlement documents still repeat `groupId`). `firestore.rules`
-  (deployed with `firebase deploy --only firestore:rules`, wired in `firebase.json`) allows `get` but
-  not `list` on groups, reads and writes inside a group's subcollections (writes only under an
-  existing group, with a matching `groupId`), and nothing else: no collection-group queries, no
-  top-level `in` queries. So repositories read a group by id and keep one listener per group, merged
+  (deployed with `firebase deploy --only firestore:rules`, wired in `firebase.json`) needs a
+  signed-in member for everything: `get` but never `list` on groups, reads and writes inside a
+  group's subcollections (writes only under an existing group, with a matching `groupId`). Creating
+  a group needs `ownerUid` = you and your membership in the same batch; joining needs the group's
+  current `inviteToken`; members may only change their own `participantId`; nobody changes
+  `ownerUid`, and only the owner changes `inviteToken` or removes others (anyone may leave).
+  `updateGroup` merges only the fields the form edits, so a stale cache can't revert the token.
+  There are no collection-group queries and no top-level `in` queries. So repositories read a group by id and keep one listener per group, merged
   with `combineAll` (`FirestoreQueries.kt`); expenses and settlements are addressed with their
   `groupId` (`EditExpenseRoute(groupId, expenseId)`).
 - Data works offline. `initializeFirebase()` turns on Firestore's persistent cache (the default on
@@ -175,13 +200,16 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s), |
 |                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
 |                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
+|                           | `FirebaseAuthRepository` (this install's anonymous account)              |
 | `data/firestore/`         | Firestore collections, `@Serializable` documents, their mappers and      |
-|                           | `FirestoreQueries` (`combineAll`: one listener per group, merged)        |
+|                           | `FirestoreQueries` (`combineAll`: one listener per group, merged;        |
+|                           | `whileDenied`: a group you can't read reads as missing)                  |
 |                           | and `FirestoreWrites` (writes that don't wait for the server)            |
 | `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink` and    |
 |                           | `rememberShareText()` (`expect`: share sheet or clipboard)               |
+| `signin/`                 | `SignInGate`: waits for this install's account before the app starts     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |

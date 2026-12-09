@@ -407,7 +407,9 @@ class GroupDetailViewModelTest {
 
   @Test
   fun offersTheLinkThatSharesTheGroup() = runTest(dispatcher) {
-    assertEquals("https://koko.web.app/join/trip", loaded().state.value.inviteLink)
+    repository.groups.value = listOf(trip.copy(inviteToken = "t0k3n"))
+
+    assertEquals("https://koko.web.app/join/trip/t0k3n", loaded().state.value.inviteLink)
   }
 
   @Test

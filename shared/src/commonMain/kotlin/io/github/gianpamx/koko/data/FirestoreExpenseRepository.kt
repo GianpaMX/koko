@@ -2,12 +2,15 @@ package io.github.gianpamx.koko.data
 
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.FirebaseFirestoreException
 import dev.gitlive.firebase.firestore.firestore
 import io.github.gianpamx.koko.data.firestore.ExpenseDocument
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.data.firestore.combineAll
 import io.github.gianpamx.koko.data.firestore.groupCollection
+import io.github.gianpamx.koko.data.firestore.isPermissionDenied
+import io.github.gianpamx.koko.data.firestore.whileDenied
 import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
@@ -43,10 +46,16 @@ class FirestoreExpenseRepository(
   override fun observeExpenses(groupId: String): Flow<List<Expense>> =
     expensesOf(groupId).snapshotsWithSyncStatus.map { snapshot ->
       snapshot.documents.map { it.toExpense() }
-    }.distinctUntilChanged()
+    }
+      // Not a member (any more): no expenses to show.
+      .whileDenied(emptyList())
+      .distinctUntilChanged()
 
-  override suspend fun getExpense(groupId: String, id: String): Expense? =
+  override suspend fun getExpense(groupId: String, id: String): Expense? = try {
     expensesOf(groupId).document(id).snapshots.first().takeIf { it.exists }?.toExpense()
+  } catch (e: FirebaseFirestoreException) {
+    if (e.isPermissionDenied) null else throw e
+  }
 
   override suspend fun createExpense(expense: Expense) {
     val document = expense.toDocument()

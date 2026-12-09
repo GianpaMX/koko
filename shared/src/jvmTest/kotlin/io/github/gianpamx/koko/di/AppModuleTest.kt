@@ -20,7 +20,7 @@ class AppModuleTest {
   @OptIn(KoinExperimentalAPI::class)
   @Test
   fun everyDefinitionCanBeResolved() {
-    // GroupLinks' host is a plain String, given in its definition.
+    // GroupLinks' host and JoinGroupViewModel's ids are plain Strings, given in their definitions.
     appModule.verify(extraTypes = listOf(String::class))
   }
 

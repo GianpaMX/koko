@@ -27,6 +27,13 @@ data class Group(
   val meParticipantId: String?,
   /** Whether the group itself and its participants have reached the server; not its expenses. */
   val syncStatus: SyncStatus = SyncStatus.Synced,
+  /** Whether the person using the app created it, which lets them reset its link and remove people. */
+  val isOwner: Boolean = false,
+  /**
+   * The secret its share link carries. Resetting it stops every
+   * link shared before from letting anyone else in. Empty until the group has been stored.
+   */
+  val inviteToken: String = "",
 )
 
 /** A group together with what has been spent in it so far. */

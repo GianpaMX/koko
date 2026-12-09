@@ -155,6 +155,7 @@ kotlin {
       implementation(libs.koin.composeViewmodel)
       implementation(libs.gitlive.firebaseApp)
       implementation(libs.gitlive.firebaseFirestore)
+      implementation(libs.gitlive.firebaseAuth)
       implementation(libs.multiplatformSettings.noArg)
     }
     commonTest.dependencies {

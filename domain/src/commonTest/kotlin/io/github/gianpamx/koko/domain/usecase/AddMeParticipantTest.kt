@@ -29,6 +29,7 @@ class AddMeParticipantTest {
     assertEquals(listOf("trip" to participant), groups.addedParticipants)
     assertEquals(listOf(ana, luis, participant), groups.getGroup("trip")?.participants)
     assertEquals(mapOf("trip" to "new"), me.ids.value)
+    assertEquals(listOf("trip" to "new"), groups.myParticipants)
   }
 
   @Test

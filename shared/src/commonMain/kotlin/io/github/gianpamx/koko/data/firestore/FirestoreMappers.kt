@@ -5,6 +5,7 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Member
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
@@ -16,15 +17,18 @@ import kotlinx.datetime.LocalDate
 
 /**
  * The group, shared by everyone in it. Its participants are stored separately (see
- * [Participant.toDocument]) and [Group.meParticipantId] stays on the device.
+ * [Participant.toDocument]) and [Group.meParticipantId] stays on the device. [ownerUid] and
+ * [inviteToken] are kept from the stored group; [Group] only knows the latter.
  */
-fun Group.toDocument(createdAt: Long) = GroupDocument(
+fun Group.toDocument(createdAt: Long, ownerUid: String, inviteToken: String) = GroupDocument(
   name = name,
   description = description,
   icon = icon.name,
   currency = currency,
   participantIds = participants.map { it.id },
   createdAt = createdAt,
+  ownerUid = ownerUid,
+  inviteToken = inviteToken,
 )
 
 fun Participant.toDocument() = ParticipantDocument(name = name, color = color.name)
@@ -53,13 +57,15 @@ fun Settlement.toDocument(createdAt: Long) = SettlementDocument(
 
 /**
  * The group with document id [id], its participants looked up in [participants] (missing ones dropped),
- * and [meParticipantId] as this device stored it (null if it hasn't).
+ * and [meParticipantId] as this device stored it (null if it hasn't). [uid] is the person using the
+ * app's, to tell whether they own it.
  */
 fun GroupDocument.toGroup(
   id: String,
   participants: Map<String, Participant>,
   meParticipantId: String?,
   syncStatus: SyncStatus = SyncStatus.Synced,
+  uid: String? = null,
 ) = Group(
   id = id,
   name = name,
@@ -69,6 +75,8 @@ fun GroupDocument.toGroup(
   participants = participantIds.mapNotNull { participants[it] },
   meParticipantId = meParticipantId,
   syncStatus = syncStatus,
+  isOwner = uid != null && ownerUid == uid,
+  inviteToken = inviteToken,
 )
 
 /**
@@ -81,14 +89,25 @@ data class GroupParts(
   val participants: Map<String, Participant>,
   val syncStatus: SyncStatus,
 ) {
-  /** The group, with [meParticipantId] as this device stored it. */
-  fun toGroup(meParticipantId: String?) = document.toGroup(id, participants, meParticipantId, syncStatus)
+  /** The group, with [meParticipantId] as this device stored it; [uid] is the person using the app's. */
+  fun toGroup(meParticipantId: String?, uid: String? = null) =
+    document.toGroup(id, participants, meParticipantId, syncStatus, uid)
 }
 
-/** The groups in [parts] in the order they were created, each with its "me" from [meIds] (groupId → participantId). */
-fun groupsFrom(parts: List<GroupParts>, meIds: Map<String, String>): List<Group> = parts
+/**
+ * The groups in [parts] in the order they were created, each with its "me" from [meIds] (groupId →
+ * participantId). [uid] is the person using the app's.
+ */
+fun groupsFrom(parts: List<GroupParts>, meIds: Map<String, String>, uid: String? = null): List<Group> = parts
   .sortedWith(compareBy({ it.document.createdAt }, { it.id }))
-  .map { it.toGroup(meIds[it.id]) }
+  .map { it.toGroup(meIds[it.id], uid) }
+
+/** The member with [uid]; [myUid] is the person using the app's. */
+fun MemberDocument.toMember(uid: String, myUid: String?) = Member(
+  uid = uid,
+  participantId = participantId.ifEmpty { null },
+  isMe = uid == myUid,
+)
 
 fun ParticipantDocument.toParticipant(id: String) = Participant(
   id = id,

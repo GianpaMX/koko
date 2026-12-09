@@ -1,30 +1,86 @@
 rules_version = '2';
 
-// A group's id is the only way in: groups can be read by id but never listed, and everything
-// else lives under its group, so a query has to name one. There's no auth yet (see CLAUDE.md), so
-// whoever has the id (from a shared link) can read and write the group.
+// Only a group's members can read or write it. Every install signs in anonymously, and a member is
+// a groups/{groupId}/members/{uid} document. Whoever creates a group is its owner and first member;
+// anyone else becomes one by joining with the group's current invite token, which only the owner
+// can replace (stopping earlier links from working) and which only the owner can use to remove
+// people. Groups are never listed and there's no {path=**} match, so a query has to name a group
+// and there are no collection-group queries.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/groups/$(groupId);
+    }
+
+    function myMemberPath(groupId) {
+      return /databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid);
+    }
+
+    function isMember(groupId) {
+      return signedIn() && exists(myMemberPath(groupId));
+    }
+
+    // For writes: a member once this write (or batch) is done, so the batch that creates a group,
+    // its owner's membership and its participants passes.
+    function isMemberAfter(groupId) {
+      return signedIn() && existsAfter(myMemberPath(groupId));
+    }
+
     match /groups/{groupId} {
-      allow get: if true;
+      allow get: if isMember(groupId);
       allow list: if false;
-      allow create, update: if true;
-      // The app never deletes a group document; DeleteGroup only forgets it on the device.
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.inviteToken is string
+        && request.resource.data.inviteToken.size() >= 20
+        && isMemberAfter(groupId);
+      // Nobody changes the owner, and only the owner changes the invite token.
+      allow update: if isMember(groupId)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.resource.data.inviteToken == resource.data.inviteToken
+            || (resource.data.ownerUid == request.auth.uid
+                && request.resource.data.inviteToken is string
+                && request.resource.data.inviteToken.size() >= 20));
+      // The app never deletes a group document; DeleteGroup only leaves it.
       allow delete: if false;
 
+      // groups/{groupId}/members/{uid}: who has access.
+      match /members/{uid} {
+        allow read: if isMember(groupId);
+        // Only yourself, and only with the group's current invite token (the owner's own
+        // membership, made with the group, carries it too). get() ignores read rules, so this
+        // works before you can read the group.
+        allow create: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['invite', 'participantId', 'joinedAt'])
+          && request.resource.data.invite == getAfter(groupPath(groupId)).data.inviteToken;
+        // Only to say who you are in the group.
+        allow update: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participantId']);
+        // Leaving, or the owner removing someone.
+        allow delete: if signedIn()
+          && (uid == request.auth.uid || get(groupPath(groupId)).data.ownerUid == request.auth.uid);
+      }
+
       // groups/{groupId}/participants|expenses|settlements. Listing is fine here: the path
-      // already names the group. No {path=**} match, so collection-group queries are denied.
+      // already names the group.
       match /{collection}/{documentId} {
-        allow read: if collection in ['participants', 'expenses', 'settlements'];
+        allow read: if collection in ['participants', 'expenses', 'settlements'] && isMember(groupId);
         allow write: if collection in ['participants', 'expenses', 'settlements']
+          && isMemberAfter(groupId)
           // Not under a group that doesn't exist (after this write, for batches that create both).
-          && existsAfter(/databases/$(database)/documents/groups/$(groupId))
+          && existsAfter(groupPath(groupId))
           // Expenses and settlements repeat their group, which has to be this one.
           && (collection == 'participants'
               || request.resource == null
               || request.resource.data.groupId == groupId);
       }
     }
-    // Anything else, the old top-level collections included, is denied by default.
+    // Anything else is denied by default.
   }
 }

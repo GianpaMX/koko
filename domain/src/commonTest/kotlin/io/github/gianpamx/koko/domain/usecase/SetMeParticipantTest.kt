@@ -18,13 +18,15 @@ class SetMeParticipantTest {
   // Shared from another device: this one hasn't said who it is yet.
   private val trip = Group("trip", "Trip", "", GroupIcon.Landscape, "MXN", listOf(ana, luis), meParticipantId = null)
   private val me = FakeMeParticipantRepository()
-  private val setMeParticipant = SetMeParticipant(FakeGroupRepository(listOf(trip)), me)
+  private val groups = FakeGroupRepository(listOf(trip))
+  private val setMeParticipant = SetMeParticipant(groups, me)
 
   @Test
   fun storesWhoMeIsInTheGroup() = runTest {
     setMeParticipant("trip", luis.id)
 
     assertEquals(mapOf("trip" to luis.id), me.ids.value)
+    assertEquals(listOf("trip" to luis.id), groups.myParticipants)
   }
 
   @Test
@@ -32,5 +34,6 @@ class SetMeParticipantTest {
     assertFailsWith<IllegalArgumentException> { setMeParticipant("nope", ana.id) }
     assertFailsWith<IllegalArgumentException> { setMeParticipant("trip", "stranger") }
     assertTrue(me.ids.value.isEmpty())
+    assertTrue(groups.myParticipants.isEmpty())
   }
 }

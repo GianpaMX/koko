@@ -59,8 +59,9 @@ import koko.shared.generated.resources.groups_join_body
 import koko.shared.generated.resources.groups_join_cancel
 import koko.shared.generated.resources.groups_join_confirm
 import koko.shared.generated.resources.groups_join_invalid
+import koko.shared.generated.resources.join_expired
+import koko.shared.generated.resources.join_offline
 import koko.shared.generated.resources.groups_join_link
-import koko.shared.generated.resources.groups_join_not_found
 import koko.shared.generated.resources.groups_new_group
 import koko.shared.generated.resources.groups_search
 import koko.shared.generated.resources.groups_settings
@@ -184,7 +185,8 @@ private fun JoinDialog(
 private val GroupsViewModel.JoinError.message
   get() = when (this) {
     GroupsViewModel.JoinError.InvalidLink -> Res.string.groups_join_invalid
-    GroupsViewModel.JoinError.NotFound -> Res.string.groups_join_not_found
+    GroupsViewModel.JoinError.Expired -> Res.string.join_expired
+    GroupsViewModel.JoinError.Offline -> Res.string.join_offline
   }
 
 @Composable
@@ -329,7 +331,7 @@ private fun GroupsScreenDarkPreview() {
 }
 
 private val PreviewJoinState = PreviewState.copy(
-  join = GroupsViewModel.Join("https://koko.web.app/join/nope", GroupsViewModel.JoinError.NotFound),
+  join = GroupsViewModel.Join("https://koko.web.app/join/nope/0ld", GroupsViewModel.JoinError.Expired),
 )
 
 @Preview

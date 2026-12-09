@@ -65,6 +65,8 @@ class UpdateGroup(
     )
     meParticipantRepository.setMeParticipantId(group.id, meId)
     groupRepository.updateGroup(group)
+    // After the update, which may be what adds the participant.
+    groupRepository.setMyParticipant(group.id, meId)
     return group
   }
 }

@@ -13,6 +13,7 @@ import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupsScreen
+import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import io.github.gianpamx.koko.sharing.GroupLinks
@@ -31,6 +32,10 @@ data object NewGroupRoute : NavKey
 
 @Serializable
 data class GroupDetailRoute(val groupId: String) : NavKey
+
+/** Opened from a group's link: joins it with the link's invite token, then opens it. */
+@Serializable
+data class JoinGroupRoute(val groupId: String, val inviteToken: String) : NavKey
 
 @Serializable
 data class EditGroupRoute(val groupId: String) : NavKey
@@ -51,6 +56,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(GroupsRoute::class)
       subclass(NewGroupRoute::class)
       subclass(GroupDetailRoute::class)
+      subclass(JoinGroupRoute::class)
       subclass(EditGroupRoute::class)
       subclass(NewExpenseRoute::class)
       subclass(EditExpenseRoute::class)
@@ -63,10 +69,12 @@ private val NavConfiguration = SavedStateConfiguration {
 fun KokoNavDisplay() {
   val backStack = rememberNavBackStack(NavConfiguration, GroupsRoute)
   val groupLinks = koinInject<GroupLinks>()
-  // A group link the app was opened with goes to that group, which asks "Who are you?" if needed.
+  // A group link the app was opened with joins that group and then opens it, which asks "Who are
+  // you?" if needed.
   LaunchedEffect(Unit) {
     IncomingLinks.links.collect { url ->
-      val route = groupLinks.groupIdInLink(url)?.let(::GroupDetailRoute) ?: return@collect
+      val invite = groupLinks.inviteIn(url) ?: return@collect
+      val route = JoinGroupRoute(invite.groupId, invite.token)
       if (backStack.lastOrNull() != route) backStack.add(route)
     }
   }
@@ -99,6 +107,18 @@ fun KokoNavDisplay() {
           onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
           onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
           onExpenseClick = { backStack.add(EditExpenseRoute(route.groupId, it)) },
+        )
+      }
+      entry<JoinGroupRoute> { route ->
+        JoinGroupScreen(
+          groupId = route.groupId,
+          inviteToken = route.inviteToken,
+          onClose = { backStack.removeLastOrNull() },
+          // The group takes its place, so going back from it doesn't join again.
+          onJoined = {
+            backStack.removeAll { it == route }
+            backStack.add(GroupDetailRoute(route.groupId))
+          },
         )
       }
       entry<NewExpenseRoute> { route ->

@@ -5,6 +5,7 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Member
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
@@ -39,21 +40,31 @@ class FirestoreMappersTest {
 
   @Test
   fun aGroupKeepsItsParticipantsByIdInOrderAndMeOnTheDevice() {
-    val document = oaxaca.toDocument(createdAt = 1_700_000_000_000)
+    val document = oaxaca.toDocument(1_700_000_000_000, ownerUid = "owner", inviteToken = "token")
 
     assertEquals(
-      GroupDocument("Oaxaca road trip", "Long weekend in the valley", "Landscape", "MXN", listOf("ana", "luis", "sofia"), 1_700_000_000_000),
+      GroupDocument(
+        "Oaxaca road trip", "Long weekend in the valley", "Landscape", "MXN", listOf("ana", "luis", "sofia"), 1_700_000_000_000,
+        ownerUid = "owner",
+        inviteToken = "token",
+      ),
       document,
     )
     val participants = oaxaca.participants.associate { it.id to it.toDocument().toParticipant(it.id) }
-    assertEquals(oaxaca, document.toGroup(oaxaca.id, participants, meParticipantId = ana.id))
-    // Someone else's device: same group, their own "me".
-    assertEquals(oaxaca.copy(meParticipantId = luis.id), document.toGroup(oaxaca.id, participants, meParticipantId = luis.id))
+    assertEquals(
+      oaxaca.copy(isOwner = true, inviteToken = "token"),
+      document.toGroup(oaxaca.id, participants, meParticipantId = ana.id, uid = "owner"),
+    )
+    // Someone else's device: same group, their own "me", and they don't own it.
+    assertEquals(
+      oaxaca.copy(meParticipantId = luis.id, inviteToken = "token"),
+      document.toGroup(oaxaca.id, participants, meParticipantId = luis.id, uid = "someone"),
+    )
   }
 
   @Test
   fun aGroupDropsParticipantsThatAreMissing() {
-    val group = oaxaca.toDocument(0).toGroup(oaxaca.id, mapOf(ana.id to ana, sofia.id to sofia), ana.id)
+    val group = oaxaca.toDocument(0, ownerUid = "owner", inviteToken = "token").toGroup(oaxaca.id, mapOf(ana.id to ana, sofia.id to sofia), ana.id)
 
     assertEquals(listOf(ana, sofia), group.participants)
   }
@@ -65,20 +76,29 @@ class FirestoreMappersTest {
 
     val groups = groupsFrom(
       parts = listOf(
-        GroupParts("flat", flat.toDocument(createdAt = 2), participants, SyncStatus.Synced),
-        GroupParts("oaxaca", oaxaca.toDocument(createdAt = 1), participants, SyncStatus.Synced),
+        GroupParts("flat", flat.toDocument(2, ownerUid = "owner", inviteToken = "token"), participants, SyncStatus.Synced),
+        GroupParts("oaxaca", oaxaca.toDocument(1, ownerUid = "owner", inviteToken = "token"), participants, SyncStatus.Synced),
       ),
       meIds = mapOf("oaxaca" to sofia.id, "flat" to luis.id),
     )
 
-    assertEquals(listOf(oaxaca.copy(meParticipantId = sofia.id), flat.copy(meParticipantId = luis.id)), groups)
+    assertEquals(
+      listOf(oaxaca.copy(meParticipantId = sofia.id), flat.copy(meParticipantId = luis.id)).map { it.copy(inviteToken = "token") },
+      groups,
+    )
   }
 
   @Test
   fun aGroupKeepsTheSyncStatusOfItsParts() {
-    val parts = GroupParts("oaxaca", oaxaca.toDocument(1), listOf(ana, luis, sofia).associateBy { it.id }, SyncStatus.Pending)
+    val parts = GroupParts("oaxaca", oaxaca.toDocument(1, ownerUid = "owner", inviteToken = "token"), listOf(ana, luis, sofia).associateBy { it.id }, SyncStatus.Pending)
 
     assertEquals(SyncStatus.Pending, parts.toGroup(meParticipantId = null).syncStatus)
+  }
+
+  @Test
+  fun aMemberWithoutAParticipantHasNotSaidWhoTheyAre() {
+    assertEquals(Member("u1", null, isMe = true), MemberDocument(invite = "token").toMember("u1", myUid = "u1"))
+    assertEquals(Member("u2", "ana", isMe = false), MemberDocument("token", "ana", 5).toMember("u2", myUid = "u1"))
   }
 
   @Test
@@ -116,7 +136,7 @@ class FirestoreMappersTest {
 
   @Test
   fun unknownIconsAndColorsFallBackToADefault() {
-    assertEquals(GroupIcon.Landscape, oaxaca.toDocument(0).copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
+    assertEquals(GroupIcon.Landscape, oaxaca.toDocument(0, ownerUid = "owner", inviteToken = "token").copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
     assertEquals(AvatarColor.Pink, ParticipantDocument("Ana", "Teal").toParticipant("ana").color)
     assertEquals(ExpenseIcon.Receipt, mezcal.toDocument().copy(icon = "Rocket").toExpense("mezcal").icon)
   }

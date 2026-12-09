@@ -4,6 +4,7 @@ import io.github.gianpamx.koko.FakeExpenseRepository
 import io.github.gianpamx.koko.FakeGroupRepository
 import io.github.gianpamx.koko.FakeMeParticipantRepository
 import io.github.gianpamx.koko.FakeSettlementRepository
+import io.github.gianpamx.koko.MyUid
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.testExpense
 import io.github.gianpamx.koko.data.CurrencyRepository
@@ -11,12 +12,17 @@ import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
+import io.github.gianpamx.koko.domain.entity.Member
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
+import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
+import io.github.gianpamx.koko.domain.usecase.RemoveMember
+import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.drawable
+import io.github.gianpamx.koko.mapper.toAvatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -67,7 +73,10 @@ class EditGroupViewModelTest {
     groupId,
     GetGroupForEdit(repository, expenseRepository, settlementRepository),
     UpdateGroup(repository, meParticipantRepository, expenseRepository, settlementRepository, IdGenerator { "new${nextId++}" }),
-    DeleteGroup(meParticipantRepository),
+    DeleteGroup(repository, meParticipantRepository),
+    GetGroupMembers(repository),
+    RemoveMember(repository),
+    ResetInviteLink(repository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )
@@ -212,5 +221,73 @@ class EditGroupViewModelTest {
 
     assertNull(viewModel.state.value.form)
     assertEquals(EditGroupViewModel.Result.NotFound, viewModel.state.value.result)
+  }
+
+  @Test
+  fun onlyTheOwnerSeesWhoHasAccess() = runTest(dispatcher) {
+    assertNull(loaded().state.value.access)
+
+    repository.groups.value = listOf(trip.copy(isOwner = true))
+    repository.members.value = mapOf(
+      "trip" to listOf(Member("new-uid", null, isMe = false), Member("ana-uid", ana.id, isMe = false), Member(MyUid, luis.id, isMe = true)),
+    )
+
+    assertEquals(
+      listOf(
+        EditGroupViewModel.MemberItem(MyUid, "Luis Méndez", luis.toAvatar(), isMe = true),
+        EditGroupViewModel.MemberItem("ana-uid", "Ana López", ana.toAvatar(), isMe = false),
+        EditGroupViewModel.MemberItem("new-uid", null, null, isMe = false),
+      ),
+      loaded().state.value.access?.members,
+    )
+  }
+
+  @Test
+  fun theOwnerRemovesSomeoneAfterConfirming() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(isOwner = true))
+    repository.members.value = mapOf("trip" to listOf(Member(MyUid, luis.id, isMe = true), Member("ana-uid", ana.id, isMe = false)))
+    val viewModel = loaded()
+
+    viewModel.onRemoveMemberClick(MyUid) // Not themselves.
+    assertNull(viewModel.state.value.access?.memberToRemove)
+    viewModel.onRemoveMemberClick("ana-uid")
+    assertEquals("Ana López", viewModel.state.value.access?.memberToRemove?.name)
+    viewModel.onRemoveMemberConfirm()
+    advanceUntilIdle()
+
+    assertEquals(listOf("trip" to "ana-uid"), repository.removedMembers)
+    assertEquals(listOf(MyUid), viewModel.state.value.access?.members?.map { it.uid })
+  }
+
+  @Test
+  fun theOwnerResetsTheLinkAfterConfirming() = runTest(dispatcher) {
+    repository.groups.value = listOf(trip.copy(isOwner = true))
+    val viewModel = loaded()
+
+    viewModel.onResetLinkClick()
+    viewModel.onResetLinkDismiss()
+    viewModel.onResetLinkConfirm()
+    advanceUntilIdle()
+    assertTrue(repository.resetInvites.isEmpty())
+
+    viewModel.onResetLinkClick()
+    assertTrue(viewModel.state.value.access?.isResetDialogVisible == true)
+    viewModel.onResetLinkConfirm()
+    advanceUntilIdle()
+
+    assertEquals(listOf("trip"), repository.resetInvites)
+    assertTrue(viewModel.state.value.access?.wasReset == true)
+  }
+
+  @Test
+  fun deletingTheGroupLeavesIt() = runTest(dispatcher) {
+    val viewModel = loaded()
+
+    viewModel.onDeleteClick()
+    viewModel.onDeleteConfirm()
+    advanceUntilIdle()
+
+    assertEquals(listOf("trip"), repository.left)
+    assertEquals(EditGroupViewModel.Result.Deleted, viewModel.state.value.result)
   }
 }

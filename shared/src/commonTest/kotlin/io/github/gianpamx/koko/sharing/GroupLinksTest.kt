@@ -8,23 +8,27 @@ class GroupLinksTest {
   private val links = GroupLinks("koko.web.app")
 
   @Test
-  fun linksToTheGroupsJoinPage() {
-    assertEquals("https://koko.web.app/join/aB3dE", links.linkTo("aB3dE"))
+  fun linksToTheGroupsJoinPageWithItsToken() {
+    assertEquals("https://koko.web.app/join/aB3dE/t0K3n", links.linkTo("aB3dE", "t0K3n"))
   }
 
   @Test
-  fun findsTheGroupInAJoinLinkFromAnyHost() {
-    assertEquals("aB3dE", links.groupIdInLink("https://koko.web.app/join/aB3dE"))
-    assertEquals("aB3dE", links.groupIdInLink("http://localhost:8080/join/aB3dE?utm=x"))
-    assertNull(links.groupIdInLink("https://koko.web.app/"))
-    assertNull(links.groupIdInLink("aB3dE"))
+  fun findsTheInviteInAJoinLinkFromAnyHost() {
+    assertEquals(Invite("aB3dE", "t0K3n"), links.inviteIn("https://koko.web.app/join/aB3dE/t0K3n"))
+    assertEquals(Invite("aB3dE", "t0K3n"), links.inviteIn("http://localhost:8080/join/aB3dE/t0K3n?utm=x"))
   }
 
   @Test
-  fun findsTheGroupInWhatWasPasted() {
-    assertEquals("aB3dE", links.groupIdIn("Join “Trip” on Koko: https://koko.web.app/join/aB3dE"))
-    assertEquals("aB3dE", links.groupIdIn("  aB3dE \n"))
-    assertNull(links.groupIdIn(""))
-    assertNull(links.groupIdIn("not a link"))
+  fun findsTheInviteInWhatWasPasted() {
+    assertEquals(Invite("aB3dE", "t0K3n"), links.inviteIn("Join “Trip” on Koko: https://koko.web.app/join/aB3dE/t0K3n\n"))
+  }
+
+  @Test
+  fun needsBothTheGroupAndTheToken() {
+    // Links from before invites carried only the group, which no longer lets anyone in.
+    assertNull(links.inviteIn("https://koko.web.app/join/aB3dE"))
+    assertNull(links.inviteIn("aB3dE"))
+    assertNull(links.inviteIn("https://koko.web.app/"))
+    assertNull(links.inviteIn(""))
   }
 }

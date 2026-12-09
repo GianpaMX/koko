@@ -7,9 +7,10 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.GroupSummary
+import io.github.gianpamx.koko.domain.entity.JoinResult
 import io.github.gianpamx.koko.domain.entity.SyncStatus
-import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.mapper.toMoneyAmount
@@ -23,7 +24,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 class GroupsViewModel(
   private val getGroupSummaries: GetGroupSummaries,
-  private val getGroup: GetGroup,
+  private val joinGroup: JoinGroup,
   private val groupLinks: GroupLinks,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
@@ -40,18 +41,21 @@ class GroupsViewModel(
   data class Join(
     val link: String = "",
     val error: JoinError? = null,
-    /** Looking the group up, which may need the server. */
+    /** Joining, which needs the server. */
     val isChecking: Boolean = false,
   ) {
     val canJoin: Boolean get() = link.isNotBlank() && !isChecking
   }
 
   enum class JoinError {
-    /** It isn't a group link or id. */
+    /** There's no group link in it. */
     InvalidLink,
 
-    /** No such group, or it couldn't be fetched (offline, and never seen on this device). */
-    NotFound,
+    /** No such group, or its link was reset since this one was shared. */
+    Expired,
+
+    /** The server couldn't be reached. */
+    Offline,
   }
 
   /** A group as the list shows it: everything already mapped to what the UI draws. */
@@ -87,25 +91,25 @@ class GroupsViewModel(
   fun onJoinDismiss() = stateFlow.update { it.copy(join = null) }
 
   /**
-   * Looks up the group in the pasted link and opens it, where it asks who you are. It shows up on
-   * the list once that's answered.
+   * Joins the group in the pasted link and opens it, where it asks who you are. It shows up on the
+   * list once that's answered.
    */
   fun onJoinConfirm() {
     val join = stateFlow.value.join?.takeIf { it.canJoin } ?: return
-    val groupId = groupLinks.groupIdIn(join.link)
-    if (groupId == null) {
+    val invite = groupLinks.inviteIn(join.link)
+    if (invite == null) {
       stateFlow.update { it.copy(join = join.copy(error = JoinError.InvalidLink)) }
       return
     }
     stateFlow.update { it.copy(join = join.copy(isChecking = true, error = null)) }
     viewModelScope.launch(dispatchers.io) {
-      val group = runCatching { getGroup(groupId) }.getOrNull()
+      val result = joinGroup(invite.groupId, invite.token)
       withContext(dispatchers.main) {
         stateFlow.update { state ->
           when {
             state.join == null -> state // Dismissed meanwhile.
-            group == null -> state.copy(join = state.join.copy(isChecking = false, error = JoinError.NotFound))
-            else -> state.copy(join = null, joinedGroupId = group.id)
+            result == JoinResult.Joined -> state.copy(join = null, joinedGroupId = invite.groupId)
+            else -> state.copy(join = state.join.copy(isChecking = false, error = result.toJoinError()))
           }
         }
       }
@@ -113,6 +117,12 @@ class GroupsViewModel(
   }
 
   fun onJoinedGroupOpened() = stateFlow.update { it.copy(joinedGroupId = null) }
+}
+
+private fun JoinResult.toJoinError() = when (this) {
+  JoinResult.Joined -> null
+  JoinResult.InvalidInvite -> GroupsViewModel.JoinError.Expired
+  JoinResult.Offline -> GroupsViewModel.JoinError.Offline
 }
 
 internal fun GroupSummary.toGroupItem(currencies: CurrencyRepository) = GroupsViewModel.GroupItem(

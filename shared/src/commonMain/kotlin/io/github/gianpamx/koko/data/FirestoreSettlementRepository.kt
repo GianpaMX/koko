@@ -8,6 +8,7 @@ import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.data.firestore.SettlementDocument
 import io.github.gianpamx.koko.data.firestore.combineAll
 import io.github.gianpamx.koko.data.firestore.groupCollection
+import io.github.gianpamx.koko.data.firestore.whileDenied
 import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
@@ -46,6 +47,8 @@ class FirestoreSettlementRepository(
   override fun observeSettlements(groupId: String): Flow<List<Settlement>> =
     settlementsOf(groupId).snapshotsWithSyncStatus
       .map { it.documents.toSettlements() }
+      // Not a member (any more): no settlements to show.
+      .whileDenied(emptyList())
       .distinctUntilChanged()
 
   override suspend fun createSettlement(settlement: Settlement) {

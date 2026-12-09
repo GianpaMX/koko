@@ -44,7 +44,7 @@ class GroupDetailViewModel(
   private val deleteSettlement: DeleteSettlement,
   private val setMeParticipant: SetMeParticipant,
   private val addMeParticipant: AddMeParticipant,
-  groupLinks: GroupLinks,
+  private val groupLinks: GroupLinks,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -139,7 +139,7 @@ class GroupDetailViewModel(
 
   enum class Tab { Expenses, Balances }
 
-  private val stateFlow = MutableStateFlow(State(inviteLink = groupLinks.linkTo(groupId)))
+  private val stateFlow = MutableStateFlow(State())
   val state: StateFlow<State> = stateFlow
 
   /** The domain items behind [State.settleUp], index for index. Only touched on the main thread. */
@@ -170,6 +170,7 @@ class GroupDetailViewModel(
                   settleUp = balances.toTransferItems(currencyRepository),
                   isNotFound = false,
                   whoAreYou = whoAreYouFor(summary.group, state.whoAreYou),
+                  inviteLink = groupLinks.linkTo(groupId, summary.group.inviteToken),
                 )
               }
             }

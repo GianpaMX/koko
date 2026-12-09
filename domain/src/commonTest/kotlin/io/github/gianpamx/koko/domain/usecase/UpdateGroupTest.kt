@@ -64,6 +64,7 @@ class UpdateGroupTest {
     assertEquals(expected, group)
     assertEquals(listOf(expected), repository.updated)
     assertEquals(mapOf("trip" to "new0"), me.ids.value)
+    assertEquals(listOf("trip" to "new0"), repository.myParticipants)
   }
 
   @Test

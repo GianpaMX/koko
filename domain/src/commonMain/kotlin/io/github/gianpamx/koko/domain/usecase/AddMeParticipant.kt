@@ -27,6 +27,7 @@ class AddMeParticipant(
     // "Me" first, as CreateGroup does, so the group never shows up here without it.
     meParticipantRepository.setMeParticipantId(groupId, participant.id)
     groupRepository.addParticipant(groupId, participant)
+    groupRepository.setMyParticipant(groupId, participant.id)
     return participant
   }
 }
