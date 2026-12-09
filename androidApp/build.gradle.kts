@@ -48,6 +48,10 @@ android {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+    jniLibs {
+      // Prebuilt and already stripped; without this AGP warns that it can't strip them again.
+      keepDebugSymbols += listOf("**/libandroidx.graphics.path.so", "**/libdatastore_shared_counter.so")
+    }
   }
   buildTypes {
     release {

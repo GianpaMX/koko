@@ -173,7 +173,7 @@ class FirestoreGroupRepository(
 
   override suspend fun setMyParticipant(groupId: String, participantId: String) {
     val uid = authRepository.signIn()
-    writes.write { membersOf(groupId).document(uid).update("participantId" to participantId) }
+    writes.write { membersOf(groupId).document(uid).updateFields { "participantId" to participantId } }
   }
 
   override fun observeMembers(groupId: String): Flow<List<Member>> =
@@ -191,7 +191,7 @@ class FirestoreGroupRepository(
 
   override suspend fun resetInvite(groupId: String) {
     val inviteToken = newInviteToken()
-    writes.write { groups.document(groupId).update("inviteToken" to inviteToken) }
+    writes.write { groups.document(groupId).updateFields { "inviteToken" to inviteToken } }
   }
 
   override suspend fun leaveGroup(groupId: String) {
