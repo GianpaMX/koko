@@ -25,7 +25,9 @@ java {
  * firebase-java-sdk (GitLive's Firebase on the JVM) is a fat jar that bundles an old copy of
  * `androidx.savedstate`. On the classpath it can shadow the savedstate that Compose uses, which
  * crashes at start-up with a `NoSuchFieldError` on `SavedStateRegistryController.Companion`. This
- * strips those classes from it; every other jar passes through untouched.
+ * strips those classes from it; every other jar passes through untouched. It only applies where
+ * `savedStateStripped` is requested, so every classpath that launches the app needs it, hot
+ * reload's included.
  */
 abstract class StripBundledSavedState : TransformAction<TransformParameters.None> {
   @get:InputArtifact
@@ -63,9 +65,11 @@ dependencies {
   }
 }
 
-configurations.runtimeClasspath {
-  attributes.attribute(savedStateStripped, true)
-}
+// Everything that launches the app: run (runtimeClasspath) and Compose Hot Reload's hotRun
+// (composeHotReloadDev*RuntimeClasspath, which extends runtimeClasspath but not its attributes).
+configurations
+  .matching { it.name == "runtimeClasspath" || it.name.endsWith("RuntimeClasspath") }
+  .configureEach { attributes.attribute(savedStateStripped, true) }
 
 dependencies {
   implementation(project(":shared"))

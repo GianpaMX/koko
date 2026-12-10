@@ -115,7 +115,8 @@ wasmJs support) from `commonMain`.
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
   key-value store, which holds the signed-in account, is `~/.koko/firebase/platform.properties`;
   Firestore's cache goes in `~/.koko/firebase` too); it's a fat jar bundling an old `androidx.savedstate`, which
-  `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed. On iOS the Firebase iOS SDK comes through Swift Package Manager: the
+  `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed
+  (on every `*RuntimeClasspath`, since `hotRun` resolves its own `composeHotReloadDevRuntimeClasspath`). On iOS the Firebase iOS SDK comes through Swift Package Manager: the
   Kotlin Gradle plugin generates `iosApp/KotlinMultiplatformLinkedPackage/` from the KMP
   dependencies' Swift package requirements and the Xcode project links it (versions pinned in
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
