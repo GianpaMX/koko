@@ -4,10 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -32,14 +32,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
-import io.github.gianpamx.koko.designsystem.component.FormTopBar
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.ConfirmDeleteDialog
+import io.github.gianpamx.koko.designsystem.component.FormTopBar
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.groupform.GroupFormCallbacks
 import io.github.gianpamx.koko.groupform.GroupFormContent
 import io.github.gianpamx.koko.groupform.GroupFormState
+import io.github.gianpamx.koko.groupform.GroupFormTopBarMaxWidth
 import io.github.gianpamx.koko.groupform.GroupIconOption
 import io.github.gianpamx.koko.groupform.ParticipantItem
 import io.github.gianpamx.koko.mapper.drawable
@@ -162,6 +163,7 @@ fun EditGroupScreen(
         title = stringResource(Res.string.edit_group_title),
         actionLabel = stringResource(Res.string.edit_group_save),
         actionEnabled = state.canSave,
+        maxContentWidth = GroupFormTopBarMaxWidth,
         onClose = onClose,
         onAction = onSave,
       )
@@ -405,4 +407,18 @@ private fun EditGroupOwnerLightPreview() {
 @Composable
 private fun EditGroupOwnerDarkPreview() {
   KokoTheme(darkTheme = true) { EditGroupScreen(previewState(access = PreviewAccess)) }
+}
+
+// Tablet: the form centered at 600dp. Expanded windows show it in a 440dp dialog (KokoNavDisplay).
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun EditGroupScreenTabletLightPreview() {
+  KokoTheme(darkTheme = false) { EditGroupScreen(previewState()) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun EditGroupScreenTabletDarkPreview() {
+  KokoTheme(darkTheme = true) { EditGroupScreen(previewState()) }
 }

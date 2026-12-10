@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -57,73 +59,90 @@ internal fun GroupFormContent(
   modifier: Modifier = Modifier,
   footer: @Composable () -> Unit = {},
 ) {
+  // Scrolls across the whole width, with the form centered at most 600dp wide (design/README.md).
   Column(
     modifier = modifier
       .fillMaxSize()
       .imePadding()
-      .verticalScroll(rememberScrollState())
-      .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
-    verticalArrangement = Arrangement.spacedBy(24.dp),
+      .verticalScroll(rememberScrollState()),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    GroupIconPicker(state.selectedIcon, state.icons, callbacks.onIconSelect)
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      NameField(state.name, callbacks.onNameChange)
-      OutlinedTextField(
-        value = state.description,
-        onValueChange = callbacks.onDescriptionChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(Res.string.group_form_description)) },
-        placeholder = { Text(stringResource(Res.string.group_form_description_placeholder)) },
-        supportingText = { Text(stringResource(Res.string.group_form_optional)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Sentences,
-          imeAction = ImeAction.Next,
-        ),
-      )
-      CurrencyField(
-        selected = state.selectedCurrency,
-        currencies = state.currencies,
-        onSelect = callbacks.onCurrencySelect,
-        modifier = Modifier.fillMaxWidth(),
-      )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      ParticipantsHeader()
-      state.participants.forEach { participant ->
-        ParticipantRow(participant, onCycleColor = { callbacks.onCycleColor(participant.key) }) {
-          if (participant.removable) {
-            RemoveParticipantButton(
-              participant.name,
-              onClick = { callbacks.onRemoveParticipant(participant.key) },
-            )
-          } else {
-            LockedParticipantIcon()
+    Column(
+      modifier = Modifier
+        .widthIn(max = GroupFormMaxWidth + 32.dp)
+        .fillMaxWidth()
+        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+      verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+      GroupIconPicker(state.selectedIcon, state.icons, callbacks.onIconSelect)
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        NameField(state.name, callbacks.onNameChange)
+        OutlinedTextField(
+          value = state.description,
+          onValueChange = callbacks.onDescriptionChange,
+          modifier = Modifier.fillMaxWidth(),
+          label = { Text(stringResource(Res.string.group_form_description)) },
+          placeholder = { Text(stringResource(Res.string.group_form_description_placeholder)) },
+          supportingText = { Text(stringResource(Res.string.group_form_optional)) },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Next,
+          ),
+        )
+        CurrencyField(
+          selected = state.selectedCurrency,
+          currencies = state.currencies,
+          onSelect = callbacks.onCurrencySelect,
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ParticipantsHeader()
+        state.participants.forEach { participant ->
+          ParticipantRow(participant, onCycleColor = { callbacks.onCycleColor(participant.key) }) {
+            if (participant.removable) {
+              RemoveParticipantButton(
+                participant.name,
+                onClick = { callbacks.onRemoveParticipant(participant.key) },
+              )
+            } else {
+              LockedParticipantIcon()
+            }
           }
         }
+        AddParticipantField(
+          draftName = state.draftName,
+          draftAvatar = state.draftAvatar,
+          onDraftNameChange = callbacks.onDraftNameChange,
+          onAdd = callbacks.onAddParticipant,
+        )
+        Text(
+          text = participantsFootnote,
+          modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
-      AddParticipantField(
-        draftName = state.draftName,
-        draftAvatar = state.draftAvatar,
-        onDraftNameChange = callbacks.onDraftNameChange,
-        onAdd = callbacks.onAddParticipant,
+      MeSelector(
+        title = meTitle,
+        body = meBody,
+        participants = state.participants,
+        onSelect = callbacks.onMeSelect,
       )
-      Text(
-        text = participantsFootnote,
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      footer()
     }
-    MeSelector(
-      title = meTitle,
-      body = meBody,
-      participants = state.participants,
-      onSelect = callbacks.onMeSelect,
-    )
-    footer()
   }
 }
+
+/** How wide New group and Edit group's form gets on a large window. */
+internal val GroupFormMaxWidth = 600.dp
+
+/**
+ * Their top bar's width: the form's plus the room the ✕ and the button sit out from it, so they
+ * line up with the form's edges as in the mockups.
+ */
+internal val GroupFormTopBarMaxWidth = GroupFormMaxWidth + 64.dp
 
 /** The required name. It shows an error only once the user has been in the field and left it blank. */
 @Composable

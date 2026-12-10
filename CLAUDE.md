@@ -297,6 +297,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   with `windowLayout(width, height)` (`designsystem/WindowLayout.kt`, Material's breakpoints:
   height < 480 dp → `Landscape`, else width ≥ 840 → `Wide`, ≥ 600 → `Tablet`, else `Phone`) from
   the space they get (`BoxWithConstraints`). Welcome (`groups/WelcomeContent.kt`) does all four.
+  New group and Edit group are full screen with the form centered at 600 dp (`GroupFormContent`,
+  `FormTopBar(maxContentWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as 440 dp
+  dialogs over the current screen (`DialogSceneStrategy` metadata on their entries, decided per
+  composition so a resized window switches between the two; a click outside doesn't dismiss them).
 - Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
   and Balances tabs (and `EmptyGroup`), new/edit expense.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping
