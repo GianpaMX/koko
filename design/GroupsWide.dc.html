@@ -57,7 +57,7 @@ input::placeholder{opacity:.7}
     </nav>
 
     <section aria-label="Group details" style="flex: 999 1 560px; min-width: 0; height: 100%; box-sizing: border-box; border-radius: 24px; border: 1px solid {{c.olV}}; overflow: hidden">
-      <dc-import name="Group" group-id="{{selId}}" pane="{{true}}" w="100%" h="{{paneH}}" on-edit="{{openEdit}}" seed="{{seed}}" dark="{{dark}}" hint-size="100%,760px"></dc-import>
+      <dc-import name="Group" group-id="{{selId}}" pane="{{true}}" w="100%" h="{{paneH}}" on-edit="{{openEdit}}" on-add-expense="{{openNewExpense}}" on-edit-expense="{{openEditExpense}}" seed="{{seed}}" dark="{{dark}}" hint-size="100%,760px"></dc-import>
     </section>
   </div>
 
@@ -95,6 +95,20 @@ input::placeholder{opacity:.7}
     <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
       <div role="dialog" aria-modal="true" aria-label="Edit group" style="width: 440px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
         <dc-import name="EditGroup" seed="{{seed}}" dark="{{dark}}" w="440px" h="{{dialogH}}" on-close="{{closeDialog}}" hint-size="440px,720px"></dc-import>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{showNewExpense}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
+      <div role="dialog" aria-modal="true" aria-label="New expense" style="width: 480px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
+        <dc-import name="NewExpense" seed="{{seed}}" dark="{{dark}}" w="480px" h="{{dialogH}}" on-close="{{closeDialog}}" hint-size="480px,720px"></dc-import>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{showEditExpense}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
+      <div role="dialog" aria-modal="true" aria-label="Edit expense" style="width: 480px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
+        <dc-import name="EditExpense" seed="{{seed}}" dark="{{dark}}" w="480px" h="{{dialogH}}" on-close="{{closeDialog}}" hint-size="480px,720px"></dc-import>
       </div>
     </div>
   </sc-if>
@@ -228,6 +242,9 @@ class Component extends DCLogic {
       h: this.props.h ?? '900px', bodyH: this.props.bodyH ?? '836px', dialogH: this.props.dialogH ?? '820px',
       paneH: (parseInt(this.props.bodyH ?? '836px', 10) - 18) + 'px',
       showNew: dialog === 'new', showEdit: dialog === 'edit',
+      showNewExpense: dialog === 'newExpense', showEditExpense: dialog === 'editExpense',
+      openNewExpense: () => this.setState({ dialog: 'newExpense' }),
+      openEditExpense: () => this.setState({ dialog: 'editExpense' }),
       openNew: () => this.setState({ dialog: 'new' }),
       openEdit: () => this.setState({ dialog: 'edit' }),
       closeDialog: () => this.setState({ dialog: null }),

@@ -2,7 +2,7 @@
 
 Koko is an expense-sharing app. These files are the source of the design mockups. Read them as a **spec**, not as code to port: rebuild each screen natively in Jetpack Compose with Material 3 and adaptive layouts (window size classes).
 
-> **Replacing an older export?** Delete the old `design/` folder before unzipping. Compared with the previous export: `AddParticipant.dc.html` is gone, there are new wide-screen sources (`WelcomeL`, `WelcomeTablet`, `WelcomeWide`, `GroupsWide`), and `sizes/` shows every screen at every size.
+> **Replacing an older export?** Delete the old `design/` folder before unzipping. Compared with the previous export: `AddParticipant.dc.html` is gone, there are wide-screen sources (`WelcomeL`, `WelcomeTablet`, `WelcomeWide`, `GroupsWide`), `sizes/` shows every screen at every size, and New/Edit expense now resize and open as dialogs on large screens.
 
 ## Folder layout
 
@@ -20,24 +20,26 @@ Koko is an expense-sharing app. These files are the source of the design mockups
 | `Group.dc.html` | Group details | Top bar: back, name, **share**, edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
 | `EmptyGroup.dc.html` | Group details, no expenses yet | Same header and tabs, total $0.00, centered empty state (receipt icon, "No expenses yet", helper text). |
 | `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
-| `NewExpense.dc.html` | New expense | Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
+| `NewExpense.dc.html` | New expense | Full screen on phone; dialog on expanded widths. Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
 | `EditExpense.dc.html` | Edit expense | Same as New expense, prefilled, plus delete. |
+
+In the mockup the expense form always lists the Oaxaca trip's 4 participants. In the app it uses the current group's participants and currency.
 
 ## Adaptive layouts
 
-| Window | Size in mockup | Welcome | Groups | Group details | New / Edit group |
-|---|---|---|---|---|---|
-| Phone portrait (compact) | 390×844 | `Welcome` | `Main` (1 column) | `Group` | full screen |
-| Phone landscape (compact height) | 844×390 | `WelcomeL`: two columns (brand · starting points + Join) | `Main` with `cols=2`; large "Groups" title hidden | `Group`, compact: group summary moved into the top bar subtitle | full screen, form centered |
-| Tablet portrait (medium) | 800×1280 | `WelcomeTablet`: centered column, 4 starting points in a row | `Main` with `cols=2` | `Group`, content centered at max 720 dp | full screen, form centered at max 600 dp |
-| Tablet landscape (expanded) | 1280×800 | `WelcomeWide`: brand panel + "Get started" panel | **`GroupsWide`: list-detail** | right pane of `GroupsWide` (`Group` with `pane`) | **dialog** (440 dp wide) over list-detail |
-| Desktop (expanded/large) | fluid, shown at 1440×900 | `WelcomeWide` | `GroupsWide` | right pane | dialog |
+| Window | Size in mockup | Welcome | Groups | Group details | New / Edit group | New / Edit expense |
+|---|---|---|---|---|---|---|
+| Phone portrait (compact) | 390×844 | `Welcome` | `Main` (1 column) | `Group` | full screen | full screen |
+| Phone landscape (compact height) | 844×390 | `WelcomeL`: two columns (brand · starting points + Join) | `Main` with `cols=2`; large "Groups" title hidden | `Group`, compact: group summary moved into the top bar subtitle | full screen, form centered | full screen, form centered |
+| Tablet portrait (medium) | 800×1280 | `WelcomeTablet`: centered column, 4 starting points in a row | `Main` with `cols=2` | `Group`, content centered at max 720 dp | full screen, form centered at max 600 dp | full screen, form centered at max 600 dp |
+| Tablet landscape (expanded) | 1280×800 | `WelcomeWide`: brand panel + "Get started" panel | **`GroupsWide`: list-detail** | right pane of `GroupsWide` (`Group` with `pane`) | **dialog** (440 dp wide) over list-detail | **dialog** (480 dp wide) over list-detail |
+| Desktop (expanded/large) | fluid, shown at 1440×900 | `WelcomeWide` | `GroupsWide` | right pane | dialog | dialog |
 
 Rules behind it:
 
 - **Single pane** (compact/medium): one screen at a time. Content is centered with a max width (form ≈ 600 dp, lists ≈ 720 dp) instead of stretching, and group cards go 2 columns from 600 dp wide.
 - **List-detail** (expanded): groups list on the left (≈ 340 dp, "New group" button in its header), selected group on the right in a rounded, outlined pane. The pane has no back arrow, and its Expenses/Balances tabs switch in place. Search, join and settings sit in the top app bar.
-- **Dialogs on large screens**: New group / Edit group / Join open as modal dialogs over the current screen instead of full screen.
+- **Dialogs on large screens**: New group, Edit group, New expense, Edit expense and Join open as modal dialogs over the list-detail screen instead of full screen. Close/Save dismiss the dialog and keep the selected group. In the detail pane, "Add expense" and tapping an expense open the expense dialogs.
 - **Phone landscape**: anything tall is split into two columns or condensed into the top bar, because only 390 dp of height is available.
 
 ## How to read a file
