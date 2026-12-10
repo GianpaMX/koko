@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.Avatar
+import io.github.gianpamx.koko.designsystem.component.FormMaxWidth
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.label
@@ -69,7 +70,7 @@ internal fun GroupFormContent(
   ) {
     Column(
       modifier = Modifier
-        .widthIn(max = GroupFormMaxWidth + 32.dp)
+        .widthIn(max = FormMaxWidth + 32.dp)
         .fillMaxWidth()
         .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
       verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -135,14 +136,6 @@ internal fun GroupFormContent(
   }
 }
 
-/** How wide New group and Edit group's form gets on a large window. */
-internal val GroupFormMaxWidth = 600.dp
-
-/**
- * Their top bar's width: the form's plus the room the ✕ and the button sit out from it, so they
- * line up with the form's edges as in the mockups.
- */
-internal val GroupFormTopBarMaxWidth = GroupFormMaxWidth + 64.dp
 
 /** The required name. It shows an error only once the user has been in the field and left it blank. */
 @Composable

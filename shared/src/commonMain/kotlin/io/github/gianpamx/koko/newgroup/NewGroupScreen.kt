@@ -18,11 +18,11 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.FormTopBar
+import io.github.gianpamx.koko.designsystem.component.FormTopBarMaxWidth
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.groupform.GroupFormCallbacks
 import io.github.gianpamx.koko.groupform.GroupFormContent
 import io.github.gianpamx.koko.groupform.GroupFormState
-import io.github.gianpamx.koko.groupform.GroupFormTopBarMaxWidth
 import io.github.gianpamx.koko.groupform.GroupIconOption
 import io.github.gianpamx.koko.groupform.ParticipantItem
 import io.github.gianpamx.koko.mapper.drawable
@@ -89,7 +89,7 @@ fun NewGroupScreen(
         title = stringResource(Res.string.new_group_title),
         actionLabel = stringResource(Res.string.new_group_create),
         actionEnabled = state.canCreate,
-        maxContentWidth = GroupFormTopBarMaxWidth,
+        maxContentWidth = FormTopBarMaxWidth,
         onClose = onClose,
         onAction = onCreate,
       )

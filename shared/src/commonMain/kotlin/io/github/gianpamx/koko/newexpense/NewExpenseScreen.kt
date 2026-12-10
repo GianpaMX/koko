@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.FormTopBar
+import io.github.gianpamx.koko.designsystem.component.FormTopBarMaxWidth
 import io.github.gianpamx.koko.expenseform.ExpenseFormCallbacks
 import io.github.gianpamx.koko.expenseform.ExpenseFormContent
 import io.github.gianpamx.koko.expenseform.PreviewExpenseFormState
@@ -75,6 +76,7 @@ fun NewExpenseScreen(
         title = stringResource(Res.string.new_expense_title),
         actionLabel = stringResource(Res.string.new_expense_save),
         actionEnabled = state.canSave,
+        maxContentWidth = FormTopBarMaxWidth,
         onClose = onClose,
         onAction = onSave,
       )
@@ -102,5 +104,19 @@ private fun NewExpenseScreenLightPreview() {
 @Preview
 @Composable
 private fun NewExpenseScreenDarkPreview() {
+  KokoTheme(darkTheme = true) { NewExpenseScreen(PreviewState, focusNameOnOpen = false) }
+}
+
+// Tablet: the form centered at 600dp. Expanded windows show it in a 480dp dialog (KokoNavDisplay).
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun NewExpenseScreenTabletLightPreview() {
+  KokoTheme(darkTheme = false) { NewExpenseScreen(PreviewState, focusNameOnOpen = false) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun NewExpenseScreenTabletDarkPreview() {
   KokoTheme(darkTheme = true) { NewExpenseScreen(PreviewState, focusNameOnOpen = false) }
 }

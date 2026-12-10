@@ -297,9 +297,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   with `windowLayout(width, height)` (`designsystem/WindowLayout.kt`, Material's breakpoints:
   height < 480 dp → `Landscape`, else width ≥ 840 → `Wide`, ≥ 600 → `Tablet`, else `Phone`) from
   the space they get (`BoxWithConstraints`). Welcome (`groups/WelcomeContent.kt`) does all four.
-  New group and Edit group are full screen with the form centered at 600 dp (`GroupFormContent`,
-  `FormTopBar(maxContentWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as 440 dp
-  dialogs over the current screen (`DialogSceneStrategy` metadata on their entries, decided per
+  The forms (New/Edit group, New/Edit expense) are full screen with the form centered at
+  `FormMaxWidth` (600 dp; `GroupFormContent`, `ExpenseFormContent`, `FormTopBar(maxContentWidth =
+  FormTopBarMaxWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as dialogs (group forms
+  440 dp wide, expense forms 480 dp) over the current screen (`DialogSceneStrategy` metadata on their entries, decided per
   composition so a resized window switches between the two; a click outside doesn't dismiss them).
   The group list is one column on phones and two in phone landscape (no large title) and on
   tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a

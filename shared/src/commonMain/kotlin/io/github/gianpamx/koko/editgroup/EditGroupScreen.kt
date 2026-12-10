@@ -35,12 +35,12 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.ConfirmDeleteDialog
 import io.github.gianpamx.koko.designsystem.component.FormTopBar
+import io.github.gianpamx.koko.designsystem.component.FormTopBarMaxWidth
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.groupform.GroupFormCallbacks
 import io.github.gianpamx.koko.groupform.GroupFormContent
 import io.github.gianpamx.koko.groupform.GroupFormState
-import io.github.gianpamx.koko.groupform.GroupFormTopBarMaxWidth
 import io.github.gianpamx.koko.groupform.GroupIconOption
 import io.github.gianpamx.koko.groupform.ParticipantItem
 import io.github.gianpamx.koko.mapper.drawable
@@ -163,7 +163,7 @@ fun EditGroupScreen(
         title = stringResource(Res.string.edit_group_title),
         actionLabel = stringResource(Res.string.edit_group_save),
         actionEnabled = state.canSave,
-        maxContentWidth = GroupFormTopBarMaxWidth,
+        maxContentWidth = FormTopBarMaxWidth,
         onClose = onClose,
         onAction = onSave,
       )

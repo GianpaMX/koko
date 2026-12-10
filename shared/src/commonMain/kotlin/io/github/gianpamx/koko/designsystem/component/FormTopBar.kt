@@ -76,6 +76,15 @@ fun FormTopBar(
   }
 }
 
+/** How wide a form (New/Edit group, New/Edit expense) gets on a large window (design/README.md). */
+val FormMaxWidth = 600.dp
+
+/**
+ * Its [FormTopBar]'s `maxContentWidth`: the form's plus the room the ✕ and the button sit out from
+ * it, so they line up with the form's edges as in the mockups.
+ */
+val FormTopBarMaxWidth = FormMaxWidth + 64.dp
+
 @Preview
 @Composable
 private fun FormTopBarLightPreview() {

@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.ConfirmDeleteDialog
 import io.github.gianpamx.koko.designsystem.component.FormTopBar
+import io.github.gianpamx.koko.designsystem.component.FormTopBarMaxWidth
 import io.github.gianpamx.koko.expenseform.ExpenseFormCallbacks
 import io.github.gianpamx.koko.expenseform.ExpenseFormContent
 import io.github.gianpamx.koko.expenseform.PreviewExpenseFormState
@@ -99,6 +100,7 @@ fun EditExpenseScreen(
         title = stringResource(Res.string.edit_expense_title),
         actionLabel = stringResource(Res.string.edit_expense_save),
         actionEnabled = state.canSave,
+        maxContentWidth = FormTopBarMaxWidth,
         onClose = onClose,
         onAction = onSave,
       ) {
@@ -163,4 +165,18 @@ private fun EditExpenseDeleteDialogLightPreview() {
 @Composable
 private fun EditExpenseDeleteDialogDarkPreview() {
   KokoTheme(darkTheme = true) { EditExpenseScreen(previewState(isDeleteDialogVisible = true)) }
+}
+
+// Tablet: the form centered at 600dp. Expanded windows show it in a 480dp dialog (KokoNavDisplay).
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun EditExpenseScreenTabletLightPreview() {
+  KokoTheme(darkTheme = false) { EditExpenseScreen(previewState()) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun EditExpenseScreenTabletDarkPreview() {
+  KokoTheme(darkTheme = true) { EditExpenseScreen(previewState()) }
 }

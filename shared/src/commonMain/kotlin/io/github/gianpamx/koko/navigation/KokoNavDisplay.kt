@@ -98,8 +98,8 @@ fun KokoNavDisplay() {
   }
   BoxWithConstraints {
     // design/README.md: on expanded windows the group list and the selected group share the screen
-    // (list-detail), and New group and Edit group open as 440dp dialogs over it instead of full
-    // screen. Deciding it here, per composition, lets a resized window switch between layouts with
+    // (list-detail), and the forms open as dialogs over it instead of full screen: New group and
+    // Edit group 440dp wide, New expense and Edit expense 480dp. Deciding it here, per composition, lets a resized window switch between layouts with
     // the screens' state kept.
     val wide = windowLayout(maxWidth, maxHeight) == WindowLayout.Wide
     val formDialogHeight = (maxHeight - 80.dp).coerceAtMost(820.dp)
@@ -107,7 +107,7 @@ fun KokoNavDisplay() {
     NavDisplay(
       backStack = backStack,
       onBack = { backStack.removeLastOrNull() },
-      // Dialogs first, so New group and Edit group open over the list-detail scene.
+      // Dialogs first, so the forms open over the list-detail scene.
       sceneStrategies = listOf(DialogSceneStrategy(), GroupsListDetail.Strategy(enabled = wide)),
       // The ViewModel store decorator scopes each screen's ViewModel to its entry, so it's cleared
       // when the entry is popped (a reopened New group starts empty).
@@ -133,7 +133,7 @@ fun KokoNavDisplay() {
           )
         }
         entry<NewGroupRoute>(metadata = formMetadata) { route ->
-          FormFrame(wide, formDialogHeight) {
+          FormFrame(wide, GroupFormDialogWidth, formDialogHeight) {
             NewGroupScreen(
               template = route.template,
               onClose = { backStack.removeLastOrNull() },
@@ -163,26 +163,30 @@ fun KokoNavDisplay() {
             },
           )
         }
-        entry<NewExpenseRoute> { route ->
-          NewExpenseScreen(
-            groupId = route.groupId,
-            onClose = { backStack.removeLastOrNull() },
-            // Group detail observes the expenses and scrolls to the new one if it's the newest.
-            onSaved = { backStack.removeLastOrNull() },
-          )
+        entry<NewExpenseRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ExpenseFormDialogWidth, formDialogHeight) {
+            NewExpenseScreen(
+              groupId = route.groupId,
+              onClose = { backStack.removeLastOrNull() },
+              // Group detail observes the expenses and scrolls to the new one if it's the newest.
+              onSaved = { backStack.removeLastOrNull() },
+            )
+          }
         }
-        entry<EditExpenseRoute> { route ->
-          EditExpenseScreen(
-            groupId = route.groupId,
-            expenseId = route.expenseId,
-            // Group detail observes the expenses, so it already shows the change.
-            onClose = { backStack.removeLastOrNull() },
-            onSaved = { backStack.removeLastOrNull() },
-            onDeleted = { backStack.removeLastOrNull() },
-          )
+        entry<EditExpenseRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ExpenseFormDialogWidth, formDialogHeight) {
+            EditExpenseScreen(
+              groupId = route.groupId,
+              expenseId = route.expenseId,
+              // Group detail observes the expenses, so it already shows the change.
+              onClose = { backStack.removeLastOrNull() },
+              onSaved = { backStack.removeLastOrNull() },
+              onDeleted = { backStack.removeLastOrNull() },
+            )
+          }
         }
         entry<EditGroupRoute>(metadata = formMetadata) { route ->
-          FormFrame(wide, formDialogHeight) {
+          FormFrame(wide, GroupFormDialogWidth, formDialogHeight) {
             EditGroupScreen(
               groupId = route.groupId,
               // Group detail observes the group, so it already shows the saved changes.
@@ -210,13 +214,16 @@ private val FormDialogMetadata = DialogSceneStrategy.dialog(
   DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
 )
 
-/** A form screen as it is, or, as a dialog, in a 440dp-wide rounded frame [dialogHeight] tall. */
+private val GroupFormDialogWidth = 440.dp
+private val ExpenseFormDialogWidth = 480.dp
+
+/** A form screen as it is, or, as a dialog, in a rounded frame [dialogWidth] by [dialogHeight]. */
 @Composable
-private fun FormFrame(asDialog: Boolean, dialogHeight: Dp, content: @Composable () -> Unit) {
+private fun FormFrame(asDialog: Boolean, dialogWidth: Dp, dialogHeight: Dp, content: @Composable () -> Unit) {
   if (!asDialog) return content()
   Surface(
     // The dialog isn't under the system bars, so the screen inside mustn't pad for them.
-    modifier = Modifier.size(width = 440.dp, height = dialogHeight).consumeWindowInsets(WindowInsets.safeDrawing),
+    modifier = Modifier.size(width = dialogWidth, height = dialogHeight).consumeWindowInsets(WindowInsets.safeDrawing),
     shape = RoundedCornerShape(28.dp),
     color = MaterialTheme.colorScheme.surface,
     shadowElevation = 8.dp,

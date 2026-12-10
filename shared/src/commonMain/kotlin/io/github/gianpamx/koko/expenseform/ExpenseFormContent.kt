@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,6 +73,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.Avatar
+import io.github.gianpamx.koko.designsystem.component.FormMaxWidth
 import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
@@ -150,29 +152,36 @@ internal fun ExpenseFormContent(
     }
   }
 
+  // Scrolls across the whole width, with the form centered at most 600dp wide (design/README.md).
   Column(
-    modifier = modifier
-      .verticalScroll(rememberScrollState())
-      .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
-    verticalArrangement = Arrangement.spacedBy(20.dp),
+    modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalAlignment = Alignment.Bottom,
+    Column(
+      modifier = Modifier
+        .widthIn(max = FormMaxWidth + 32.dp)
+        .fillMaxWidth()
+        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+      verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-      ExpenseIconButton(state.selectedIcon, state.icons, callbacks.onIconSelect)
-      ExpenseNameField(state.name, callbacks.onNameChange, Modifier.weight(1f).focusRequester(nameFocus))
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Bottom,
+      ) {
+        ExpenseIconButton(state.selectedIcon, state.icons, callbacks.onIconSelect)
+        ExpenseNameField(state.name, callbacks.onNameChange, Modifier.weight(1f).focusRequester(nameFocus))
+      }
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Bottom,
+      ) {
+        DateField(state.date, callbacks.onDateSelect, Modifier.weight(1f))
+        TotalBox(state.total, state.currencyCode, Modifier.weight(1f))
+      }
+      PayerSection(state, callbacks) { key -> amountFocus.getOrPut(key) { FocusRequester() } }
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      ForWhomSection(state, callbacks)
     }
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalAlignment = Alignment.Bottom,
-    ) {
-      DateField(state.date, callbacks.onDateSelect, Modifier.weight(1f))
-      TotalBox(state.total, state.currencyCode, Modifier.weight(1f))
-    }
-    PayerSection(state, callbacks) { key -> amountFocus.getOrPut(key) { FocusRequester() } }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    ForWhomSection(state, callbacks)
   }
 }
 
