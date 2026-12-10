@@ -63,13 +63,9 @@ import koko.shared.generated.resources.join_expired
 import koko.shared.generated.resources.join_offline
 import koko.shared.generated.resources.groups_join_link
 import koko.shared.generated.resources.groups_new_group
-import koko.shared.generated.resources.groups_search
-import koko.shared.generated.resources.groups_settings
 import koko.shared.generated.resources.groups_title
 import koko.shared.generated.resources.ic_group_add
 import koko.shared.generated.resources.ic_link
-import koko.shared.generated.resources.ic_search
-import koko.shared.generated.resources.ic_settings
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -78,8 +74,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun GroupsScreen(
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
-  onSearchClick: () -> Unit = {},
-  onSettingsClick: () -> Unit = {},
 ) {
   val viewModel = koinViewModel<GroupsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,8 +92,6 @@ fun GroupsScreen(
     onJoinLinkChange = viewModel::onJoinLinkChange,
     onJoinConfirm = viewModel::onJoinConfirm,
     onJoinDismiss = viewModel::onJoinDismiss,
-    onSearchClick = onSearchClick,
-    onSettingsClick = onSettingsClick,
   )
 }
 
@@ -112,14 +104,12 @@ fun GroupsScreen(
   onJoinLinkChange: (link: String) -> Unit = {},
   onJoinConfirm: () -> Unit = {},
   onJoinDismiss: () -> Unit = {},
-  onSearchClick: () -> Unit = {},
-  onSettingsClick: () -> Unit = {},
 ) {
   state.join?.let { JoinDialog(it, onJoinLinkChange, onJoinConfirm, onJoinDismiss) }
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
-    topBar = { GroupsHeader(onJoinClick, onSearchClick, onSettingsClick) },
+    topBar = { GroupsHeader(onJoinClick) },
     floatingActionButton = {
       ExtendedFloatingActionButton(
         onClick = onNewGroupClick,
@@ -190,7 +180,7 @@ private val GroupsViewModel.JoinError.message
   }
 
 @Composable
-private fun GroupsHeader(onJoinClick: () -> Unit, onSearchClick: () -> Unit, onSettingsClick: () -> Unit) {
+private fun GroupsHeader(onJoinClick: () -> Unit) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -206,20 +196,6 @@ private fun GroupsHeader(onJoinClick: () -> Unit, onSearchClick: () -> Unit, onS
         Icon(
           painterResource(Res.drawable.ic_link),
           contentDescription = stringResource(Res.string.groups_join),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      IconButton(onClick = onSearchClick) {
-        Icon(
-          painterResource(Res.drawable.ic_search),
-          contentDescription = stringResource(Res.string.groups_search),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      IconButton(onClick = onSettingsClick) {
-        Icon(
-          painterResource(Res.drawable.ic_settings),
-          contentDescription = stringResource(Res.string.groups_settings),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
