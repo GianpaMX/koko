@@ -21,14 +21,6 @@ Koko keeps track of who paid for what in a group (a trip, a flat, a dinner) and 
 fewest payments that settle everyone up. Groups are shared by link and sync live between devices,
 including offline.
 
-<p align="center">
-  <img src="design/Groups.png" alt="Group list" width="200">
-  <img src="design/Group%20%C2%B7%20Expenses.png" alt="Group expenses" width="200">
-  <img src="design/Group%20%C2%B7%20Balances.png" alt="Group balances" width="200">
-  <img src="design/New%20expense.png" alt="New expense" width="200">
-</p>
-<p align="center"><sub>Design mockups from <a href="design/">design/</a>.</sub></p>
-
 ## Features
 
 - **Groups** with a name, icon, currency and participants.
@@ -127,3 +119,6 @@ firebase deploy --only hosting --project <projectId>
 ## License
 
 Koko is released under the [MIT License](LICENSE). Copyright (c) 2026 Juan Russell.
+
+The wordmark uses [Manrope](https://github.com/googlefonts/manrope) Bold, licensed under the
+[SIL Open Font License 1.1](licenses/Manrope-OFL.txt).

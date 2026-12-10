@@ -1,4 +1,5 @@
 <resources>
+    <string name="koko_logo">Koko</string>
     <string name="groups_title">Groups</string>
     <string name="groups_new_group">New group</string>
     <string name="groups_join">Join a group</string>

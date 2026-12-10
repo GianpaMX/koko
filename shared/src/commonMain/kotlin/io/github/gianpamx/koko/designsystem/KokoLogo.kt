@@ -1,9 +1,15 @@
 package io.github.gianpamx.koko.designsystem
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +17,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.koko_logo
+import koko.shared.generated.resources.manrope_bold
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.stringResource
 
 // Geometry of logo/koko-symbol.svg, cropped to the circles: two r=44 circles whose
 // centers are 56 apart, giving a 144x88 mark.
@@ -68,4 +88,47 @@ fun KokoSymbol(modifier: Modifier = Modifier, contentDescription: String? = "Kok
     contentDescription = contentDescription,
     modifier = modifier,
   )
+}
+
+/** The lowercase "koko" wordmark in Manrope Bold, as in logo/koko-wordmark.svg. Decorative. */
+@Composable
+fun KokoWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground) {
+  Text(
+    text = "koko",
+    modifier = modifier.clearAndSetSemantics {},
+    color = color,
+    style = TextStyle(
+      fontFamily = FontFamily(Font(Res.font.manrope_bold, FontWeight.Bold)),
+      fontWeight = FontWeight.Bold,
+      fontSize = 26.sp,
+      letterSpacing = (-0.055).em,
+      lineHeight = 1.em,
+    ),
+  )
+}
+
+/** The symbol and the wordmark side by side, for the group list's top bar. Read out as "Koko". */
+@Composable
+fun KokoLogo(modifier: Modifier = Modifier) {
+  val description = stringResource(Res.string.koko_logo)
+  Row(
+    modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    KokoSymbol(Modifier.size(width = 40.dp, height = 24.dp), contentDescription = null)
+    KokoWordmark()
+  }
+}
+
+@Preview
+@Composable
+private fun KokoLogoLightPreview() {
+  KokoTheme(darkTheme = false) { Surface(color = MaterialTheme.colorScheme.surface) { KokoLogo() } }
+}
+
+@Preview
+@Composable
+private fun KokoLogoDarkPreview() {
+  KokoTheme(darkTheme = true) { Surface(color = MaterialTheme.colorScheme.surface) { KokoLogo() } }
 }

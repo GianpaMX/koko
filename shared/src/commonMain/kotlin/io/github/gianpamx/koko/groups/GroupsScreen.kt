@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.gianpamx.koko.designsystem.KokoLogo
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
@@ -189,9 +190,10 @@ private fun GroupsHeader(onJoinClick: () -> Unit) {
   ) {
     Row(
       modifier = Modifier.fillMaxWidth().height(56.dp),
-      horizontalArrangement = Arrangement.End,
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      KokoLogo()
+      Spacer(Modifier.weight(1f))
       IconButton(onClick = onJoinClick) {
         Icon(
           painterResource(Res.drawable.ic_link),
