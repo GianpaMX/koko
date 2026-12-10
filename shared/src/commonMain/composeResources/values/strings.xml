@@ -1,5 +1,21 @@
 <resources>
     <string name="koko_logo">Koko</string>
+    <string name="koko_lockup">Koko. Share the good stuff.</string>
+    <string name="koko_tagline">Share the good stuff.</string>
+    <string name="welcome_title">Share expenses with anyone</string>
+    <string name="welcome_body">Log who paid, split it fairly, and see who owes whom.</string>
+    <string name="welcome_starting_point">Pick a starting point</string>
+    <string name="welcome_blank_group">Blank group</string>
+    <string name="welcome_join_title">Joining an existing group?</string>
+    <string name="welcome_join_body">Use the link a member shared with you.</string>
+    <string name="template_trip">Trip</string>
+    <string name="template_trip_hint">Travel, road trips</string>
+    <string name="template_home">Home</string>
+    <string name="template_home_hint">Rent, bills</string>
+    <string name="template_night_out">Night out</string>
+    <string name="template_night_out_hint">Dinners, drinks</string>
+    <string name="template_event">Event</string>
+    <string name="template_event_hint">Parties, gifts</string>
     <string name="groups_title">Groups</string>
     <string name="groups_new_group">New group</string>
     <string name="groups_join">Join a group</string>

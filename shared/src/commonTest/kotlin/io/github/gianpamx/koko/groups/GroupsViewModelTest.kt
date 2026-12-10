@@ -36,7 +36,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupsViewModelTest {
@@ -202,5 +204,19 @@ class GroupsViewModelTest {
     advanceUntilIdle()
     assertEquals(JoinError.Offline, viewModel.state.value.join?.error)
     assertNull(viewModel.state.value.joinedGroupId)
+  }
+
+  @Test
+  fun showsWelcomeOnceItKnowsThereAreNoGroups() = runTest(dispatcher) {
+    val viewModel = viewModel()
+    // Not read yet: neither the list nor Welcome.
+    assertFalse(viewModel.state.value.showsWelcome)
+
+    advanceUntilIdle()
+    assertTrue(viewModel.state.value.showsWelcome)
+
+    repository.groups.value = listOf(flat)
+    advanceUntilIdle()
+    assertFalse(viewModel.state.value.showsWelcome)
   }
 }

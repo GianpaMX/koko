@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class NewGroupViewModel(
+  start: NewGroupStart,
   private val createGroup: CreateGroup,
   currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
@@ -37,7 +38,7 @@ class NewGroupViewModel(
 
   // Only touched on the main thread (events come from the UI; onCreate hops back to main), so a
   // plain var is enough and text field edits are reflected synchronously.
-  private var screen = Screen(GroupForm(currency = currencyRepository.default))
+  private var screen = Screen(GroupForm(icon = start.icon, name = start.name, currency = currencyRepository.default))
   private val stateFlow = MutableStateFlow(screen.toState())
   val state: StateFlow<State> = stateFlow
 

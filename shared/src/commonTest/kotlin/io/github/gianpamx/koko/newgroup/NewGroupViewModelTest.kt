@@ -39,7 +39,8 @@ class NewGroupViewModelTest {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  private fun viewModel() = NewGroupViewModel(
+  private fun viewModel(start: NewGroupStart = NewGroupStart()) = NewGroupViewModel(
+    start,
     CreateGroup(repository, FakeMeParticipantRepository(), IdGenerator { "id2" }, IdGenerator { "id${nextId++}" }),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
@@ -209,5 +210,14 @@ class NewGroupViewModelTest {
 
     assertEquals(emptyList(), repository.created)
     assertNull(viewModel.state.value.createdGroupId)
+  }
+
+  @Test
+  fun aStartingPointFillsInItsIconAndNameWithNobodyInIt() = runTest(dispatcher) {
+    val form = viewModel(NewGroupStart(GroupIcon.Flight, "Trip")).state.value.form
+
+    assertEquals(GroupIcon.Flight.drawable, form.selectedIcon)
+    assertEquals("Trip", form.name)
+    assertEquals(emptyList(), form.participants)
   }
 }

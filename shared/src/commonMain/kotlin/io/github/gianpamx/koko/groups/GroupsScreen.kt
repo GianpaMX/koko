@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.designsystem.KokoLogo
+import io.github.gianpamx.koko.newgroup.GroupTemplate
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.AvatarStack
 import io.github.gianpamx.koko.designsystem.component.CurrencyBadge
@@ -75,6 +76,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun GroupsScreen(
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
+  onTemplateClick: (GroupTemplate) -> Unit = {},
 ) {
   val viewModel = koinViewModel<GroupsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,6 +91,7 @@ fun GroupsScreen(
     state = state,
     onGroupClick = onGroupClick,
     onNewGroupClick = onNewGroupClick,
+    onTemplateClick = onTemplateClick,
     onJoinClick = viewModel::onJoinClick,
     onJoinLinkChange = viewModel::onJoinLinkChange,
     onJoinConfirm = viewModel::onJoinConfirm,
@@ -101,12 +104,17 @@ fun GroupsScreen(
   state: GroupsViewModel.State,
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
+  onTemplateClick: (GroupTemplate) -> Unit = {},
   onJoinClick: () -> Unit = {},
   onJoinLinkChange: (link: String) -> Unit = {},
   onJoinConfirm: () -> Unit = {},
   onJoinDismiss: () -> Unit = {},
 ) {
   state.join?.let { JoinDialog(it, onJoinLinkChange, onJoinConfirm, onJoinDismiss) }
+  if (state.showsWelcome) {
+    WelcomeContent(onTemplateClick, onBlankGroupClick = onNewGroupClick, onJoinClick = onJoinClick)
+    return
+  }
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
@@ -322,4 +330,32 @@ private fun GroupsScreenJoinLightPreview() {
 @Composable
 private fun GroupsScreenJoinDarkPreview() {
   KokoTheme(darkTheme = true) { GroupsScreen(PreviewJoinState) }
+}
+
+private val PreviewWelcomeState = GroupsViewModel.State(isLoaded = true)
+
+@Preview
+@Composable
+private fun GroupsScreenWelcomeLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview
+@Composable
+private fun GroupsScreenWelcomeDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeState) }
+}
+
+private val PreviewWelcomeJoinState = PreviewWelcomeState.copy(join = GroupsViewModel.Join())
+
+@Preview
+@Composable
+private fun GroupsScreenWelcomeJoinLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewWelcomeJoinState) }
+}
+
+@Preview
+@Composable
+private fun GroupsScreenWelcomeJoinDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeJoinState) }
 }

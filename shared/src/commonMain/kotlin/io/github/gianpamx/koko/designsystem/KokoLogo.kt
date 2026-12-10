@@ -2,6 +2,8 @@ package io.github.gianpamx.koko.designsystem
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +26,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.inter_medium
+import koko.shared.generated.resources.koko_lockup
 import koko.shared.generated.resources.koko_logo
+import koko.shared.generated.resources.koko_tagline
 import koko.shared.generated.resources.manrope_bold
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
@@ -92,7 +98,11 @@ fun KokoSymbol(modifier: Modifier = Modifier, contentDescription: String? = "Kok
 
 /** The lowercase "koko" wordmark in Manrope Bold, as in logo/koko-wordmark.svg. Decorative. */
 @Composable
-fun KokoWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground) {
+fun KokoWordmark(
+  modifier: Modifier = Modifier,
+  color: Color = MaterialTheme.colorScheme.onBackground,
+  fontSize: TextUnit = 26.sp,
+) {
   Text(
     text = "koko",
     modifier = modifier.clearAndSetSemantics {},
@@ -100,7 +110,7 @@ fun KokoWordmark(modifier: Modifier = Modifier, color: Color = MaterialTheme.col
     style = TextStyle(
       fontFamily = FontFamily(Font(Res.font.manrope_bold, FontWeight.Bold)),
       fontWeight = FontWeight.Bold,
-      fontSize = 26.sp,
+      fontSize = fontSize,
       letterSpacing = (-0.055).em,
       lineHeight = 1.em,
     ),
@@ -121,6 +131,34 @@ fun KokoLogo(modifier: Modifier = Modifier) {
   }
 }
 
+/**
+ * The full lockup: symbol, wordmark and the "Share the good stuff." tagline (Inter Medium), stacked,
+ * as in logo/koko-lockup.svg. For Welcome. Read out as one image.
+ */
+@Composable
+fun KokoLockup(modifier: Modifier = Modifier) {
+  val description = stringResource(Res.string.koko_lockup)
+  val ink = MaterialTheme.colorScheme.onBackground
+  Column(
+    modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    KokoSymbol(Modifier.size(width = 116.dp, height = 70.dp), contentDescription = null)
+    KokoWordmark(Modifier.padding(top = 14.dp), color = ink, fontSize = 60.sp)
+    Text(
+      text = stringResource(Res.string.koko_tagline),
+      modifier = Modifier.padding(top = 8.dp),
+      color = ink,
+      style = TextStyle(
+        fontFamily = FontFamily(Font(Res.font.inter_medium, FontWeight.Medium)),
+        fontWeight = FontWeight.Medium,
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+      ),
+    )
+  }
+}
+
 @Preview
 @Composable
 private fun KokoLogoLightPreview() {
@@ -131,4 +169,16 @@ private fun KokoLogoLightPreview() {
 @Composable
 private fun KokoLogoDarkPreview() {
   KokoTheme(darkTheme = true) { Surface(color = MaterialTheme.colorScheme.surface) { KokoLogo() } }
+}
+
+@Preview
+@Composable
+private fun KokoLockupLightPreview() {
+  KokoTheme(darkTheme = false) { Surface(color = MaterialTheme.colorScheme.surface) { KokoLockup() } }
+}
+
+@Preview
+@Composable
+private fun KokoLockupDarkPreview() {
+  KokoTheme(darkTheme = true) { Surface(color = MaterialTheme.colorScheme.surface) { KokoLockup() } }
 }

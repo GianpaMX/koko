@@ -34,13 +34,19 @@ import koko.shared.generated.resources.new_group_who_are_you
 import koko.shared.generated.resources.new_group_who_are_you_body
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun NewGroupScreen(
+  template: GroupTemplate? = null,
   onClose: () -> Unit = {},
   onCreated: (groupId: String) -> Unit = {},
 ) {
-  val viewModel = koinViewModel<NewGroupViewModel>()
+  val start = NewGroupStart(
+    icon = template?.icon ?: GroupIcon.Landscape,
+    name = template?.let { stringResource(it.title) }.orEmpty(),
+  )
+  val viewModel = koinViewModel<NewGroupViewModel> { parametersOf(start) }
   val state by viewModel.state.collectAsStateWithLifecycle()
   val currentOnCreated by rememberUpdatedState(onCreated)
   LaunchedEffect(state.createdGroupId) {

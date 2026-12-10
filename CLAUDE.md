@@ -9,7 +9,9 @@ Koko is an expense-sharing app (groups, participants, expenses, balances, settle
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
 Wasm). Package: `io.github.gianpamx.koko`.
 
-Current state: the theme, logo, Navigation 3, the group list screen (`groups/`), the New group
+Current state: the theme, logo, Navigation 3, the group list screen (`groups/`; with no groups on
+the device it shows Welcome instead, `WelcomeContent`, whose starting points open New group from a
+`GroupTemplate` via `NewGroupRoute(template)`), the New group
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
@@ -278,6 +280,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   When adding one from Google's Android export, remove `android:tint="?attr/…"` and replace
   `@android:color/white` with `#FFFFFFFF`: the Compose resources parser crashes at runtime on both.
 - **Strings** go in `composeResources/values/strings.xml`, not inline.
+- **Fonts** go in `composeResources/font/` with their license in `licenses/`: Manrope Bold (the
+  wordmark) and Inter Medium (the lockup's tagline), static instances cut from Google Fonts'
+  variable fonts with fontTools. Everything else uses `KokoTypography`.
 
 ## Design spec (`design/`)
 

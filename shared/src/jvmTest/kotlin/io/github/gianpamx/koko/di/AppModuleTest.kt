@@ -11,6 +11,7 @@ import io.github.gianpamx.koko.domain.usecase.UpdateGroup
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import io.github.gianpamx.koko.newgroup.NewGroupStart
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
@@ -20,8 +21,9 @@ class AppModuleTest {
   @OptIn(KoinExperimentalAPI::class)
   @Test
   fun everyDefinitionCanBeResolved() {
-    // GroupLinks' host and JoinGroupViewModel's ids are plain Strings, given in their definitions.
-    appModule.verify(extraTypes = listOf(String::class))
+    // GroupLinks' host and JoinGroupViewModel's ids are plain Strings, given in their definitions;
+    // NewGroupStart is passed to NewGroupViewModel as a parameter.
+    appModule.verify(extraTypes = listOf(String::class, NewGroupStart::class))
   }
 
   // verify() can't see inside `factory { … }` lambdas, so the use cases taking named id generators

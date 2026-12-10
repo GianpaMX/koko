@@ -120,5 +120,6 @@ firebase deploy --only hosting --project <projectId>
 
 Koko is released under the [MIT License](LICENSE). Copyright (c) 2026 Juan Russell.
 
-The wordmark uses [Manrope](https://github.com/googlefonts/manrope) Bold, licensed under the
-[SIL Open Font License 1.1](licenses/Manrope-OFL.txt).
+The logo uses [Manrope](https://github.com/googlefonts/manrope) Bold and
+[Inter](https://github.com/rsms/inter) Medium, both licensed under the SIL Open Font License 1.1
+([Manrope](licenses/Manrope-OFL.txt), [Inter](licenses/Inter-OFL.txt)).

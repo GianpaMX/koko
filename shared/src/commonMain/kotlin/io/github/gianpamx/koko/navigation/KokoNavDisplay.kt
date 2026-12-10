@@ -17,6 +17,7 @@ import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import io.github.gianpamx.koko.sharing.GroupLinks
+import io.github.gianpamx.koko.newgroup.GroupTemplate
 import io.github.gianpamx.koko.sharing.IncomingLinks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -27,8 +28,9 @@ import org.koin.compose.koinInject
 @Serializable
 data object GroupsRoute : NavKey
 
+/** New group, blank or from one of Welcome's starting points. */
 @Serializable
-data object NewGroupRoute : NavKey
+data class NewGroupRoute(val template: GroupTemplate? = null) : NavKey
 
 @Serializable
 data class GroupDetailRoute(val groupId: String) : NavKey
@@ -91,11 +93,13 @@ fun KokoNavDisplay() {
       entry<GroupsRoute> {
         GroupsScreen(
           onGroupClick = { backStack.add(GroupDetailRoute(it)) },
-          onNewGroupClick = { backStack.add(NewGroupRoute) },
+          onNewGroupClick = { backStack.add(NewGroupRoute()) },
+          onTemplateClick = { backStack.add(NewGroupRoute(it)) },
         )
       }
-      entry<NewGroupRoute> {
+      entry<NewGroupRoute> { route ->
         NewGroupScreen(
+          template = route.template,
           onClose = { backStack.removeLastOrNull() },
           onCreated = { backStack.removeLastOrNull() },
         )

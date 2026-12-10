@@ -35,7 +35,12 @@ class GroupsViewModel(
     val join: Join? = null,
     /** A group just joined through [join], to open; cleared with [onJoinedGroupOpened]. */
     val joinedGroupId: String? = null,
-  )
+    /** The groups have been read once; until then the screen is neither the list nor Welcome. */
+    val isLoaded: Boolean = false,
+  ) {
+    /** No groups on this device: Welcome shows in place of the list. */
+    val showsWelcome: Boolean get() = isLoaded && groups.isEmpty()
+  }
 
   /** The "Join a group" dialog: what was pasted into it, and why it can't be joined, if so. */
   data class Join(
@@ -78,7 +83,7 @@ class GroupsViewModel(
     viewModelScope.launch(dispatchers.io) {
       getGroupSummaries().collect { summaries ->
         stateFlow.update { state ->
-          state.copy(groups = summaries.map { it.toGroupItem(currencyRepository) })
+          state.copy(groups = summaries.map { it.toGroupItem(currencyRepository) }, isLoaded = true)
         }
       }
     }
