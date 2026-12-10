@@ -6,6 +6,8 @@
     <string name="welcome_body">Log who paid, split it fairly, and see who owes whom.</string>
     <string name="welcome_starting_point">Pick a starting point</string>
     <string name="welcome_blank_group">Blank group</string>
+    <string name="welcome_get_started">Get started</string>
+    <string name="welcome_get_started_body">Pick a starting point. You can rename it and add people next.</string>
     <string name="welcome_join_title">Joining an existing group?</string>
     <string name="welcome_join_body">Use the link a member shared with you.</string>
     <string name="template_trip">Trip</string>

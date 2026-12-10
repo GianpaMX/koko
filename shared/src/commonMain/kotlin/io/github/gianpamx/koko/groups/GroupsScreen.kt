@@ -359,3 +359,41 @@ private fun GroupsScreenWelcomeJoinLightPreview() {
 private fun GroupsScreenWelcomeJoinDarkPreview() {
   KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeJoinState) }
 }
+
+// Welcome at design/README.md's other window sizes: phone landscape, tablet, tablet landscape.
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun GroupsScreenWelcomeLandscapeLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun GroupsScreenWelcomeLandscapeDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun GroupsScreenWelcomeTabletLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun GroupsScreenWelcomeTabletDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun GroupsScreenWelcomeWideLightPreview() {
+  KokoTheme(darkTheme = false) { GroupsScreen(PreviewWelcomeState) }
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun GroupsScreenWelcomeWideDarkPreview() {
+  KokoTheme(darkTheme = true) { GroupsScreen(PreviewWelcomeState) }
+}

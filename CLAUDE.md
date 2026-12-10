@@ -288,17 +288,21 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 
 `design/README.md` is the product spec and must be read before implementing any screen. Key points:
 
-- Each `design/*.dc.html` is one phone screen mockup (390×844 dp). Treat it as a spec to rebuild
-  natively in Compose with Material 3, not code to port. Layout/styling is the markup inside
-  `<x-dc>`; state, sample data, derived values and handlers are in `renderVals()` in the
-  `<script type="text/x-dc">` block.
-- Screens: group list (`Main`), new/edit group, group detail with Expenses and Balances tabs, add
-  participant, new/edit expense.
-- Each mockup also has a rendered screenshot (`design/*.png`) to compare the built screen against.
+- Each `design/*.dc.html` is a screen source: phone portrait (390×844 dp) unless its name says
+  otherwise (`WelcomeL`, `WelcomeTablet`, `WelcomeWide`, `GroupsWide`). `design/sizes/` only places
+  those sources at other window sizes. Treat them as a spec to rebuild natively in Compose with
+  Material 3, not code to port. Layout/styling is the markup inside `<x-dc>`; state, sample data,
+  derived values and handlers are in `renderVals()` in the `<script type="text/x-dc">` block.
+- Adaptive layouts: the README's table says which source each window size uses. Screens pick one
+  with `windowLayout(width, height)` (`designsystem/WindowLayout.kt`, Material's breakpoints:
+  height < 480 dp → `Landscape`, else width ≥ 840 → `Wide`, ≥ 600 → `Tablet`, else `Phone`) from
+  the space they get (`BoxWithConstraints`). Welcome (`groups/WelcomeContent.kt`) does all four.
+- Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
+  and Balances tabs (and `EmptyGroup`), new/edit expense.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping
   table is in the README. Don't port the mockup's `scheme()` function. The mockups are rendered from
-  a green seed, so their exact colors won't match the app; see Conventions for the theme rule.
-  Participant avatar colors are user-chosen and fixed, not from the scheme.
+  the lavender brand seed `#A99BDB`; the app's own fallback scheme isn't regenerated from it yet, so
+  exact colors won't match. Participant avatar colors are user-chosen and fixed, not from the scheme.
 - Use `MaterialTheme.typography` roles rather than raw px sizes where they match. Icons are Material
   Symbols Outlined referenced by name.
 - Data model: `Group` (id, name, description, icon, currency, participants, `meParticipantId`),

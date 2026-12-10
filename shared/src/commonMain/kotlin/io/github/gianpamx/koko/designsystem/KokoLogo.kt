@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -131,29 +132,47 @@ fun KokoLogo(modifier: Modifier = Modifier) {
   }
 }
 
+/** How big [KokoLockup] is drawn: Welcome sizes it to the window (design/Welcome*.dc.html). */
+data class LockupSize(
+  val symbolWidth: Dp,
+  val symbolHeight: Dp,
+  val wordmarkSize: TextUnit,
+  val wordmarkGap: Dp,
+  val taglineSize: TextUnit,
+  val taglineLineHeight: TextUnit,
+  val taglineGap: Dp,
+) {
+  companion object {
+    val Phone = LockupSize(116.dp, 70.dp, 60.sp, 14.dp, 17.sp, 24.sp, 8.dp)
+    val Landscape = LockupSize(76.dp, 46.dp, 44.sp, 8.dp, 15.sp, 20.sp, 4.dp)
+    val Tablet = LockupSize(150.dp, 91.dp, 80.sp, 18.dp, 20.sp, 28.sp, 10.dp)
+    val Wide = LockupSize(160.dp, 97.dp, 88.sp, 20.dp, 22.sp, 30.sp, 10.dp)
+  }
+}
+
 /**
  * The full lockup: symbol, wordmark and the "Share the good stuff." tagline (Inter Medium), stacked,
  * as in logo/koko-lockup.svg. For Welcome. Read out as one image.
  */
 @Composable
-fun KokoLockup(modifier: Modifier = Modifier) {
+fun KokoLockup(modifier: Modifier = Modifier, size: LockupSize = LockupSize.Phone) {
   val description = stringResource(Res.string.koko_lockup)
   val ink = MaterialTheme.colorScheme.onBackground
   Column(
     modifier = modifier.clearAndSetSemantics { contentDescription = description },
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    KokoSymbol(Modifier.size(width = 116.dp, height = 70.dp), contentDescription = null)
-    KokoWordmark(Modifier.padding(top = 14.dp), color = ink, fontSize = 60.sp)
+    KokoSymbol(Modifier.size(width = size.symbolWidth, height = size.symbolHeight), contentDescription = null)
+    KokoWordmark(Modifier.padding(top = size.wordmarkGap), color = ink, fontSize = size.wordmarkSize)
     Text(
       text = stringResource(Res.string.koko_tagline),
-      modifier = Modifier.padding(top = 8.dp),
+      modifier = Modifier.padding(top = size.taglineGap),
       color = ink,
       style = TextStyle(
         fontFamily = FontFamily(Font(Res.font.inter_medium, FontWeight.Medium)),
         fontWeight = FontWeight.Medium,
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
+        fontSize = size.taglineSize,
+        lineHeight = size.taglineLineHeight,
       ),
     )
   }
