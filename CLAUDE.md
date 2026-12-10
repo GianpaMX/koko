@@ -301,6 +301,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `FormTopBar(maxContentWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as 440 dp
   dialogs over the current screen (`DialogSceneStrategy` metadata on their entries, decided per
   composition so a resized window switches between the two; a click outside doesn't dismiss them).
+  The group list is one column on phones and two in phone landscape (no large title) and on
+  tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a
+  `SceneStrategy` that, when the back stack ends in `GroupsRoute` or `GroupsRoute, GroupDetailRoute`,
+  composes the list's entry with the detail's entry handed to it (`LocalGroupDetailPane` →
+  `GroupsScreen(detailPane)`), which draws it in an outlined pane; Group detail there has no back
+  arrow (`inPane`). The selected group is still the `GroupDetailRoute`, so links, deletes and
+  resizing need nothing special; picking another one replaces it rather than stacking, and the
+  first group is picked once if none is.
 - Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
   and Balances tabs (and `EmptyGroup`), new/edit expense.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping

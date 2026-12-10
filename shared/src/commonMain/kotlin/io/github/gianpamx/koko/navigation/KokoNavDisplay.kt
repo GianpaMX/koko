@@ -27,6 +27,7 @@ import io.github.gianpamx.koko.designsystem.windowLayout
 import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
+import io.github.gianpamx.koko.groups.GroupDetailPane
 import io.github.gianpamx.koko.groups.GroupsScreen
 import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
@@ -96,32 +97,43 @@ fun KokoNavDisplay() {
     }
   }
   BoxWithConstraints {
-    // design/README.md: on expanded windows New group and Edit group open as 440dp dialogs over the
-    // current screen instead of full screen. Deciding it here, per composition, lets a resized window
-    // switch between the two with the form's state kept.
+    // design/README.md: on expanded windows the group list and the selected group share the screen
+    // (list-detail), and New group and Edit group open as 440dp dialogs over it instead of full
+    // screen. Deciding it here, per composition, lets a resized window switch between layouts with
+    // the screens' state kept.
+    val wide = windowLayout(maxWidth, maxHeight) == WindowLayout.Wide
     val formDialogHeight = (maxHeight - 80.dp).coerceAtMost(820.dp)
-    val formsAsDialogs = windowLayout(maxWidth, maxHeight) == WindowLayout.Wide
-    val formMetadata = if (formsAsDialogs) FormDialogMetadata else emptyMap()
+    val formMetadata = if (wide) FormDialogMetadata else emptyMap()
     NavDisplay(
       backStack = backStack,
       onBack = { backStack.removeLastOrNull() },
+      // Dialogs first, so New group and Edit group open over the list-detail scene.
+      sceneStrategies = listOf(DialogSceneStrategy(), GroupsListDetail.Strategy(enabled = wide)),
       // The ViewModel store decorator scopes each screen's ViewModel to its entry, so it's cleared
       // when the entry is popped (a reopened New group starts empty).
-      sceneStrategies = listOf(DialogSceneStrategy()),
       entryDecorators = listOf(
         rememberSaveableStateHolderNavEntryDecorator(),
         rememberViewModelStoreNavEntryDecorator(),
       ),
       entryProvider = entryProvider {
-        entry<GroupsRoute> {
+        entry<GroupsRoute>(metadata = GroupsListDetail.listPane()) {
+          val pane = LocalGroupDetailPane.current
           GroupsScreen(
-            onGroupClick = { backStack.add(GroupDetailRoute(it)) },
+            detailPane = pane?.let {
+              GroupDetailPane(selectedGroupId = backStack.groupBesideList()?.groupId, content = it.content)
+            },
+            onGroupClick = { groupId ->
+              // Beside the list, another group takes the place of the one shown, so back doesn't walk
+              // through every group looked at.
+              if (pane != null) backStack.removeAll { it is GroupDetailRoute }
+              backStack.add(GroupDetailRoute(groupId))
+            },
             onNewGroupClick = { backStack.add(NewGroupRoute()) },
             onTemplateClick = { backStack.add(NewGroupRoute(it)) },
           )
         }
         entry<NewGroupRoute>(metadata = formMetadata) { route ->
-          FormFrame(formsAsDialogs, formDialogHeight) {
+          FormFrame(wide, formDialogHeight) {
             NewGroupScreen(
               template = route.template,
               onClose = { backStack.removeLastOrNull() },
@@ -129,9 +141,10 @@ fun KokoNavDisplay() {
             )
           }
         }
-        entry<GroupDetailRoute> { route ->
+        entry<GroupDetailRoute>(metadata = GroupsListDetail.detailPane()) { route ->
           GroupDetailScreen(
             groupId = route.groupId,
+            inPane = LocalInGroupDetailPane.current,
             onBack = { backStack.removeLastOrNull() },
             onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
             onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
@@ -169,7 +182,7 @@ fun KokoNavDisplay() {
           )
         }
         entry<EditGroupRoute>(metadata = formMetadata) { route ->
-          FormFrame(formsAsDialogs, formDialogHeight) {
+          FormFrame(wide, formDialogHeight) {
             EditGroupScreen(
               groupId = route.groupId,
               // Group detail observes the group, so it already shows the saved changes.
@@ -210,3 +223,7 @@ private fun FormFrame(asDialog: Boolean, dialogHeight: Dp, content: @Composable 
     content = content,
   )
 }
+
+/** The group right above the group list: the one list-detail shows beside it. */
+private fun List<NavKey>.groupBesideList(): GroupDetailRoute? =
+  getOrNull(indexOf(GroupsRoute) + 1) as? GroupDetailRoute

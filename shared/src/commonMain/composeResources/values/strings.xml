@@ -20,6 +20,7 @@
     <string name="template_event_hint">Parties, gifts</string>
     <string name="groups_title">Groups</string>
     <string name="groups_new_group">New group</string>
+    <string name="groups_pick_group">Pick a group to see its expenses and balances</string>
     <string name="groups_join">Join a group</string>
     <string name="groups_join_body">Paste the link someone shared with you.</string>
     <string name="groups_join_link">Link</string>

@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groupdetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,6 +118,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun GroupDetailScreen(
   groupId: String,
+  /** In the group list's list-detail pane (wide windows), where it has no back arrow. */
+  inPane: Boolean = false,
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
@@ -135,6 +138,7 @@ fun GroupDetailScreen(
   GroupDetailScreen(
     state = state,
     snackbarHostState = snackbarHostState,
+    inPane = inPane,
     onBack = onBack,
     onEditClick = onEditClick,
     onShareClick = { text ->
@@ -157,6 +161,7 @@ fun GroupDetailScreen(
 fun GroupDetailScreen(
   state: GroupDetailViewModel.State,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+  inPane: Boolean = false,
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
   /** Shares [text], which invites someone to the group with its link. */
@@ -180,7 +185,13 @@ fun GroupDetailScreen(
     containerColor = MaterialTheme.colorScheme.surface,
     snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
-      GroupDetailTopBar(name, state.header?.isPending == true, onBack, onEditClick, onShareClick = { onShareClick(shareText) })
+      GroupDetailTopBar(
+        name,
+        state.header?.isPending == true,
+        onBack = onBack.takeUnless { inPane },
+        onEditClick,
+        onShareClick = { onShareClick(shareText) },
+      )
     },
     floatingActionButton = {
       // Only on Expenses: the Balances tab has none.
@@ -285,7 +296,8 @@ private fun WhoAreYouDialog(
 private fun GroupDetailTopBar(
   name: String,
   isPending: Boolean,
-  onBack: () -> Unit,
+  /** Null in the list-detail pane: no back arrow, just the pane's inset (design/Group, `pane`). */
+  onBack: (() -> Unit)?,
   onEditClick: () -> Unit,
   onShareClick: () -> Unit,
 ) {
@@ -297,11 +309,15 @@ private fun GroupDetailTopBar(
       }
     },
     navigationIcon = {
-      IconButton(onClick = onBack) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_arrow_back),
-          contentDescription = stringResource(Res.string.group_detail_back),
-        )
+      if (onBack == null) {
+        Spacer(Modifier.width(12.dp))
+      } else {
+        IconButton(onClick = onBack) {
+          Icon(
+            painter = painterResource(Res.drawable.ic_arrow_back),
+            contentDescription = stringResource(Res.string.group_detail_back),
+          )
+        }
       }
     },
     actions = {
@@ -580,7 +596,8 @@ private val Tab.icon
     Tab.Balances -> Res.drawable.ic_account_balance_wallet
   }
 
-private val PreviewState = SampleGroupSummaries.first().let { oaxaca ->
+/** Oaxaca from the sample data; the group list's list-detail previews show it in their pane too. */
+internal val GroupDetailPreviewState = SampleGroupSummaries.first().let { oaxaca ->
   val currencies = CurrencyRepository()
   GroupDetailViewModel.State(
     header = oaxaca.toHeader(currencies),
@@ -596,41 +613,41 @@ private val PreviewState = SampleGroupSummaries.first().let { oaxaca ->
 @Preview
 @Composable
 private fun GroupDetailScreenLightPreview() {
-  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewState) }
+  KokoTheme(darkTheme = false) { GroupDetailScreen(GroupDetailPreviewState) }
 }
 
 @Preview
 @Composable
 private fun GroupDetailScreenDarkPreview() {
-  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState) }
+  KokoTheme(darkTheme = true) { GroupDetailScreen(GroupDetailPreviewState) }
 }
 
 @Preview
 @Composable
 private fun GroupDetailNoExpensesLightPreview() {
-  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewState.copy(expenses = emptyList())) }
+  KokoTheme(darkTheme = false) { GroupDetailScreen(GroupDetailPreviewState.copy(expenses = emptyList())) }
 }
 
 @Preview
 @Composable
 private fun GroupDetailNoExpensesDarkPreview() {
-  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(expenses = emptyList())) }
+  KokoTheme(darkTheme = true) { GroupDetailScreen(GroupDetailPreviewState.copy(expenses = emptyList())) }
 }
 
 @Preview
 @Composable
 private fun GroupDetailBalancesLightPreview() {
-  KokoTheme(darkTheme = false) { GroupDetailScreen(PreviewState.copy(selectedTab = Tab.Balances)) }
+  KokoTheme(darkTheme = false) { GroupDetailScreen(GroupDetailPreviewState.copy(selectedTab = Tab.Balances)) }
 }
 
 @Preview
 @Composable
 private fun GroupDetailBalancesDarkPreview() {
-  KokoTheme(darkTheme = true) { GroupDetailScreen(PreviewState.copy(selectedTab = Tab.Balances)) }
+  KokoTheme(darkTheme = true) { GroupDetailScreen(GroupDetailPreviewState.copy(selectedTab = Tab.Balances)) }
 }
 
 /** As a group opens on a device that doesn't know who it is yet, with Sofía picked. */
-private val PreviewWhoAreYouState = PreviewState.copy(
+private val PreviewWhoAreYouState = GroupDetailPreviewState.copy(
   whoAreYou = GroupDetailViewModel.WhoAreYou(
     options = PreviewBalances.group.participants.map {
       GroupDetailViewModel.MeOption(it.id, it.toAvatar(), it.name.substringBefore(' '))
