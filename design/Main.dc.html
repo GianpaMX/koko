@@ -23,7 +23,7 @@ a{color:inherit;text-decoration:none}
 input::placeholder{opacity:.7}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; background: {{c.sf}}; color: {{c.on}}">
+<div style="width: {{w}}; height: {{h}}; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; background: {{c.sf}}; color: {{c.on}}">
   <header style="flex-shrink: 0; padding: 8px 4px 0 16px">
     <div style="height: 56px; display: flex; align-items: center">
       <span role="img" aria-label="Koko" style="display: flex; align-items: center; gap: 8px">
@@ -36,12 +36,14 @@ input::placeholder{opacity:.7}
       <button aria-label="Search groups" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">search</span></button>
       <button aria-label="Settings" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">settings</span></button>
     </div>
-    <h1 style="margin: 0; padding: 4px 0 20px; font-size: 32px; line-height: 40px; font-weight: 400">Groups</h1>
+    <sc-if value="{{showTitle}}" hint-placeholder-val="{{true}}">
+      <h1 style="margin: 0; padding: 4px 0 20px; font-size: 32px; line-height: 40px; font-weight: 400">Groups</h1>
+    </sc-if>
   </header>
 
-  <main class="scroll" style="flex: 1; overflow-y: auto; padding: 0 16px 104px; display: flex; flex-direction: column; gap: 12px">
+  <main class="scroll" style="flex: 1; overflow-y: auto; padding: 0 16px 104px; display: grid; grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); align-content: start; gap: 12px">
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
-      <a href="Group.dc.html" style="display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 16px; background: {{c.s1}}">
+      <a href="{{detailHref}}" style="display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 16px; background: {{c.s1}}">
         <div style="display: flex; gap: 16px; align-items: center">
           <span style="width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: {{g.bg}}; color: {{g.fg}}"><span class="ms" aria-hidden="true" style="font-size: 28px">{{g.icon}}</span></span>
           <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
@@ -66,7 +68,7 @@ input::placeholder{opacity:.7}
     </sc-for>
   </main>
 
-  <a href="NewGroup.dc.html" style="position: absolute; right: 16px; bottom: 16px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)"><span class="ms" aria-hidden="true">group_add</span>New group</a>
+  <a href="{{newHref}}" style="position: absolute; right: 16px; bottom: 16px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)"><span class="ms" aria-hidden="true">group_add</span>New group</a>
 
   <sc-if value="{{joining}}" hint-placeholder-val="{{false}}">
     <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.32)">
@@ -92,7 +94,7 @@ input::placeholder{opacity:.7}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#A99BDB","options":["#A99BDB","#2E7D5B","#3A5BD9","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#A99BDB","options":["#A99BDB","#2E7D5B","#3A5BD9","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"w":{"editor":null},"h":{"editor":null},"cols":{"editor":null},"detailHref":{"editor":null},"newHref":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   scheme(seed, dark) {
     const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -141,8 +143,59 @@ class Component extends DCLogic {
       ana: { id: 'ana', name: 'Ana López', init: 'AL', bg: '#FFD8E4', fg: '#3E001D' },
       luis: { id: 'luis', name: 'Luis Méndez', init: 'LM', bg: '#D3E3FD', fg: '#041E49' },
       sofia: { id: 'sofia', name: 'Sofía Ruiz', init: 'SR', bg: '#C4EED0', fg: '#0A3818' },
-      diego: { id: 'diego', name: 'Diego Paredes', init: 'DP', bg: '#FFDDB3', fg: '#3D2400' }
+      diego: { id: 'diego', name: 'Diego Paredes', init: 'DP', bg: '#FFDDB3', fg: '#3D2400' },
+      mg: { id: 'mg', name: 'Mariana Gil', init: 'MG', bg: '#E8DEF8', fg: '#21005D' },
+      pablo: { id: 'pablo', name: 'Pablo Ríos', init: 'PR', bg: '#C2E7FF', fg: '#001D35' },
+      carla: { id: 'carla', name: 'Carla Vega', init: 'CV', bg: '#FFDAD6', fg: '#410002' }
     };
+  }
+  groupsData() {
+    const all = ['ana', 'luis', 'sofia', 'diego'];
+    const flat = ['luis', 'sofia', 'mg'];
+    const padel = ['luis', 'diego', 'ana', 'sofia', 'pablo', 'carla'];
+    return [
+      { id: 'oaxaca', name: 'Oaxaca road trip', desc: 'Long weekend in the valley · mezcal, ruins, tlayudas', icon: 'landscape', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: all, expenses: [
+        { name: 'Monte Albán tickets', icon: 'confirmation_number', date: 'Sat, Nov 9', paid: { sofia: 380 }, forWhom: all },
+        { name: 'Mezcal tasting', icon: 'local_bar', date: 'Fri, Nov 8', paid: { ana: 1400, sofia: 1000 }, forWhom: all },
+        { name: 'Gas', icon: 'local_gas_station', date: 'Fri, Nov 8', paid: { luis: 1200 }, forWhom: all },
+        { name: 'Tlayudas dinner', icon: 'restaurant', date: 'Thu, Nov 7', paid: { luis: 960 }, forWhom: ['ana', 'luis', 'sofia'] },
+        { name: 'Airbnb in Centro', icon: 'bed', date: 'Thu, Nov 7', paid: { diego: 6800 }, forWhom: all }] },
+      { id: 'flat', name: 'Flat 4B', desc: 'Rent, groceries and utilities', icon: 'home', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: flat, expenses: [
+        { name: 'Groceries', icon: 'shopping_cart', date: 'Sat, Dec 6', paid: { sofia: 3215.5 }, forWhom: flat },
+        { name: 'Electricity & water', icon: 'bolt', date: 'Wed, Dec 3', paid: { mg: 1850 }, forWhom: flat },
+        { name: 'Internet', icon: 'wifi', date: 'Tue, Dec 2', paid: { luis: 1150 }, forWhom: flat },
+        { name: 'December rent', icon: 'key', date: 'Mon, Dec 1', paid: { luis: 32000 }, forWhom: flat }] },
+      { id: 'berlin', name: 'Berlin conference', desc: 'Flights, hotel and dinners', icon: 'flight', cur: 'EUR', curName: 'Euro', sym: '€', members: ['ana', 'diego'], expenses: [
+        { name: 'Dinner at Markthalle', icon: 'restaurant', date: 'Thu, Sep 18', paid: { ana: 96.4 }, forWhom: ['ana', 'diego'] },
+        { name: 'Train tickets', icon: 'train', date: 'Tue, Sep 16', paid: { ana: 348 }, forWhom: ['ana', 'diego'] },
+        { name: 'Hotel', icon: 'bed', date: 'Mon, Sep 15', paid: { diego: 840 }, forWhom: ['ana', 'diego'] }] },
+      { id: 'padel', name: 'Friday padel', desc: 'Court rental and post-game tacos', icon: 'sports_tennis', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: padel, expenses: [
+        { name: 'Post-game tacos', icon: 'lunch_dining', date: 'Fri, Dec 5', paid: { diego: 1860 }, forWhom: padel },
+        { name: 'Court rental', icon: 'sports_tennis', date: 'Fri, Dec 5', paid: { luis: 2400 }, forWhom: padel },
+        { name: 'New balls', icon: 'sports_baseball', date: 'Fri, Nov 28', paid: { ana: 600 }, forWhom: padel }] }
+    ];
+  }
+  balances(g) {
+    const paid = {}, spent = {};
+    g.members.forEach(id => { paid[id] = 0; spent[id] = 0; });
+    g.expenses.forEach(e => {
+      let t = 0;
+      Object.keys(e.paid).forEach(id => { paid[id] += e.paid[id]; t += e.paid[id]; });
+      e.forWhom.forEach(id => { spent[id] += t / e.forWhom.length; });
+    });
+    const net = {}; g.members.forEach(id => { net[id] = Math.round((paid[id] - spent[id]) * 100) / 100; });
+    const cred = g.members.filter(id => net[id] > 0.005).map(id => ({ id, v: net[id] }));
+    const debt = g.members.filter(id => net[id] < -0.005).map(id => ({ id, v: -net[id] }));
+    const moves = []; let i = 0, j = 0;
+    while (i < debt.length && j < cred.length) {
+      const v = Math.min(debt[i].v, cred[j].v);
+      moves.push({ from: debt[i].id, to: cred[j].id, v });
+      debt[i].v -= v; cred[j].v -= v;
+      if (debt[i].v < 0.005) i++;
+      if (cred[j].v < 0.005) j++;
+    }
+    const total = g.expenses.reduce((s, e) => s + Object.values(e.paid).reduce((a, b) => a + b, 0), 0);
+    return { paid, spent, net, moves, total };
   }
   renderVals() {
     const c = this.scheme(this.props.seed ?? '#A99BDB', this.props.dark ?? false);
@@ -165,6 +218,9 @@ class Component extends DCLogic {
     const link = st.link ?? '';
     return {
       c, groups, link,
+      w: this.props.w ?? '390px', h: this.props.h ?? '844px', cols: this.props.cols ?? 1,
+      showTitle: !(/px$/.test(this.props.h ?? '844px') && parseInt(this.props.h ?? '844px', 10) < 500),
+      detailHref: this.props.detailHref ?? 'Group.dc.html', newHref: this.props.newHref ?? 'NewGroup.dc.html',
       joining: !!st.joining,
       openJoin: () => this.setState({ joining: true }),
       closeJoin: () => this.setState({ joining: false, link: '' }),

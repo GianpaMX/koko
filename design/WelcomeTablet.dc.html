@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome · tablet portrait</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Inter:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+body{margin:0}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;display:inline-block;overflow:hidden}
+.fill{font-variation-settings:'FILL' 1}
+button{font:inherit;cursor:pointer;margin:0}
+input,select{font:inherit;margin:0}
+a{color:inherit;text-decoration:none}
+.scroll{scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+input::placeholder{opacity:.7}
+</style>
+</helmet>
+<div style="width: 800px; height: 1280px; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 120px; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; background: {{c.sf}}; color: {{c.on}}">
+  <div style="width: 100%; max-width: 560px; display: flex; flex-direction: column">
+    <div role="img" aria-label="Koko. Share the good stuff." style="display: flex; flex-direction: column; align-items: center; padding-bottom: 40px">
+      <svg aria-hidden="true" width="150" height="91" viewBox="0 0 138 84"><circle cx="42" cy="42" r="42" fill="{{c.ink}}"></circle><circle cx="96" cy="42" r="42" fill="{{c.brand}}"></circle></svg>
+      <span aria-hidden="true" style="margin-top: 18px; font-family: Manrope, Inter, sans-serif; font-size: 80px; font-weight: 700; letter-spacing: -0.055em; line-height: 80px; color: {{c.ink}}">koko</span>
+      <span aria-hidden="true" style="margin-top: 10px; font-family: Inter, sans-serif; font-size: 20px; font-weight: 500; line-height: 28px; color: {{c.ink}}">Share the good stuff.</span>
+    </div>
+
+    <h1 style="margin: 0; font-size: 36px; line-height: 44px; font-weight: 400; text-align: center">Share expenses with anyone</h1>
+    <p style="margin: 12px 0 0; font-size: 18px; line-height: 26px; text-align: center; color: {{c.onV}}">Log who paid, split it fairly, and see who owes whom.</p>
+
+    <section style="margin-top: 48px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 500">Pick a starting point</h2>
+        <button onClick="{{startBlank}}" style="height: 40px; padding: 0 12px; margin-right: -12px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 500; background: transparent; color: {{c.pri}}">Blank group</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{templates}}" as="t" hint-placeholder-count="4">
+          <button onClick="{{t.pick}}" style="box-sizing: border-box; padding: 16px 12px; border-radius: 20px; border: 1px solid {{c.olV}}; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; background: {{c.s1}}; color: {{c.on}}">
+            <span style="width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: {{t.bg}}; color: {{t.fg}}"><span class="ms" aria-hidden="true" style="font-size: 26px">{{t.icon}}</span></span>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; line-height: 22px; font-weight: 500">{{t.name}}</span>
+              <span style="font-size: 12px; line-height: 16px; color: {{c.onV}}">{{t.hint}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="margin-top: 40px; padding: 16px 20px; border-radius: 20px; border: 1px solid {{c.olV}}; display: flex; align-items: center; gap: 16px">
+      <span class="ms" aria-hidden="true" style="color: {{c.onV}}">link</span>
+      <span style="flex: 1; display: flex; flex-direction: column">
+        <span style="font-size: 16px; line-height: 24px; font-weight: 500">Joining an existing group?</span>
+        <span style="font-size: 14px; line-height: 20px; color: {{c.onV}}">Use the link a member shared with you.</span>
+      </span>
+      <button onClick="{{openJoin}}" style="height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid {{c.ol}}; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; background: transparent; color: {{c.pri}}">Join</button>
+    </section>
+  </div>
+
+  <sc-if value="{{joining}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.32)">
+      <div role="dialog" aria-modal="true" aria-labelledby="join-h" style="width: 100%; max-width: 336px; box-sizing: border-box; padding: 24px; border-radius: 28px; display: flex; flex-direction: column; gap: 16px; background: {{c.s3}}; color: {{c.on}}">
+        <span class="ms" aria-hidden="true" style="align-self: center; font-size: 24px; color: {{c.sec}}">link</span>
+        <h2 id="join-h" style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; text-align: center">Join a group</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{c.onV}}">Paste the link someone shared with you.</p>
+        <div style="position: relative; height: 56px; margin-top: 8px; box-sizing: border-box; border: 2px solid {{c.pri}}; border-radius: 4px; padding: 0 14px; display: flex; align-items: center">
+          <label for="join-link" style="position: absolute; top: -9px; left: 10px; padding: 0 4px; font-size: 12px; line-height: 16px; background: {{c.s3}}; color: {{c.pri}}">Link</label>
+          <input id="join-link" value="{{link}}" onChange="{{onLink}}" placeholder="https://koko.web.app/join/…" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; color: {{c.on}}">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px">
+          <button onClick="{{closeJoin}}" style="height: 40px; padding: 0 12px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; background: transparent; color: {{c.pri}}">Cancel</button>
+          <sc-if value="{{hasLink}}" hint-placeholder-val="{{false}}">
+            <a href="Group.dc.html" style="height: 40px; padding: 0 12px; border-radius: 20px; display: flex; align-items: center; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">Join</a>
+          </sc-if>
+          <sc-if value="{{noLink}}" hint-placeholder-val="{{true}}">
+            <span aria-disabled="true" style="height: 40px; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; color: {{c.on}}; opacity: 0.38">Join</span>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{creating}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0">
+      <dc-import name="NewGroup" template="{{tpl}}" seed="{{seed}}" dark="{{dark}}" w="800px" h="1280px" on-close="{{closeNew}}" hint-size="800px,1280px"></dc-import>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#A99BDB","options":["#A99BDB","#2E7D5B","#3A5BD9","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"$preview":{"width":800,"height":1280}}'>
+class Component extends DCLogic {
+  scheme(seed, dark) {
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const gam = v => { v = Math.min(1, Math.max(0, v)); v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return Math.round(v * 255).toString(16).padStart(2, '0'); };
+    const hx = String(seed || '#A99BDB').replace('#', '');
+    const r = lin(parseInt(hx.slice(0, 2), 16)), g = lin(parseInt(hx.slice(2, 4), 16)), b = lin(parseInt(hx.slice(4, 6), 16));
+    const l0 = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m0 = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s0 = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l0 - 2.4285922050 * m0 + 0.4505937099 * s0;
+    const B = 0.0259040371 * l0 + 0.7827717662 * m0 - 0.8086757660 * s0;
+    const H = Math.atan2(B, A), C0 = Math.hypot(A, B);
+    const tone = (C, hue, t) => {
+      if (t >= 100) return '#ffffff';
+      const L = t > 8 ? (t + 16) / 116 : Math.cbrt(t / 903.3);
+      let rgb = [0, 0, 0];
+      for (let i = 0; i < 40; i++) {
+        const a = C * Math.cos(hue), bb = C * Math.sin(hue);
+        const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * bb, 3);
+        const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * bb, 3);
+        const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * bb, 3);
+        rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+        if (rgb.every(v => v >= -0.0005 && v <= 1.0005)) break;
+        C *= 0.9;
+      }
+      return '#' + rgb.map(gam).join('');
+    };
+    const pc = Math.min(Math.max(C0, 0.1), 0.16);
+    const P = t => tone(pc, H, t), S = t => tone(0.035, H, t), T = t => tone(0.08, H + 1.05, t), N = t => tone(0.008, H, t), V = t => tone(0.02, H, t);
+    const d = !!dark;
+    return {
+      pri: P(d ? 80 : 40), onPri: P(d ? 20 : 100), priC: P(d ? 30 : 90), onPriC: P(d ? 90 : 10),
+      sec: S(d ? 80 : 40), secC: S(d ? 30 : 90), onSecC: S(d ? 90 : 10),
+      ter: T(d ? 80 : 40), terC: T(d ? 30 : 90), onTerC: T(d ? 90 : 10),
+      sf: N(d ? 6 : 98), on: N(d ? 90 : 10), onV: V(d ? 80 : 30), ol: V(d ? 60 : 50), olV: V(d ? 30 : 80),
+      s0: N(d ? 4 : 100), s1: N(d ? 10 : 96), s2: N(d ? 12 : 94), s3: N(d ? 17 : 92), s4: N(d ? 22 : 90),
+      ink: d ? '#E9E5F5' : '#252B35', brand: '#A99BDB',
+      err: d ? '#F2B8B5' : '#B3261E', errC: d ? '#8C1D18' : '#F9DEDC', onErrC: d ? '#F9DEDC' : '#410E0B'
+    };
+  }
+  money(n, cur) {
+    return (n < 0 ? '−' : '') + (cur || '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  people() {
+    return {
+      ana: { id: 'ana', name: 'Ana López', init: 'AL', bg: '#FFD8E4', fg: '#3E001D' },
+      luis: { id: 'luis', name: 'Luis Méndez', init: 'LM', bg: '#D3E3FD', fg: '#041E49' },
+      sofia: { id: 'sofia', name: 'Sofía Ruiz', init: 'SR', bg: '#C4EED0', fg: '#0A3818' },
+      diego: { id: 'diego', name: 'Diego Paredes', init: 'DP', bg: '#FFDDB3', fg: '#3D2400' },
+      mg: { id: 'mg', name: 'Mariana Gil', init: 'MG', bg: '#E8DEF8', fg: '#21005D' },
+      pablo: { id: 'pablo', name: 'Pablo Ríos', init: 'PR', bg: '#C2E7FF', fg: '#001D35' },
+      carla: { id: 'carla', name: 'Carla Vega', init: 'CV', bg: '#FFDAD6', fg: '#410002' }
+    };
+  }
+  groupsData() {
+    const all = ['ana', 'luis', 'sofia', 'diego'];
+    const flat = ['luis', 'sofia', 'mg'];
+    const padel = ['luis', 'diego', 'ana', 'sofia', 'pablo', 'carla'];
+    return [
+      { id: 'oaxaca', name: 'Oaxaca road trip', desc: 'Long weekend in the valley · mezcal, ruins, tlayudas', icon: 'landscape', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: all, expenses: [
+        { name: 'Monte Albán tickets', icon: 'confirmation_number', date: 'Sat, Nov 9', paid: { sofia: 380 }, forWhom: all },
+        { name: 'Mezcal tasting', icon: 'local_bar', date: 'Fri, Nov 8', paid: { ana: 1400, sofia: 1000 }, forWhom: all },
+        { name: 'Gas', icon: 'local_gas_station', date: 'Fri, Nov 8', paid: { luis: 1200 }, forWhom: all },
+        { name: 'Tlayudas dinner', icon: 'restaurant', date: 'Thu, Nov 7', paid: { luis: 960 }, forWhom: ['ana', 'luis', 'sofia'] },
+        { name: 'Airbnb in Centro', icon: 'bed', date: 'Thu, Nov 7', paid: { diego: 6800 }, forWhom: all }] },
+      { id: 'flat', name: 'Flat 4B', desc: 'Rent, groceries and utilities', icon: 'home', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: flat, expenses: [
+        { name: 'Groceries', icon: 'shopping_cart', date: 'Sat, Dec 6', paid: { sofia: 3215.5 }, forWhom: flat },
+        { name: 'Electricity & water', icon: 'bolt', date: 'Wed, Dec 3', paid: { mg: 1850 }, forWhom: flat },
+        { name: 'Internet', icon: 'wifi', date: 'Tue, Dec 2', paid: { luis: 1150 }, forWhom: flat },
+        { name: 'December rent', icon: 'key', date: 'Mon, Dec 1', paid: { luis: 32000 }, forWhom: flat }] },
+      { id: 'berlin', name: 'Berlin conference', desc: 'Flights, hotel and dinners', icon: 'flight', cur: 'EUR', curName: 'Euro', sym: '€', members: ['ana', 'diego'], expenses: [
+        { name: 'Dinner at Markthalle', icon: 'restaurant', date: 'Thu, Sep 18', paid: { ana: 96.4 }, forWhom: ['ana', 'diego'] },
+        { name: 'Train tickets', icon: 'train', date: 'Tue, Sep 16', paid: { ana: 348 }, forWhom: ['ana', 'diego'] },
+        { name: 'Hotel', icon: 'bed', date: 'Mon, Sep 15', paid: { diego: 840 }, forWhom: ['ana', 'diego'] }] },
+      { id: 'padel', name: 'Friday padel', desc: 'Court rental and post-game tacos', icon: 'sports_tennis', cur: 'MXN', curName: 'Mexican peso', sym: '$', members: padel, expenses: [
+        { name: 'Post-game tacos', icon: 'lunch_dining', date: 'Fri, Dec 5', paid: { diego: 1860 }, forWhom: padel },
+        { name: 'Court rental', icon: 'sports_tennis', date: 'Fri, Dec 5', paid: { luis: 2400 }, forWhom: padel },
+        { name: 'New balls', icon: 'sports_baseball', date: 'Fri, Nov 28', paid: { ana: 600 }, forWhom: padel }] }
+    ];
+  }
+  balances(g) {
+    const paid = {}, spent = {};
+    g.members.forEach(id => { paid[id] = 0; spent[id] = 0; });
+    g.expenses.forEach(e => {
+      let t = 0;
+      Object.keys(e.paid).forEach(id => { paid[id] += e.paid[id]; t += e.paid[id]; });
+      e.forWhom.forEach(id => { spent[id] += t / e.forWhom.length; });
+    });
+    const net = {}; g.members.forEach(id => { net[id] = Math.round((paid[id] - spent[id]) * 100) / 100; });
+    const cred = g.members.filter(id => net[id] > 0.005).map(id => ({ id, v: net[id] }));
+    const debt = g.members.filter(id => net[id] < -0.005).map(id => ({ id, v: -net[id] }));
+    const moves = []; let i = 0, j = 0;
+    while (i < debt.length && j < cred.length) {
+      const v = Math.min(debt[i].v, cred[j].v);
+      moves.push({ from: debt[i].id, to: cred[j].id, v });
+      debt[i].v -= v; cred[j].v -= v;
+      if (debt[i].v < 0.005) i++;
+      if (cred[j].v < 0.005) j++;
+    }
+    const total = g.expenses.reduce((s, e) => s + Object.values(e.paid).reduce((a, b) => a + b, 0), 0);
+    return { paid, spent, net, moves, total };
+  }
+  renderVals() {
+    const seed = this.props.seed ?? '#A99BDB';
+    const dark = this.props.dark ?? false;
+    const c = this.scheme(seed, dark);
+    const st = this.state || {};
+    const tones = [[c.priC, c.onPriC], [c.terC, c.onTerC], [c.secC, c.onSecC], [c.terC, c.onTerC]];
+    const templates = [
+      { id: 'trip', name: 'Trip', hint: 'Travel, road trips', icon: 'flight' },
+      { id: 'home', name: 'Home', hint: 'Rent, bills', icon: 'home' },
+      { id: 'night', name: 'Night out', hint: 'Dinners, drinks', icon: 'restaurant' },
+      { id: 'event', name: 'Event', hint: 'Parties, gifts', icon: 'celebration' }
+    ].map((t, i) => ({ ...t, bg: tones[i][0], fg: tones[i][1], pick: () => this.setState({ tpl: t.id }) }));
+    return {
+      c, seed, dark, templates,
+      tpl: st.tpl ?? null, creating: !!st.tpl,
+      startBlank: () => this.setState({ tpl: 'blank' }),
+      closeNew: () => this.setState({ tpl: null }),
+      link: (this.state && this.state.link) || '',
+      joining: !!(this.state && this.state.joining),
+      openJoin: () => this.setState({ joining: true }),
+      closeJoin: () => this.setState({ joining: false, link: '' }),
+      onLink: (e) => this.setState({ link: e.target.value }),
+      hasLink: !!((this.state && this.state.link) || '').trim(), noLink: !((this.state && this.state.link) || '').trim(),
+    };
+  }
+}
+</script>
+</body>
+</html>
