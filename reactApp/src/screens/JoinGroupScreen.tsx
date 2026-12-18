@@ -4,8 +4,10 @@ import { Box, Button, CircularProgress, IconButton, Typography } from '@mui/mate
 import CloseIcon from '@mui/icons-material/Close';
 import { errorMessage, joinGroup } from '../kmp/bridge';
 import { C } from '../theme';
+import { useI18n } from '../i18n';
 
 export function JoinGroupScreen({ groupId, inviteToken }: { groupId: string; inviteToken: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [joining, setJoining] = useState(true);
   const [error, setError] = useState<'expired' | 'offline' | null>(null);
@@ -35,11 +37,11 @@ export function JoinGroupScreen({ groupId, inviteToken }: { groupId: string; inv
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <Box display="flex" alignItems="center" height={64} pl={0.5} pr={1} flexShrink={0}>
-        <IconButton aria-label="Close" onClick={() => navigate('/')}>
+        <IconButton aria-label={t('join_close')} onClick={() => navigate('/')}>
           <CloseIcon />
         </IconButton>
         <Typography component="h1" sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 500, ml: 0.5 }}>
-          Join a group
+          {t('join_title')}
         </Typography>
       </Box>
       <Box
@@ -56,19 +58,19 @@ export function JoinGroupScreen({ groupId, inviteToken }: { groupId: string; inv
         {error == null ? (
           <>
             <CircularProgress />
-            <Typography sx={{ fontSize: 16, lineHeight: '24px' }}>Joining the group…</Typography>
+            <Typography sx={{ fontSize: 16, lineHeight: '24px' }}>{t('join_joining')}</Typography>
           </>
         ) : error === 'expired' ? (
           <Typography sx={{ fontSize: 16, lineHeight: '24px', textAlign: 'center' }}>
-            That link was reset, or its group is gone. Ask for a new one.
+            {t('join_expired')}
           </Typography>
         ) : (
           <>
             <Typography sx={{ fontSize: 16, lineHeight: '24px', textAlign: 'center' }}>
-              Couldn’t reach Koko. Check that you’re online and try again.
+              {t('join_offline')}
             </Typography>
             <Button variant="contained" onClick={() => void join()}>
-              Try again
+              {t('join_retry')}
             </Button>
           </>
         )}

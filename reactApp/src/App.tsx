@@ -10,8 +10,10 @@ import { GroupDetailScreen } from './screens/GroupDetailScreen';
 import { NewGroupScreen, EditGroupScreen } from './screens/GroupForms';
 import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
+import { I18nProvider, useI18n } from './i18n';
 
 function SignInGate({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const [status, setStatus] = useState<'connecting' | 'failed' | 'ready'>('connecting');
 
   const start = useCallback(async () => {
@@ -48,16 +50,16 @@ function SignInGate({ children }: { children: ReactNode }) {
       {status === 'failed' ? (
         <>
           <Typography sx={{ fontSize: 16, lineHeight: '24px', textAlign: 'center' }}>
-            Koko needs the internet the first time it starts. Check your connection and try again.
+            {t('sign_in_failed')}
           </Typography>
           <Button variant="contained" onClick={() => void start()}>
-            Try again
+            {t('sign_in_retry')}
           </Button>
         </>
       ) : (
         <>
           <CircularProgress />
-          <Typography sx={{ fontSize: 16, lineHeight: '24px' }}>Connecting…</Typography>
+          <Typography sx={{ fontSize: 16, lineHeight: '24px' }}>{t('sign_in_connecting')}</Typography>
         </>
       )}
     </Box>
@@ -189,9 +191,10 @@ function JoinGroupRoute() {
 
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter>
+    <I18nProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <BrowserRouter>
         <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.surface }}>
           <SignInGate>
             <Routes>
@@ -206,7 +209,8 @@ export default function App() {
             </Routes>
           </SignInGate>
         </Box>
-      </BrowserRouter>
-    </ThemeProvider>
+        </BrowserRouter>
+      </ThemeProvider>
+    </I18nProvider>
   );
 }

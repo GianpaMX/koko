@@ -99,9 +99,12 @@ npm run build                                   # typecheck + production build i
 
 iOS: open `iosApp/` in Xcode and run.
 
-`reactApp`'s `dev`/`build` scripts run `:reactBridge:syncReactAppBridge` first, which builds the
-Kotlin/JS bridge and copies it into `reactApp/src/kmp/generated/` (gitignored). It needs JDK 17+ and
-network access the first time Gradle resolves the Kotlin/JS toolchain.
+`reactApp`'s `dev`/`build` scripts run `:reactBridge:syncReactAppBridge` and
+`:shared:syncReactStrings` first, which build the Kotlin/JS bridge into
+`reactApp/src/kmp/generated/` and generate the React string catalog from the Compose
+`composeResources` XML (both gitignored). It needs JDK 17+ and network access the first time Gradle
+resolves the Kotlin/JS toolchain. Translations are added by placing localized `strings.xml` files
+under `shared/src/commonMain/composeResources/values-<lang>/`.
 
 ### Test
 

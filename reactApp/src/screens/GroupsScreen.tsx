@@ -21,6 +21,7 @@ import { useWindowLayout } from '../hooks';
 import { inviteIn, joinGroup, observeGroupSummaries } from '../kmp/bridge';
 import { C } from '../theme';
 import type { GroupSummary } from '../types';
+import { useI18n } from '../i18n';
 import { WelcomeContent, type GroupTemplate } from './WelcomeContent';
 
 function tileColors(index: number): [string, string] {
@@ -34,13 +35,12 @@ function tileColors(index: number): [string, string] {
   }
 }
 
-function participantCount(count: number): string {
-  return `${count} ${count === 1 ? 'participant' : 'participants'}`;
-}
+
 
 function JoinIconButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
   return (
-    <IconButton aria-label="Join a group" onClick={onClick}>
+    <IconButton aria-label={t('groups_join')} onClick={onClick}>
       <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
     </IconButton>
   );
@@ -55,6 +55,7 @@ function JoinDialog({
   onClose: () => void;
   onJoined: (groupId: string) => void;
 }) {
+  const { t } = useI18n();
   const [link, setLink] = useState('');
   const [error, setError] = useState<'invalid' | 'expired' | 'offline' | null>(null);
   const [checking, setChecking] = useState(false);
@@ -94,11 +95,11 @@ function JoinDialog({
 
   const errorText =
     error === 'invalid'
-      ? 'That isn’t a Koko group link.'
+      ? t('groups_join_invalid')
       : error === 'expired'
-        ? 'That link was reset, or its group is gone. Ask for a new one.'
+        ? t('join_expired')
         : error === 'offline'
-          ? 'Couldn’t reach Koko. Check that you’re online and try again.'
+          ? t('join_offline')
           : undefined;
 
   return (
@@ -106,17 +107,17 @@ function JoinDialog({
       <DialogTitle sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, pt: 3 }}>
         <LinkOutlinedIcon sx={{ fontSize: 24, color: C.secondary }} />
         <Typography component="span" sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 400 }}>
-          Join a group
+          {t('groups_join')}
         </Typography>
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" mb={2}>
-          Paste the link someone shared with you.
+          {t('groups_join_body')}
         </Typography>
         <TextField
           autoFocus
           fullWidth
-          label="Link"
+          label={t('groups_join_link')}
           value={link}
           onChange={(event) => {
             setLink(event.target.value);
@@ -130,9 +131,9 @@ function JoinDialog({
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('groups_join_cancel')}</Button>
         <Button onClick={confirm} disabled={!canJoin}>
-          {checking ? 'Joining…' : 'Join'}
+          {t('groups_join_confirm')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -148,6 +149,7 @@ function GroupCard({
   index: number;
   onClick: () => void;
 }) {
+  const { t } = useI18n();
   const group = summary.group;
   const [tileBg, tileFg] = tileColors(index);
   const cardBg = C.surfaceContainerLow;
@@ -190,7 +192,9 @@ function GroupCard({
         <CurrencyBadge code={group.currency} />
         <Box flex={1} />
         <Box display="flex" flexDirection="column" alignItems="flex-end">
-          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>Total spent</Typography>
+          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+            {t('group_total_spent')}
+          </Typography>
           <Typography
             sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: C.onSurface, fontVariantNumeric: 'tabular-nums' }}
           >
@@ -213,6 +217,7 @@ function GroupRow({
   selected: boolean;
   onClick: () => void;
 }) {
+  const { tn } = useI18n();
   const group = summary.group;
   const [tileBg, tileFg] = tileColors(index);
   const bg = selected ? C.secondaryContainer : 'transparent';
@@ -253,7 +258,7 @@ function GroupRow({
           noWrap
           sx={{ fontSize: 13, lineHeight: '18px', color: selected ? C.onSecondaryContainer : C.onSurfaceVariant }}
         >
-          {participantCount(group.participants.length)} · {group.currency}
+          {tn('participants_count', group.participants.length, group.participants.length)} · {group.currency}
         </Typography>
       </Box>
       <Typography
@@ -280,6 +285,7 @@ function ListDetailGroups({
   onNewGroupClick: () => void;
   onJoinClick: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <Box display="flex" alignItems="center" height={64} pl={3} pr={1.5} flexShrink={0}>
@@ -291,7 +297,7 @@ function ListDetailGroups({
         <Box sx={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <Box display="flex" alignItems="center" pl={1} pr={0.5} pt={1} pb={1}>
             <Typography component="h1" flex={1} sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600 }}>
-              Groups
+              {t('groups_title')}
             </Typography>
             <Button
               variant="contained"
@@ -306,7 +312,7 @@ function ListDetailGroups({
                 '&:hover': { backgroundColor: C.primaryContainer },
               }}
             >
-              New group
+              {t('groups_new_group')}
             </Button>
           </Box>
           <Box className="scroll" sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -335,7 +341,7 @@ function ListDetailGroups({
           {detail ?? (
             <Box display="flex" alignItems="center" justifyContent="center" height="100%" p={4}>
               <Typography sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurfaceVariant, textAlign: 'center' }}>
-                Pick a group to see its expenses and balances
+                {t('groups_pick_group')}
               </Typography>
             </Box>
           )}
@@ -354,6 +360,7 @@ export function GroupsScreen({
   detail?: ReactNode;
   autoSelectFirst?: boolean;
 }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const layout = useWindowLayout();
   const [summaries, setSummaries] = useState<GroupSummary[] | null>(null);
@@ -448,7 +455,7 @@ export function GroupsScreen({
             component="h1"
             sx={{ pt: 0.5, pb: 2.5, fontSize: 32, lineHeight: '40px', fontWeight: 400, color: C.onSurface }}
           >
-            Groups
+            {t('groups_title')}
           </Typography>
         )}
       </Box>
@@ -492,7 +499,7 @@ export function GroupsScreen({
         }}
       >
         <GroupAddOutlinedIcon />
-        New group
+        {t('groups_new_group')}
       </Fab>
       {joinDialog}
     </Box>

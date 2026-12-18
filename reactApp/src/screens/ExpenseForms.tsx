@@ -49,6 +49,7 @@ import {
 } from '../kmp/bridge';
 import { C } from '../theme';
 import type { Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
+import { useI18n } from '../i18n';
 
 interface FormPayer {
   key: number;
@@ -96,6 +97,7 @@ function toDraft(values: ExpenseFormValues): ExpenseDraftInput {
 }
 
 function DateField({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+  const { t, ta } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const openPicker = () => {
     const input = inputRef.current;
@@ -115,8 +117,8 @@ function DateField({ date, onChange }: { date: string; onChange: (date: string) 
     <Box position="relative" flex={1} onClick={openPicker} sx={{ cursor: 'pointer' }}>
       <TextField
         fullWidth
-        label="Date"
-        value={formatMonthDay(date)}
+        label={t('expense_form_date')}
+        value={formatMonthDay(date, ta('months_short'))}
         InputProps={{
           readOnly: true,
           startAdornment: (
@@ -150,6 +152,7 @@ function ExpenseFormContent({
   onChange: (next: ExpenseFormValues) => void;
   focusNameOnOpen: boolean;
 }) {
+  const { t, tn } = useI18n();
   const [iconMenu, setIconMenu] = useState<HTMLElement | null>(null);
   const group = values.group;
   const byId = new Map(group.participants.map((p) => [p.id, p]));
@@ -208,7 +211,7 @@ function ExpenseFormContent({
             <Box
               role="button"
               tabIndex={0}
-              aria-label="Change expense icon"
+              aria-label={t('expense_form_change_icon')}
               onClick={(event) => setIconMenu(event.currentTarget)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') openIconMenuFromKeyboard(event.currentTarget);
@@ -238,7 +241,7 @@ function ExpenseFormContent({
                     <ExpenseIconGlyph icon={option.key} fontSize={20} />
                   </Box>
                   <Typography flex={1} mr={2}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </Typography>
                   {option.key === values.icon && <CheckIcon sx={{ fontSize: 18 }} />}
                 </MenuItem>
@@ -248,8 +251,8 @@ function ExpenseFormContent({
           <TextField
             fullWidth
             autoFocus={focusNameOnOpen}
-            label="Expense name"
-            placeholder="e.g. Dinner, taxi, tickets"
+            label={t('expense_form_name')}
+            placeholder={t('expense_form_name_placeholder')}
             value={values.name}
             onChange={(event) => update({ name: event.target.value })}
           />
@@ -273,7 +276,7 @@ function ExpenseFormContent({
             }}
           >
             <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 500 }}>
-              Total · {group.currency}
+              {t('expense_form_total', group.currency)}
             </Typography>
             <Typography
               noWrap
@@ -293,11 +296,11 @@ function ExpenseFormContent({
         <Box display="flex" flexDirection="column" gap={1}>
           <Box display="flex" alignItems="center" minHeight={40}>
             <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
-              Paid by
+              {t('expense_form_paid_by')}
             </Typography>
             {canAddPayer && (
               <Button size="small" startIcon={<AddIcon sx={{ fontSize: 18 }} />} onClick={addPayer}>
-                Add payer
+                {t('expense_form_add_payer')}
               </Button>
             )}
           </Box>
@@ -327,7 +330,7 @@ function ExpenseFormContent({
                       IconComponent: ArrowDropDownIcon,
                     },
                     input: {
-                      'aria-label': `Payer ${index + 1}`,
+                      'aria-label': t('expense_form_payer', index + 1),
                     } as object,
                   }}
                   sx={{ flex: 1, minWidth: 0 }}
@@ -352,11 +355,11 @@ function ExpenseFormContent({
                     const kept = filterAmountInput(event.target.value);
                     if (kept != null) updatePayer(payer.key, { amountText: kept });
                   }}
-                  placeholder="0.00"
+                  placeholder={t('expense_form_amount_placeholder')}
                   inputProps={{
                     inputMode: 'decimal',
                     style: { textAlign: 'right' },
-                    'aria-label': `Amount paid by ${participant.name}`,
+                    'aria-label': t('expense_form_amount_paid_by', participant.name),
                   }}
                   InputProps={{
                     startAdornment: (
@@ -369,7 +372,7 @@ function ExpenseFormContent({
                 />
                 {removable && (
                   <IconButton
-                    aria-label={`Remove ${participant.name} as payer`}
+                    aria-label={t('expense_form_remove_payer', participant.name)}
                     onClick={() => removePayer(payer.key)}
                     sx={{ width: 32, height: 40 }}
                   >
@@ -386,7 +389,7 @@ function ExpenseFormContent({
         <Box display="flex" flexDirection="column">
           <Box display="flex" alignItems="center" minHeight={40} mb={0.5}>
             <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
-              For whom
+              {t('expense_form_for_whom')}
             </Typography>
             <Button
               size="small"
@@ -394,7 +397,7 @@ function ExpenseFormContent({
                 update({ checkedIds: allChecked ? [] : group.participants.map((p) => p.id) })
               }
             >
-              {allChecked ? 'Clear all' : 'Select all'}
+              {allChecked ? t('expense_form_clear_all') : t('expense_form_select_all')}
             </Button>
           </Box>
           {group.participants.map((participant) => {
@@ -438,7 +441,7 @@ function ExpenseFormContent({
                     color: share != null ? C.onSurface : C.onSurfaceVariant,
                   }}
                 >
-                  {share != null ? formatMoney(share, group.currency) : '—'}
+                  {share != null ? formatMoney(share, group.currency) : t('expense_form_no_share')}
                 </Typography>
               </Box>
             );
@@ -453,10 +456,8 @@ function ExpenseFormContent({
             }}
           >
             {checkedCount === 0
-              ? 'Pick at least one person to split with.'
-              : checkedCount === 1
-                ? 'All for 1 person'
-                : `Split equally between ${checkedCount} people`}
+              ? t('expense_form_nobody')
+              : tn('expense_form_split_between', checkedCount, checkedCount)}
           </Typography>
         </Box>
       </Box>
@@ -500,6 +501,7 @@ function canSave(values: ExpenseFormValues): boolean {
 }
 
 export function NewExpenseScreen({ groupId }: { groupId: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -519,7 +521,7 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
         setValues(initialValues(group));
       } catch (e) {
         if (alive) {
-          setError(errorMessage(e));
+          console.error('Could not load group', errorMessage(e));
           navigate(`/groups/${groupId}`, { replace: true });
         }
       }
@@ -537,8 +539,9 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
       await createExpense(toDraft(values));
       navigate(`/groups/${groupId}`, { replace: true });
     } catch (e) {
+      console.error('Could not create expense', errorMessage(e));
       setSaving(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -553,8 +556,8 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <FormTopBar
-        title="New expense"
-        actionLabel="Save"
+        title={t('new_expense_title')}
+        actionLabel={t('new_expense_save')}
         actionEnabled={canSave(values) && !saving}
         onClose={() => navigate(-1)}
         onAction={save}
@@ -570,6 +573,7 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
 }
 
 export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; expenseId: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [expenseName, setExpenseName] = useState('');
@@ -592,7 +596,7 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
         setValues(valuesFromExpense(editable.group, editable.expense));
       } catch (e) {
         if (alive) {
-          setError(errorMessage(e));
+          console.error('Could not load group', errorMessage(e));
           navigate(`/groups/${groupId}`, { replace: true });
         }
       }
@@ -610,8 +614,9 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
       await updateExpense(groupId, expenseId, toDraft(values));
       navigate(`/groups/${groupId}`, { replace: true });
     } catch (e) {
+      console.error('Could not update expense', errorMessage(e));
       setSaving(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -622,8 +627,9 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
       await deleteExpense(groupId, expenseId);
       navigate(`/groups/${groupId}`, { replace: true });
     } catch (e) {
+      console.error('Could not delete expense', errorMessage(e));
       setSaving(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -638,13 +644,13 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <FormTopBar
-        title="Edit expense"
-        actionLabel="Save"
+        title={t('edit_expense_title')}
+        actionLabel={t('edit_expense_save')}
         actionEnabled={canSave(values) && !saving}
         onClose={() => navigate(-1)}
         onAction={save}
         actions={
-          <IconButton aria-label="Delete expense" onClick={() => setDeleteVisible(true)} disabled={saving}>
+          <IconButton aria-label={t('edit_expense_delete')} onClick={() => setDeleteVisible(true)} disabled={saving}>
             <DeleteOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
           </IconButton>
         }
@@ -657,10 +663,10 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
       <ExpenseFormContent values={values} onChange={setValues} focusNameOnOpen={false} />
       <ConfirmDeleteDialog
         open={deleteVisible}
-        title={`Delete ${expenseName}?`}
-        body="It will be removed from the group’s balances. This can’t be undone."
-        confirmLabel="Delete"
-        dismissLabel="Cancel"
+        title={t('edit_expense_delete_title', expenseName)}
+        body={t('edit_expense_delete_body')}
+        confirmLabel={t('edit_expense_delete_confirm')}
+        dismissLabel={t('edit_expense_delete_cancel')}
         onConfirm={confirmDelete}
         onDismiss={() => setDeleteVisible(false)}
       />

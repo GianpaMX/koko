@@ -38,11 +38,10 @@ import {
   SyncPendingIcon,
 } from '../components';
 import {
-  currencyName,
+  currencyNameKey,
   firstNameOf,
   formatMoney,
   formatWeekdayMonthDay,
-  formatMonthDay,
 } from '../currencies';
 import {
   addMeParticipant,
@@ -56,16 +55,19 @@ import {
 } from '../kmp/bridge';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
+import { useI18n, type Translate } from '../i18n';
 
-function joinNames(names: string[]): string {
+function joinNames(names: string[], t: Translate): string {
   if (names.length === 0) return '';
   if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return t('list_last_two', names.slice(0, -1).join(t('list_separator')), names[names.length - 1]);
 }
 
 function GroupHeader({ summary }: { summary: GroupSummary }) {
+  const { t } = useI18n();
   const group = summary.group;
-  const name = currencyName(group.currency);
+  const nameKey = currencyNameKey(group.currency);
+  const name = nameKey ? t(nameKey) : undefined;
   return (
     <Box sx={{ px: 2, pt: 0.5, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box display="flex" gap={2} alignItems="center">
@@ -81,7 +83,7 @@ function GroupHeader({ summary }: { summary: GroupSummary }) {
           <Box display="flex" alignItems="center" gap="6px">
             <PaymentsOutlinedIcon sx={{ fontSize: 16, color: C.onSurfaceVariant }} />
             <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 500, color: C.onSurfaceVariant }}>
-              {name ? `${group.currency} · ${name}` : group.currency}
+              {name ? t('group_detail_currency', group.currency, name) : group.currency}
             </Typography>
           </Box>
         </Box>
@@ -90,7 +92,9 @@ function GroupHeader({ summary }: { summary: GroupSummary }) {
         <AvatarStack participants={group.participants} size={36} />
         <Box flex={1} />
         <Box display="flex" flexDirection="column" alignItems="flex-end">
-          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>Total spent</Typography>
+          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+            {t('group_total_spent')}
+          </Typography>
           <Typography
             sx={{
               fontSize: 20,
@@ -115,12 +119,19 @@ function ExpenseLegend({
   expense: Expense;
   participants: Participant[];
 }) {
+  const { t } = useI18n();
   const byId = new Map(participants.map((p) => [p.id, p]));
   const payers = expense.payers.map((p) => byId.get(p.participantId)).filter(Boolean) as Participant[];
   const beneficiaries = expense.beneficiaryIds.map((id) => byId.get(id)).filter(Boolean) as Participant[];
   const everyone = participants.every((p) => expense.beneficiaryIds.includes(p.id));
-  const forWhom = everyone ? 'everyone' : joinNames(beneficiaries.map((p) => firstNameOf(p.name)));
-  const description = `Paid by ${joinNames(payers.map((p) => firstNameOf(p.name)))}, for ${forWhom}`;
+  const forWhom = everyone
+    ? t('expense_legend_everyone')
+    : joinNames(beneficiaries.map((p) => firstNameOf(p.name)), t);
+  const description = t(
+    'expense_legend',
+    joinNames(payers.map((p) => firstNameOf(p.name)), t),
+    forWhom,
+  );
   return (
     <Box
       role="img"
@@ -148,6 +159,7 @@ function ExpensesTab({
   onExpenseClick: (expenseId: string) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }) {
+  const { t, ta } = useI18n();
   const lastId = expenses.at(-1)?.id;
   const previousLast = useRef<string | undefined>(lastId);
 
@@ -173,10 +185,10 @@ function ExpensesTab({
         }}
       >
         <Typography sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: C.onSurface }}>
-          No expenses yet
+          {t('group_detail_no_expenses')}
         </Typography>
         <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant, textAlign: 'center' }}>
-          Add the first one and Koko will split it.
+          {t('group_detail_no_expenses_body')}
         </Typography>
       </Box>
     );
@@ -222,7 +234,7 @@ function ExpensesTab({
             </Box>
             <Box display="flex" alignItems="center" gap={1} minWidth={0}>
               <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, flexShrink: 0 }}>
-                {formatWeekdayMonthDay(expense.date)}
+                {formatWeekdayMonthDay(expense.date, ta('weekdays_short'), ta('months_short'))}
               </Typography>
               <Box sx={{ width: 3, height: 3, borderRadius: '50%', backgroundColor: C.onSurfaceVariant, flexShrink: 0 }} />
               <ExpenseLegend expense={expense} participants={participants} />
@@ -255,6 +267,7 @@ function BalancesTab({
   onMarkPaid: (itemIndex: number) => void;
   onUndoSettled: (itemIndex: number) => void;
 }) {
+  const { t } = useI18n();
   const participantsById = new Map(balances.group.participants.map((p) => [p.id, p]));
   const largest = Math.max(0, ...balances.balances.map((b) => Math.abs(b.net.minorUnits)));
   const settledCount = balances.settleUp.filter((item) => item.isSettled).length;
@@ -263,14 +276,17 @@ function BalancesTab({
   return (
     <Box className="scroll" sx={{ height: '100%', overflowY: 'auto', px: 2, pt: 2, pb: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box display="flex" flexDirection="column" gap={1}>
-        <Typography sx={{ px: 0.5, fontSize: 14, fontWeight: 500, color: C.primary }}>Who paid what</Typography>
+        <Typography sx={{ px: 0.5, fontSize: 14, fontWeight: 500, color: C.primary }}>
+          {t('balances_who_paid_what')}
+        </Typography>
         <Box sx={{ borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {balances.balances.map((balance) => {
             const participant = participantsById.get(balance.participantId);
             if (!participant) return null;
             const net = balance.net.minorUnits;
             const fraction = largest === 0 ? 0 : Math.abs(net) / largest;
-            const netText = net > 0 ? `+${formatMoney(net, currency)}` : formatMoney(net, currency);
+            const formatted = formatMoney(net, currency);
+            const netText = net > 0 ? t('balances_net_positive', formatted) : formatted;
             return (
               <Box
                 key={balance.participantId}
@@ -297,8 +313,11 @@ function BalancesTab({
                     <Typography
                       sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, fontVariantNumeric: 'tabular-nums' }}
                     >
-                      Paid {formatMoney(balance.paid.minorUnits, currency)} · Spent{' '}
-                      {formatMoney(balance.spent.minorUnits, currency)}
+                      {t(
+                        'balances_paid_spent',
+                        formatMoney(balance.paid.minorUnits, currency),
+                        formatMoney(balance.spent.minorUnits, currency),
+                      )}
                     </Typography>
                   </Box>
                   <Box display="flex" flexDirection="column" alignItems="flex-end">
@@ -314,7 +333,11 @@ function BalancesTab({
                       {netText}
                     </Typography>
                     <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-                      {net > 0 ? 'gets back' : net < 0 ? 'owes' : 'settled'}
+                      {net > 0
+                        ? t('balances_gets_back')
+                        : net < 0
+                          ? t('balances_owes')
+                          : t('balances_settled')}
                     </Typography>
                   </Box>
                 </Box>
@@ -349,16 +372,18 @@ function BalancesTab({
 
       <Box display="flex" flexDirection="column" gap={1}>
         <Box display="flex" alignItems="baseline" justifyContent="space-between" px={0.5} pb={0.5}>
-          <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>How to settle up</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+            {t('balances_how_to_settle_up')}
+          </Typography>
           {balances.settleUp.length > 0 && (
             <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              {settledCount} of {balances.settleUp.length} settled
+              {t('balances_settled_count', settledCount, balances.settleUp.length)}
             </Typography>
           )}
         </Box>
         {balances.settleUp.length === 0 ? (
           <Typography sx={{ px: 0.5, fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
-            Everyone is settled up.
+            {t('balances_all_settled')}
           </Typography>
         ) : (
           <>
@@ -388,7 +413,7 @@ function BalancesTab({
                   </Box>
                   <Box flex={1} minWidth={0}>
                     <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
-                      {firstNameOf(from.name)} pays {firstNameOf(to.name)}
+                      {t('balances_pays', firstNameOf(from.name), firstNameOf(to.name))}
                     </Typography>
                     <Typography
                       sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: C.onSurface, fontVariantNumeric: 'tabular-nums' }}
@@ -401,9 +426,9 @@ function BalancesTab({
                       size="small"
                       startIcon={<CheckCircleOutlineIcon sx={{ fontSize: 18 }} />}
                       onClick={() => onUndoSettled(index)}
-                      aria-label={`Undo: mark ${firstNameOf(from.name)}’s payment as not settled`}
+                      aria-label={t('balances_undo_settled', firstNameOf(from.name))}
                     >
-                      Settled
+                      {t('balances_settled_button')}
                     </Button>
                   ) : (
                     <Button
@@ -412,14 +437,14 @@ function BalancesTab({
                       onClick={() => onMarkPaid(index)}
                       sx={{ backgroundColor: C.secondaryContainer, color: C.onSecondaryContainer, '&:hover': { backgroundColor: C.secondaryContainer } }}
                     >
-                      Mark paid
+                      {t('balances_mark_paid')}
                     </Button>
                   )}
                 </Box>
               );
             })}
             <Typography sx={{ px: 0.5, pt: 0.5, fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              Suggested with the fewest possible payments.
+              {t('balances_fewest_payments')}
             </Typography>
           </>
         )}
@@ -439,6 +464,7 @@ function WhoAreYouDialog({
   onConfirm: (selection: { isNew: boolean; participantId?: string; name?: string }) => void;
   onDismiss: () => void;
 }) {
+  const { t } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [newName, setNewName] = useState('');
@@ -458,12 +484,12 @@ function WhoAreYouDialog({
       <DialogTitle sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, pt: 3 }}>
         <PersonPinOutlinedIcon sx={{ fontSize: 28, color: C.onSurfaceVariant }} />
         <Typography component="span" sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 400, textAlign: 'center' }}>
-          Who are you?
+          {t('group_detail_who_are_you')}
         </Typography>
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" mb={2}>
-          Pick yourself so Koko knows which balance is yours.
+          {t('group_detail_who_are_you_body')}
         </Typography>
         <Box display="flex" flexWrap="wrap" gap={1}>
           {participants.map((participant) => {
@@ -501,7 +527,7 @@ function WhoAreYouDialog({
             );
           })}
           <Chip
-            label="Not on the list"
+            label={t('group_detail_who_are_you_new')}
             onClick={() => {
               setIsNew(true);
               setSelectedId(null);
@@ -525,7 +551,7 @@ function WhoAreYouDialog({
           <TextField
             autoFocus
             fullWidth
-            label="Your name"
+            label={t('group_detail_who_are_you_name')}
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             sx={{ mt: 2 }}
@@ -536,7 +562,7 @@ function WhoAreYouDialog({
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onDismiss}>Not now</Button>
+        <Button onClick={onDismiss}>{t('group_detail_who_are_you_not_now')}</Button>
         <Button
           disabled={!canConfirm}
           onClick={() => {
@@ -544,7 +570,7 @@ function WhoAreYouDialog({
             else if (selectedId) onConfirm({ isNew: false, participantId: selectedId });
           }}
         >
-          Confirm
+          {t('group_detail_who_are_you_confirm')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -552,6 +578,7 @@ function WhoAreYouDialog({
 }
 
 export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string; inPane?: boolean }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [summary, setSummary] = useState<GroupSummary | null | undefined>(undefined);
   const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
@@ -595,7 +622,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
 
   const group = summary.group;
   const inviteLink = buildJoinLink(groupId, group.inviteToken);
-  const shareText = `Join “${group.name}” on Koko: ${inviteLink}`;
+  const shareText = t('group_detail_share_text', group.name, inviteLink);
   const showWhoAreYou =
     !meAnswered && !group.participants.some((participant) => participant.id === group.meParticipantId);
 
@@ -657,7 +684,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         {inPane ? (
           <Box sx={{ width: 12 }} />
         ) : (
-          <IconButton aria-label="Back to groups" onClick={goBack}>
+          <IconButton aria-label={t('group_detail_back')} onClick={goBack}>
             <ArrowBackIcon />
           </IconButton>
         )}
@@ -667,10 +694,10 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           </Typography>
           {summary.syncStatus === 'Pending' && <SyncPendingIcon />}
         </Box>
-        <IconButton aria-label="Share group" onClick={share}>
+        <IconButton aria-label={t('group_detail_share')} onClick={share}>
           <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
-        <IconButton aria-label="Edit group" onClick={() => navigate(`/groups/${groupId}/edit`)}>
+        <IconButton aria-label={t('group_detail_edit')} onClick={() => navigate(`/groups/${groupId}/edit`)}>
           <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
       </Box>
@@ -687,13 +714,13 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           <Tab
             icon={<ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} />}
             iconPosition="start"
-            label="Expenses"
+            label={t('group_detail_tab_expenses')}
             sx={{ color: selectedTab === 0 ? C.primary : C.onSurfaceVariant }}
           />
           <Tab
             icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 20 }} />}
             iconPosition="start"
-            label="Balances"
+            label={t('group_detail_tab_balances')}
             sx={{ color: selectedTab === 1 ? C.primary : C.onSurfaceVariant }}
           />
         </Tabs>
@@ -731,7 +758,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           }}
         >
           <AddIcon />
-          Add expense
+          {t('group_detail_add_expense')}
         </Fab>
       )}
 
@@ -745,7 +772,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         open={copied}
         autoHideDuration={2500}
         onClose={() => setCopied(false)}
-        message="Link copied"
+        message={t('group_detail_link_copied')}
       />
     </Box>
   );

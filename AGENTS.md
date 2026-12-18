@@ -37,6 +37,8 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
 ./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS)
 ./gradlew :reactBridge:syncReactAppBridge      # build the Kotlin/JS bridge and copy it into reactApp
+./gradlew :shared:syncReactStrings             # generate the React string catalog from composeResources
+./gradlew :shared:verifyLocalizedStrings       # check every values-* strings.xml against the default
 cd reactApp && npm install && npm run dev      # React web app (Vite; syncs the bridge first)
 cd reactApp && npm run build                   # typecheck + production build (reactApp/dist)
 # iOS: open iosApp/ in Xcode and run from there
@@ -309,7 +311,12 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **Icons** are Material Symbols Outlined vector XMLs in `composeResources/drawable/ic_<name>.xml`.
   When adding one from Google's Android export, remove `android:tint="?attr/…"` and replace
   `@android:color/white` with `#FFFFFFFF`: the Compose resources parser crashes at runtime on both.
-- **Strings** go in `composeResources/values/strings.xml`, not inline.
+- **Strings** go in `composeResources/values/strings.xml`, not inline. The React app's string
+  catalog is generated from these XML files by `:shared:syncReactStrings` (part of its `npm run
+  dev`/`build` sync) and read through `reactApp/src/i18n/`. Additional locales are added as
+  `values-<lang>/strings.xml`; both Compose and React pick them up, and
+  `:shared:verifyLocalizedStrings` checks keys, placeholders, plural quantities and array lengths
+  against the default catalog.
 - **Fonts** go in `composeResources/font/` with their license in `licenses/`: Manrope Bold (the
   wordmark) and Inter Medium (the lockup's tagline), static instances cut from Google Fonts'
   variable fonts with fontTools. Everything else uses `KokoTypography`.

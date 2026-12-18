@@ -31,6 +31,7 @@ import BedOutlinedIcon from '@mui/icons-material/BedOutlined';
 import { AVATAR_COLORS } from './currencies';
 import type { AvatarColorName, ExpenseIcon, GroupIcon, Participant } from './types';
 import { C } from './theme';
+import { useI18n, type MessageKey } from './i18n';
 
 export function KokoSymbol({ width, height, left = C.kokoCharcoal }: { width: number; height: number; left?: string }) {
   return (
@@ -60,8 +61,9 @@ export function KokoWordmark({ fontSize = 26, color = C.kokoCharcoal }: { fontSi
 }
 
 export function KokoLogo() {
+  const { t } = useI18n();
   return (
-    <Box component="span" role="img" aria-label="Koko" display="inline-flex" alignItems="center" gap="8px">
+    <Box component="span" role="img" aria-label={t('koko_logo')} display="inline-flex" alignItems="center" gap="8px">
       <KokoSymbol width={40} height={24} />
       <KokoWordmark />
     </Box>
@@ -81,11 +83,12 @@ const LOCKUP_SIZES: Record<
 };
 
 export function KokoLockup({ size = 'phone' }: { size?: LockupSize }) {
+  const { t } = useI18n();
   const s = LOCKUP_SIZES[size];
   return (
     <Box
       role="img"
-      aria-label="Koko. Share the good stuff."
+      aria-label={t('koko_lockup')}
       display="flex"
       flexDirection="column"
       alignItems="center"
@@ -104,7 +107,7 @@ export function KokoLockup({ size = 'phone' }: { size?: LockupSize }) {
           color: C.kokoCharcoal,
         }}
       >
-        Share the good stuff.
+        {t('koko_tagline')}
       </div>
     </Box>
   );
@@ -142,26 +145,26 @@ export function ExpenseIconGlyph({ icon, fontSize = 28 }: { icon: ExpenseIcon; f
   return <Icon sx={{ fontSize }} />;
 }
 
-export const GROUP_ICON_OPTIONS: { key: GroupIcon; label: string }[] = [
-  { key: 'Landscape', label: 'Outdoors' },
-  { key: 'Home', label: 'Home' },
-  { key: 'Flight', label: 'Travel' },
-  { key: 'Restaurant', label: 'Food' },
-  { key: 'SportsTennis', label: 'Sports' },
-  { key: 'Celebration', label: 'Party' },
-  { key: 'DirectionsCar', label: 'Car' },
-  { key: 'ShoppingCart', label: 'Shopping' },
+export const GROUP_ICON_OPTIONS: { key: GroupIcon; labelKey: MessageKey }[] = [
+  { key: 'Landscape', labelKey: 'group_icon_outdoors' },
+  { key: 'Home', labelKey: 'group_icon_home' },
+  { key: 'Flight', labelKey: 'group_icon_travel' },
+  { key: 'Restaurant', labelKey: 'group_icon_food' },
+  { key: 'SportsTennis', labelKey: 'group_icon_sports' },
+  { key: 'Celebration', labelKey: 'group_icon_party' },
+  { key: 'DirectionsCar', labelKey: 'group_icon_car' },
+  { key: 'ShoppingCart', labelKey: 'group_icon_shopping' },
 ];
 
-export const EXPENSE_ICON_OPTIONS: { key: ExpenseIcon; label: string }[] = [
-  { key: 'Receipt', label: 'General' },
-  { key: 'Ticket', label: 'Tickets' },
-  { key: 'Drinks', label: 'Drinks' },
-  { key: 'Gas', label: 'Gas' },
-  { key: 'Restaurant', label: 'Food' },
-  { key: 'Lodging', label: 'Lodging' },
-  { key: 'Groceries', label: 'Groceries' },
-  { key: 'Travel', label: 'Travel' },
+export const EXPENSE_ICON_OPTIONS: { key: ExpenseIcon; labelKey: MessageKey }[] = [
+  { key: 'Receipt', labelKey: 'expense_icon_general' },
+  { key: 'Ticket', labelKey: 'expense_icon_tickets' },
+  { key: 'Drinks', labelKey: 'expense_icon_drinks' },
+  { key: 'Gas', labelKey: 'expense_icon_gas' },
+  { key: 'Restaurant', labelKey: 'expense_icon_food' },
+  { key: 'Lodging', labelKey: 'expense_icon_lodging' },
+  { key: 'Groceries', labelKey: 'expense_icon_groceries' },
+  { key: 'Travel', labelKey: 'expense_icon_travel' },
 ];
 
 export function IconTile({
@@ -263,12 +266,13 @@ export function AvatarStack({
   borderColor?: string;
   borderWidth?: number;
 }) {
+  const { tn } = useI18n();
   const overflow = participants.length - max;
   const overlap = Math.round((size * 2) / 7);
   return (
     <Box
       role="img"
-      aria-label={`${participants.length} ${participants.length === 1 ? 'participant' : 'participants'}`}
+      aria-label={tn('participants_count', participants.length, participants.length)}
       display="flex"
       alignItems="center"
     >
@@ -344,10 +348,11 @@ export function CurrencyBadge({ code }: { code: string }) {
 }
 
 export function SyncPendingIcon() {
+  const { t } = useI18n();
   return (
-    <Tooltip title="Waiting to sync">
+    <Tooltip title={t('sync_pending')}>
       <CloudUploadOutlinedIcon
-        aria-label="Waiting to sync"
+        aria-label={t('sync_pending')}
         sx={{ fontSize: 16, color: C.onSurfaceVariant, flexShrink: 0 }}
       />
     </Tooltip>
@@ -371,6 +376,7 @@ export function FormTopBar({
   maxContentWidth?: number;
   actions?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <Box sx={{ width: '100%', backgroundColor: C.surface, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
       <Box
@@ -385,7 +391,7 @@ export function FormTopBar({
           paddingRight: 1.5,
         }}
       >
-        <IconButton aria-label="Close" onClick={onClose}>
+        <IconButton aria-label={t('form_close')} onClick={onClose}>
           <CloseIcon />
         </IconButton>
         <Typography component="h1" noWrap sx={{ flex: 1, fontSize: 22, fontWeight: 500, ml: 0.5 }}>

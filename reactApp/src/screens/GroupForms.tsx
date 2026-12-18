@@ -32,6 +32,7 @@ import {
   AVATAR_COLOR_ORDER,
   CURRENCIES,
   DEFAULT_CURRENCY,
+  currencyNameKey,
   firstNameOf,
   initialsOf,
 } from '../currencies';
@@ -47,6 +48,7 @@ import {
 import { createGroup } from '../kmp/bridge';
 import { C } from '../theme';
 import type { AvatarColorName, GroupIcon, GroupMember } from '../types';
+import { useI18n, type MessageKey } from '../i18n';
 import type { GroupTemplate } from './WelcomeContent';
 
 interface FormMember {
@@ -76,11 +78,11 @@ function cycleColor(color: AvatarColorName): AvatarColorName {
   return nextColor(index + 1);
 }
 
-const TEMPLATES: Record<GroupTemplate, { icon: GroupIcon; name: string }> = {
-  trip: { icon: 'Flight', name: 'Trip' },
-  home: { icon: 'Home', name: 'Home' },
-  night: { icon: 'Restaurant', name: 'Night out' },
-  event: { icon: 'Celebration', name: 'Event' },
+const TEMPLATES: Record<GroupTemplate, { icon: GroupIcon; nameKey: MessageKey }> = {
+  trip: { icon: 'Flight', nameKey: 'template_trip' },
+  home: { icon: 'Home', nameKey: 'template_home' },
+  night: { icon: 'Restaurant', nameKey: 'template_night_out' },
+  event: { icon: 'Celebration', nameKey: 'template_event' },
 };
 
 function GroupFormContent({
@@ -98,6 +100,7 @@ function GroupFormContent({
   meBody: string;
   footer?: ReactNode;
 }) {
+  const { t } = useI18n();
   const [nameFocused, setNameFocused] = useState(false);
   const [nameVisited, setNameVisited] = useState(false);
   const showNameError = nameVisited && !nameFocused && values.name.trim() === '';
@@ -161,7 +164,7 @@ function GroupFormContent({
                   key={option.key}
                   role="radio"
                   aria-checked={selected}
-                  aria-label={option.label}
+                  aria-label={t(option.labelKey)}
                   tabIndex={0}
                   onClick={() => update({ icon: option.key })}
                   onKeyDown={(event) => {
@@ -190,7 +193,7 @@ function GroupFormContent({
         <Box display="flex" flexDirection="column" gap={2}>
           <TextField
             fullWidth
-            label="Name"
+            label={t('group_form_name')}
             value={values.name}
             onChange={(event) => update({ name: event.target.value })}
             onFocus={() => setNameFocused(true)}
@@ -199,36 +202,42 @@ function GroupFormContent({
               setNameVisited(true);
             }}
             error={showNameError}
-            helperText={showNameError ? 'Name is required' : undefined}
+            helperText={showNameError ? t('group_form_name_required') : undefined}
           />
           <TextField
             fullWidth
-            label="Description"
-            placeholder="What is this group for?"
-            helperText="Optional"
+            label={t('group_form_description')}
+            placeholder={t('group_form_description_placeholder')}
+            helperText={t('group_form_optional')}
             value={values.description}
             onChange={(event) => update({ description: event.target.value })}
           />
           <TextField
             select
             fullWidth
-            label="Currency"
+            label={t('group_form_currency')}
             value={selectedCurrency.code}
             onChange={(event) => update({ currency: event.target.value })}
           >
-            {CURRENCIES.map((currency) => (
-              <MenuItem key={currency.code} value={currency.code}>
-                {`${currency.symbol} ${currency.code} · ${currency.name}`}
-              </MenuItem>
-            ))}
+            {CURRENCIES.map((currency) => {
+              const nameKey = currencyNameKey(currency.code);
+              const name = nameKey ? t(nameKey) : currency.code;
+              return (
+                <MenuItem key={currency.code} value={currency.code}>
+                  {t('group_form_currency_option', currency.symbol, currency.code, name)}
+                </MenuItem>
+              );
+            })}
           </TextField>
         </Box>
 
         <Box display="flex" flexDirection="column" gap={0.5}>
           <Box display="flex" alignItems="center" justifyContent="space-between" pb={0.5}>
-            <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>Participants</Typography>
+            <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+              {t('group_form_participants')}
+            </Typography>
             <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              Tap an icon to change its color
+              {t('group_form_participants_hint')}
             </Typography>
           </Box>
           {values.members.map((member) => (
@@ -236,7 +245,7 @@ function GroupFormContent({
               <Box
                 role="button"
                 tabIndex={0}
-                aria-label={`Change color for ${member.name}`}
+                aria-label={t('group_form_change_color', member.name)}
                 onClick={() => cycleMemberColor(member.key)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') cycleMemberColor(member.key);
@@ -269,19 +278,22 @@ function GroupFormContent({
                       fontWeight: 500,
                     }}
                   >
-                    You
+                    {t('group_form_you')}
                   </Box>
                 )}
               </Box>
               {member.locked ? (
                 <Box sx={{ width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <LockOutlinedIcon
-                    aria-label="Has expenses, can’t be removed"
+                    aria-label={t('group_form_participant_locked')}
                     sx={{ fontSize: 18, color: C.onSurfaceVariant }}
                   />
                 </Box>
               ) : (
-                <IconButton aria-label={`Remove ${member.name}`} onClick={() => removeMember(member.key)}>
+                <IconButton
+                  aria-label={t('group_form_remove_participant', member.name)}
+                  onClick={() => removeMember(member.key)}
+                >
                   <CloseIcon sx={{ fontSize: 20, color: C.onSurfaceVariant }} />
                 </IconButton>
               )}
@@ -290,8 +302,8 @@ function GroupFormContent({
           <Box display="flex" gap={1.5} alignItems="flex-end">
             <TextField
               fullWidth
-              label="Add participant"
-              placeholder="Name"
+              label={t('group_form_add_participant')}
+              placeholder={t('group_form_add_participant_placeholder')}
               value={values.draftName}
               onChange={(event) => update({ draftName: event.target.value })}
               onKeyDown={(event) => {
@@ -312,7 +324,7 @@ function GroupFormContent({
             />
             <Button
               variant="contained"
-              aria-label="Add participant"
+              aria-label={t('group_form_add_participant')}
               onClick={addDraft}
               sx={{
                 minWidth: 56,
@@ -380,7 +392,7 @@ function GroupFormContent({
           )}
           {!values.members.some((m) => m.key === values.meKey) && (
             <Typography sx={{ pl: '36px', fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              Not on the list? Add yourself above first.
+              {t('group_form_not_on_list')}
             </Typography>
           )}
         </Box>
@@ -391,13 +403,14 @@ function GroupFormContent({
 }
 
 export function NewGroupScreen() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const templateParam = searchParams.get('template') as GroupTemplate | null;
   const template = templateParam && templateParam in TEMPLATES ? TEMPLATES[templateParam] : null;
   const [values, setValues] = useState<GroupFormValues>({
     icon: template?.icon ?? 'Landscape',
-    name: template?.name ?? '',
+    name: template ? t(template.nameKey) : '',
     description: '',
     currency: DEFAULT_CURRENCY.code,
     members: [],
@@ -425,16 +438,17 @@ export function NewGroupScreen() {
       });
       navigate('/', { replace: true });
     } catch (e) {
+      console.error('Could not create group', errorMessage(e));
       setSaving(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <FormTopBar
-        title="New group"
-        actionLabel="Create"
+        title={t('new_group_title')}
+        actionLabel={t('new_group_create')}
         actionEnabled={canCreate}
         onClose={() => navigate(-1)}
         onAction={create}
@@ -447,15 +461,16 @@ export function NewGroupScreen() {
       <GroupFormContent
         values={values}
         onChange={setValues}
-        participantsFootnote="You can add more people later from the group."
-        meTitle="Who are you?"
-        meBody="Balances will show what you owe and what you’re owed."
+        participantsFootnote={t('new_group_add_later')}
+        meTitle={t('new_group_who_are_you')}
+        meBody={t('new_group_who_are_you_body')}
       />
     </Box>
   );
 }
 
 export function EditGroupScreen({ groupId }: { groupId: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [values, setValues] = useState<GroupFormValues | null>(null);
   const [groupName, setGroupName] = useState('');
@@ -501,7 +516,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
         });
       } catch (e) {
         if (alive) {
-          setError(errorMessage(e));
+          console.error('Could not load group for edit', errorMessage(e));
           navigate(`/groups/${groupId}`, { replace: true });
         }
       }
@@ -542,8 +557,9 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
       });
       navigate(`/groups/${groupId}`, { replace: true });
     } catch (e) {
+      console.error('Could not update group', errorMessage(e));
       setBusy(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -554,8 +570,9 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
       await deleteGroup(groupId);
       navigate('/', { replace: true });
     } catch (e) {
+      console.error('Could not delete group', errorMessage(e));
       setBusy(false);
-      setError(errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -565,7 +582,8 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
       await resetInviteLink(groupId);
       setWasReset(true);
     } catch (e) {
-      setError(errorMessage(e));
+      console.error('Could not reset invite link', errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -576,7 +594,8 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
     try {
       await removeMember(groupId, target.member.uid);
     } catch (e) {
-      setError(errorMessage(e));
+      console.error('Could not remove member', errorMessage(e));
+      setError(t('error_generic'));
     }
   };
 
@@ -592,13 +611,20 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
     <Box display="flex" flexDirection="column" gap={3}>
       {isOwner && (
         <Box display="flex" flexDirection="column" gap={1}>
-          <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.onSurfaceVariant }}>People with access</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.onSurfaceVariant }}>
+            {t('edit_group_access')}
+          </Typography>
           <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-            Anyone with the group’s link can join. Reset it to stop links you’ve already shared from letting anyone else in.
+            {t('edit_group_access_body')}
           </Typography>
           {members.map((entry) => {
             const participant = entry.participant;
-            const name = participant?.name ?? 'Hasn’t said who they are yet';
+            const name = participant?.name;
+            const displayName = name == null
+              ? t('edit_group_access_unknown')
+              : entry.member.isMe
+                ? t('edit_group_access_you', name)
+                : name;
             return (
               <Box key={entry.member.uid} minHeight={48} display="flex" alignItems="center" gap={1.5}>
                 {participant ? (
@@ -615,10 +641,10 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
                   flex={1}
                   sx={{ fontSize: 16, lineHeight: '24px', color: participant ? C.onSurface : C.onSurfaceVariant }}
                 >
-                  {entry.member.isMe ? `${participant?.name ?? 'Hasn’t said who they are yet'} (you)` : name}
+                  {displayName}
                 </Typography>
                 {!entry.member.isMe && (
-                  <IconButton aria-label="Remove access" onClick={() => setMemberToRemove(entry)}>
+                  <IconButton aria-label={t('edit_group_access_remove')} onClick={() => setMemberToRemove(entry)}>
                     <DoNotDisturbOnOutlinedIcon sx={{ color: C.error }} />
                   </IconButton>
                 )}
@@ -634,11 +660,11 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
             }}
             sx={{ alignSelf: 'flex-start', borderColor: C.outline }}
           >
-            Reset invite link
+            {t('edit_group_reset_link')}
           </Button>
           {wasReset && (
             <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.primary }}>
-              Link reset. Share the group again to send the new one.
+              {t('edit_group_reset_done')}
             </Typography>
           )}
         </Box>
@@ -652,7 +678,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
           disabled={busy}
           sx={{ borderColor: C.outline }}
         >
-          Delete group
+          {t('edit_group_delete')}
         </Button>
       </Box>
     </Box>
@@ -661,8 +687,8 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       <FormTopBar
-        title="Edit group"
-        actionLabel="Save"
+        title={t('edit_group_title')}
+        actionLabel={t('edit_group_save')}
         actionEnabled={canSave}
         onClose={() => navigate(-1)}
         onAction={save}
@@ -675,37 +701,40 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
       <GroupFormContent
         values={values}
         onChange={setValues}
-        participantsFootnote="Participants who already have expenses can’t be removed."
-        meTitle="You are"
-        meBody="Change this if the group was set up on someone else’s phone. It only affects your view."
+        participantsFootnote={t('edit_group_locked_note')}
+        meTitle={t('edit_group_you_are')}
+        meBody={t('edit_group_you_are_body')}
         footer={footer}
       />
 
       <ConfirmDeleteDialog
         open={deleteVisible}
-        title={`Delete ${groupName}?`}
-        body="It will be removed from this device, and you’ll need a new link to come back. Everyone else in the group keeps it."
-        confirmLabel="Delete"
-        dismissLabel="Cancel"
+        title={t('edit_group_delete_title', groupName)}
+        body={t('edit_group_delete_body')}
+        confirmLabel={t('edit_group_delete_confirm')}
+        dismissLabel={t('edit_group_delete_cancel')}
         onConfirm={confirmDelete}
         onDismiss={() => setDeleteVisible(false)}
       />
       <ConfirmDeleteDialog
         open={memberToRemove != null}
-        title={`Remove ${memberToRemove?.participant?.name ?? 'this person'}?`}
-        body="They won’t see the group any more, and need a new link to come back. What they paid or owe stays."
-        confirmLabel="Remove"
-        dismissLabel="Cancel"
+        title={t(
+          'edit_group_access_remove_title',
+          memberToRemove?.participant?.name ?? t('edit_group_access_remove_someone'),
+        )}
+        body={t('edit_group_access_remove_body')}
+        confirmLabel={t('edit_group_access_remove_confirm')}
+        dismissLabel={t('edit_group_access_cancel')}
         onConfirm={confirmRemove}
         onDismiss={() => setMemberToRemove(null)}
       />
       <ConfirmDialog
         open={resetVisible}
         icon={<LinkOutlinedIcon sx={{ fontSize: 28, color: C.onSurfaceVariant }} />}
-        title="Reset the invite link?"
-        body="Links you’ve already shared will stop letting people join. Everyone already in the group keeps access."
-        confirmLabel="Reset"
-        dismissLabel="Cancel"
+        title={t('edit_group_reset_title')}
+        body={t('edit_group_reset_body')}
+        confirmLabel={t('edit_group_reset_confirm')}
+        dismissLabel={t('edit_group_access_cancel')}
         onConfirm={confirmReset}
         onDismiss={() => setResetVisible(false)}
       />

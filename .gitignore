@@ -28,3 +28,4 @@ firebase.properties
 reactApp/node_modules/
 reactApp/dist/
 reactApp/src/kmp/generated/
+reactApp/src/i18n/generated/

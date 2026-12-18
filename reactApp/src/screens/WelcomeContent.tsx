@@ -5,26 +5,39 @@ import { IconTile, KokoLockup, GroupIconGlyph } from '../components';
 import { C } from '../theme';
 import { useWindowLayout } from '../hooks';
 import type { GroupIcon } from '../types';
+import { useI18n, type MessageKey } from '../i18n';
 
 export type GroupTemplate = 'trip' | 'home' | 'night' | 'event';
 
 const TEMPLATES: Record<
   GroupTemplate,
-  { icon: GroupIcon; title: string; hint: string; bg: string; fg: string }
+  { icon: GroupIcon; titleKey: MessageKey; hintKey: MessageKey; bg: string; fg: string }
 > = {
-  trip: { icon: 'Flight', title: 'Trip', hint: 'Travel, road trips', bg: C.primaryContainer, fg: C.onPrimaryContainer },
-  home: { icon: 'Home', title: 'Home', hint: 'Rent, bills', bg: C.tertiaryContainer, fg: C.onTertiaryContainer },
+  trip: {
+    icon: 'Flight',
+    titleKey: 'template_trip',
+    hintKey: 'template_trip_hint',
+    bg: C.primaryContainer,
+    fg: C.onPrimaryContainer,
+  },
+  home: {
+    icon: 'Home',
+    titleKey: 'template_home',
+    hintKey: 'template_home_hint',
+    bg: C.tertiaryContainer,
+    fg: C.onTertiaryContainer,
+  },
   night: {
     icon: 'Restaurant',
-    title: 'Night out',
-    hint: 'Dinners, drinks',
+    titleKey: 'template_night_out',
+    hintKey: 'template_night_out_hint',
     bg: C.secondaryContainer,
     fg: C.onSecondaryContainer,
   },
   event: {
     icon: 'Celebration',
-    title: 'Event',
-    hint: 'Parties, gifts',
+    titleKey: 'template_event',
+    hintKey: 'template_event_hint',
     bg: C.tertiaryContainer,
     fg: C.onTertiaryContainer,
   },
@@ -43,6 +56,7 @@ function TemplateCard({
   minHeight?: number;
   onClick: () => void;
 }) {
+  const { t: translate } = useI18n();
   const t = TEMPLATES[template];
   const isSide = shape === 'side';
   const isCentered = shape === 'centered';
@@ -79,9 +93,11 @@ function TemplateCard({
       </IconTile>
       <Box display="flex" flexDirection="column" alignItems={isCentered ? 'center' : 'flex-start'}>
         <Typography sx={{ fontSize: 16, lineHeight: '22px', fontWeight: 500, color: C.onSurface }}>
-          {t.title}
+          {translate(t.titleKey)}
         </Typography>
-        <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>{t.hint}</Typography>
+        <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+          {translate(t.hintKey)}
+        </Typography>
       </Box>
     </Button>
   );
@@ -121,29 +137,31 @@ function Intro({
   bodySize: number;
   center?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Box textAlign={center ? 'center' : 'left'}>
       <Typography
         component="h1"
         sx={{ fontSize: headlineSize, lineHeight: `${headlineSize + 8}px`, fontWeight: 400, color: C.onSurface }}
       >
-        Share expenses with anyone
+        {t('welcome_title')}
       </Typography>
       <Typography sx={{ mt: 1.5, fontSize: bodySize, lineHeight: `${bodySize + 8}px`, color: C.onSurfaceVariant }}>
-        Log who paid, split it fairly, and see who owes whom.
+        {t('welcome_body')}
       </Typography>
     </Box>
   );
 }
 
 function JoinText({ titleSize = 14, bodySize = 12 }: { titleSize?: number; bodySize?: number }) {
+  const { t } = useI18n();
   return (
     <Box flex={1}>
       <Typography sx={{ fontSize: titleSize, lineHeight: `${titleSize + 6}px`, fontWeight: 500, color: C.onSurface }}>
-        Joining an existing group?
+        {t('welcome_join_title')}
       </Typography>
       <Typography sx={{ fontSize: bodySize, lineHeight: `${bodySize + 4}px`, color: C.onSurfaceVariant }}>
-        Use the link a member shared with you.
+        {t('welcome_join_body')}
       </Typography>
     </Box>
   );
@@ -158,6 +176,7 @@ export function WelcomeContent({
   onBlankGroupClick: () => void;
   onJoinClick: () => void;
 }) {
+  const { t } = useI18n();
   const layout = useWindowLayout();
 
   if (layout === 'landscape') {
@@ -184,10 +203,10 @@ export function WelcomeContent({
           <Box flex={1} display="flex" flexDirection="column" gap={1.25}>
             <Box display="flex" alignItems="center">
               <Typography flex={1} sx={{ fontSize: 16, fontWeight: 500 }}>
-                Pick a starting point
+                {t('welcome_starting_point')}
               </Typography>
               <Button onClick={onBlankGroupClick} size="small">
-                Blank group
+                {t('welcome_blank_group')}
               </Button>
             </Box>
             <TemplateGrid shape="side" columns={2} onTemplateClick={onTemplateClick} />
@@ -196,7 +215,7 @@ export function WelcomeContent({
               <Box display="flex" alignItems="center" gap={1.5} mt={1}>
                 <JoinText />
                 <Button variant="outlined" size="small" startIcon={<LinkOutlinedIcon />} onClick={onJoinClick}>
-                  Join
+                  {t('groups_join_confirm')}
                 </Button>
               </Box>
             </Box>
@@ -217,10 +236,10 @@ export function WelcomeContent({
           <Box mt={6} display="flex" flexDirection="column" gap={2}>
             <Box display="flex" alignItems="center">
               <Typography flex={1} sx={{ fontSize: 18, fontWeight: 500 }}>
-                Pick a starting point
+                {t('welcome_starting_point')}
               </Typography>
               <Button onClick={onBlankGroupClick} size="small">
-                Blank group
+                {t('welcome_blank_group')}
               </Button>
             </Box>
             <TemplateGrid shape="centered" columns={4} onTemplateClick={onTemplateClick} />
@@ -238,7 +257,7 @@ export function WelcomeContent({
             <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
             <JoinText titleSize={16} bodySize={14} />
             <Button variant="outlined" onClick={onJoinClick} sx={{ px: 2.5 }}>
-              Join
+              {t('groups_join_confirm')}
             </Button>
           </Box>
         </Box>
@@ -271,10 +290,10 @@ export function WelcomeContent({
           <Box sx={{ width: '100%', maxWidth: 584, px: 4, py: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Box>
               <Typography component="h2" sx={{ fontSize: 28, lineHeight: '36px', fontWeight: 400, color: C.onSurface }}>
-                Get started
+                {t('welcome_get_started')}
               </Typography>
               <Typography sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurfaceVariant }}>
-                Pick a starting point. You can rename it and add people next.
+                {t('welcome_get_started_body')}
               </Typography>
             </Box>
             <TemplateGrid shape="side" columns={2} onTemplateClick={onTemplateClick} />
@@ -284,7 +303,7 @@ export function WelcomeContent({
               onClick={onBlankGroupClick}
               sx={{ alignSelf: 'flex-start', px: 2.5 }}
             >
-              Blank group
+              {t('welcome_blank_group')}
             </Button>
             <Box>
               <Divider sx={{ borderColor: C.outlineVariant }} />
@@ -292,7 +311,7 @@ export function WelcomeContent({
                 <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
                 <JoinText titleSize={16} bodySize={14} />
                 <Button variant="outlined" onClick={onJoinClick} sx={{ px: 2.5 }}>
-                  Join
+                  {t('groups_join_confirm')}
                 </Button>
               </Box>
             </Box>
@@ -323,10 +342,10 @@ export function WelcomeContent({
         <Box mt={3.5} display="flex" flexDirection="column" gap={1.5}>
           <Box display="flex" alignItems="center">
             <Typography flex={1} sx={{ fontSize: 16, fontWeight: 500 }}>
-              Pick a starting point
+              {t('welcome_starting_point')}
             </Typography>
             <Button onClick={onBlankGroupClick} size="small" sx={{ mr: -1.5 }}>
-              Blank group
+              {t('welcome_blank_group')}
             </Button>
           </Box>
           <TemplateGrid shape="stacked" columns={2} onTemplateClick={onTemplateClick} />
@@ -337,7 +356,7 @@ export function WelcomeContent({
           <Box display="flex" alignItems="center" gap={1.5} mt={1.5}>
             <JoinText />
             <Button variant="outlined" size="small" startIcon={<LinkOutlinedIcon />} onClick={onJoinClick}>
-              Join
+              {t('groups_join_confirm')}
             </Button>
           </Box>
         </Box>

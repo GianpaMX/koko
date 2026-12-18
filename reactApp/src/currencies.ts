@@ -1,33 +1,56 @@
 import type { AvatarColorName } from './types';
+import type { MessageKey } from './i18n';
 
 export interface Currency {
   code: string;
-  name: string;
   symbol: string;
 }
 
 export const CURRENCIES: Currency[] = [
-  { code: 'BRL', name: 'Brazilian real', symbol: 'R$' },
-  { code: 'CAD', name: 'Canadian dollar', symbol: '$' },
-  { code: 'CHF', name: 'Swiss franc', symbol: 'CHF' },
-  { code: 'CNY', name: 'Chinese yuan', symbol: '¥' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'British pound', symbol: '£' },
-  { code: 'INR', name: 'Indian rupee', symbol: '₹' },
-  { code: 'JPY', name: 'Japanese yen', symbol: '¥' },
-  { code: 'KWD', name: 'Kuwaiti dinar', symbol: 'KD' },
-  { code: 'MAD', name: 'Moroccan dirham', symbol: 'DH' },
-  { code: 'MXN', name: 'Mexican peso', symbol: '$' },
-  { code: 'NGN', name: 'Nigerian naira', symbol: '₦' },
-  { code: 'PLN', name: 'Polish złoty', symbol: 'zł' },
-  { code: 'SAR', name: 'Saudi riyal', symbol: 'SR' },
-  { code: 'SEK', name: 'Swedish krona', symbol: 'kr' },
-  { code: 'USD', name: 'US dollar', symbol: '$' },
-  { code: 'XAF', name: 'Central African CFA franc', symbol: 'FCFA' },
-  { code: 'XCD', name: 'East Caribbean dollar', symbol: '$' },
-  { code: 'XOF', name: 'West African CFA franc', symbol: 'CFA' },
-  { code: 'ZAR', name: 'South African rand', symbol: 'R' },
+  { code: 'BRL', symbol: 'R$' },
+  { code: 'CAD', symbol: '$' },
+  { code: 'CHF', symbol: 'CHF' },
+  { code: 'CNY', symbol: '¥' },
+  { code: 'EUR', symbol: '€' },
+  { code: 'GBP', symbol: '£' },
+  { code: 'INR', symbol: '₹' },
+  { code: 'JPY', symbol: '¥' },
+  { code: 'KWD', symbol: 'KD' },
+  { code: 'MAD', symbol: 'DH' },
+  { code: 'MXN', symbol: '$' },
+  { code: 'NGN', symbol: '₦' },
+  { code: 'PLN', symbol: 'zł' },
+  { code: 'SAR', symbol: 'SR' },
+  { code: 'SEK', symbol: 'kr' },
+  { code: 'USD', symbol: '$' },
+  { code: 'XAF', symbol: 'FCFA' },
+  { code: 'XCD', symbol: '$' },
+  { code: 'XOF', symbol: 'CFA' },
+  { code: 'ZAR', symbol: 'R' },
 ];
+
+const CURRENCY_NAME_KEYS: Record<string, MessageKey> = {
+  BRL: 'currency_brl',
+  CAD: 'currency_cad',
+  CHF: 'currency_chf',
+  CNY: 'currency_cny',
+  EUR: 'currency_eur',
+  GBP: 'currency_gbp',
+  INR: 'currency_inr',
+  JPY: 'currency_jpy',
+  KWD: 'currency_kwd',
+  MAD: 'currency_mad',
+  MXN: 'currency_mxn',
+  NGN: 'currency_ngn',
+  PLN: 'currency_pln',
+  SAR: 'currency_sar',
+  SEK: 'currency_sek',
+  USD: 'currency_usd',
+  XAF: 'currency_xaf',
+  XCD: 'currency_xcd',
+  XOF: 'currency_xof',
+  ZAR: 'currency_zar',
+};
 
 export const DEFAULT_CURRENCY: Currency = CURRENCIES.find((c) => c.code === 'MXN')!;
 
@@ -39,8 +62,8 @@ export function currencySymbol(code: string): string {
   return currencyByCode(code)?.symbol ?? code;
 }
 
-export function currencyName(code: string): string | undefined {
-  return currencyByCode(code)?.name;
+export function currencyNameKey(code: string): MessageKey | undefined {
+  return CURRENCY_NAME_KEYS[code];
 }
 
 export function formatMoney(minorUnits: number, currencyCode: string): string {
@@ -103,7 +126,7 @@ export function todayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function dateParts(iso: string): { y: number; m: number; d: number } {
@@ -111,15 +134,20 @@ function dateParts(iso: string): { y: number; m: number; d: number } {
   return { y, m, d };
 }
 
-export function formatWeekdayMonthDay(iso: string): string {
+export function formatWeekdayMonthDay(
+  iso: string,
+  weekdays: readonly string[] = WEEKDAYS,
+  months: readonly string[] = MONTHS,
+): string {
   const { y, m, d } = dateParts(iso);
   const date = new Date(Date.UTC(y, m - 1, d));
-  return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
+  const weekday = weekdays[(date.getUTCDay() + 6) % 7] ?? '';
+  return `${weekday}, ${months[m - 1] ?? ''} ${d}`;
 }
 
-export function formatMonthDay(iso: string): string {
+export function formatMonthDay(iso: string, months: readonly string[] = MONTHS): string {
   const { m, d } = dateParts(iso);
-  return `${MONTHS[m - 1]} ${d}`;
+  return `${months[m - 1] ?? ''} ${d}`;
 }
 
 export const AVATAR_COLORS: Record<AvatarColorName, { container: string; content: string }> = {

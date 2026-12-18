@@ -30,6 +30,7 @@
     <string name="sign_in_connecting">Connecting…</string>
     <string name="sign_in_failed">Koko needs the internet the first time it starts. Check your connection and try again.</string>
     <string name="sign_in_retry">Try again</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
     <string name="join_title">Join a group</string>
     <string name="join_close">Close</string>
     <string name="join_joining">Joining the group…</string>
