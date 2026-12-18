@@ -319,7 +319,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   store the default currency under `koko.defaultCurrency` (default `MXN`). Use cases are
   `GetDefaultCurrency` / `SetDefaultCurrency`; new groups start with it, falling back to MXN if the
   stored code is unsupported. The Settings screens are `settings/` in `:shared` and
-  `reactApp/src/screens/SettingsScreen.tsx`.
+  `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is
+  React-only, stored in browser `localStorage` under `koko.language`, and applied immediately by
+  `I18nProvider`; Compose follows the device/browser language via `values-es`.
 - **Fonts** go in `composeResources/font/` with their license in `licenses/`: Manrope Bold (the
   wordmark) and Inter Medium (the lockup's tagline), static instances cut from Google Fonts'
   variable fonts with fontTools. Everything else uses `KokoTypography`.

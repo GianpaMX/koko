@@ -1,3 +1,5 @@
+export type LanguageSetting = 'system' | 'en' | 'es';
+
 export type SyncStatus = 'Synced' | 'Pending';
 
 export type GroupIcon =

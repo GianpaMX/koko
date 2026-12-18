@@ -249,6 +249,10 @@
     <string name="currency_symbol_zar">R</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_back">Atrás</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
     <string name="settings_default_currency">Moneda predeterminada</string>
     <string name="settings_default_currency_body">Los grupos nuevos empezarán con esta moneda.</string>
 

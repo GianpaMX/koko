@@ -3,14 +3,21 @@ import { Box, IconButton, MenuItem, TextField, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { C } from '../theme';
 import { CURRENCIES, currencyNameKey } from '../currencies';
-import { useI18n } from '../i18n';
+import { useI18n, type MessageKey } from '../i18n';
 import { errorMessage } from '../kmp/bridge';
 import { useAppSettings } from '../settings';
 import { useWindowLayout } from '../hooks';
+import type { LanguageSetting } from '../types';
+
+const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: MessageKey }[] = [
+  { value: 'system', labelKey: 'settings_language_system' },
+  { value: 'en', labelKey: 'settings_language_english' },
+  { value: 'es', labelKey: 'settings_language_spanish' },
+];
 
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
-  const { defaultCurrency, updateDefaultCurrency } = useAppSettings();
+  const { language, updateLanguage, defaultCurrency, updateDefaultCurrency } = useAppSettings();
   const layout = useWindowLayout();
   const compact = layout === 'landscape';
   const [busy, setBusy] = useState(false);
@@ -50,33 +57,54 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
             pb: compact ? 2 : 4,
             display: 'flex',
             flexDirection: 'column',
-            gap: compact ? 0.5 : 1,
+            gap: compact ? 1.5 : 3,
           }}
         >
-          <Typography sx={{ px: 0.5, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
-            {t('settings_default_currency')}
-          </Typography>
-          <Typography sx={{ px: 0.5, pb: 1, fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-            {t('settings_default_currency_body')}
-          </Typography>
-          <TextField
-            select
-            fullWidth
-            disabled={busy}
-            label={t('settings_default_currency')}
-            value={defaultCurrency}
-            onChange={(event) => void selectCurrency(event.target.value)}
-          >
-            {CURRENCIES.map((currency) => {
-              const nameKey = currencyNameKey(currency.code);
-              const name = nameKey ? t(nameKey) : currency.code;
-              return (
-                <MenuItem key={currency.code} value={currency.code}>
-                  {t('group_form_currency_option', currency.symbol, currency.code, name)}
+          <Box>
+            <Typography sx={{ px: 0.5, pb: 1, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
+              {t('settings_language')}
+            </Typography>
+            <TextField
+              select
+              fullWidth
+              label={t('settings_language')}
+              value={language}
+              onChange={(event) => updateLanguage(event.target.value as LanguageSetting)}
+            >
+              {LANGUAGE_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {t(option.labelKey)}
                 </MenuItem>
-              );
-            })}
-          </TextField>
+              ))}
+            </TextField>
+          </Box>
+
+          <Box>
+            <Typography sx={{ px: 0.5, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
+              {t('settings_default_currency')}
+            </Typography>
+            <Typography sx={{ px: 0.5, pb: 1, fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+              {t('settings_default_currency_body')}
+            </Typography>
+            <TextField
+              select
+              fullWidth
+              disabled={busy}
+              label={t('settings_default_currency')}
+              value={defaultCurrency}
+              onChange={(event) => void selectCurrency(event.target.value)}
+            >
+              {CURRENCIES.map((currency) => {
+                const nameKey = currencyNameKey(currency.code);
+                const name = nameKey ? t(nameKey) : currency.code;
+                return (
+                  <MenuItem key={currency.code} value={currency.code}>
+                    {t('group_form_currency_option', currency.symbol, currency.code, name)}
+                  </MenuItem>
+                );
+              })}
+            </TextField>
+          </Box>
         </Box>
       </Box>
     </Box>

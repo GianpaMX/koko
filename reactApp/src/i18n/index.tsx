@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import type { LanguageSetting } from '../types';
 import {
   catalogs,
   defaultLocale,
@@ -24,7 +25,9 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-function detectLocale(): Locale {
+function detectLocale(setting: LanguageSetting): Locale {
+  if (setting === 'en') return 'en';
+  if (setting === 'es') return 'es';
   if (typeof navigator === 'undefined') return defaultLocale;
   const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const raw of languages) {
@@ -42,8 +45,8 @@ function format(template: string, args: Array<string | number>): string {
   });
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const locale = useMemo(detectLocale, []);
+export function I18nProvider({ languageSetting = 'system', children }: { languageSetting?: LanguageSetting; children: ReactNode }) {
+  const locale = useMemo(() => detectLocale(languageSetting), [languageSetting]);
   const enCatalog = en;
 
   const value = useMemo<I18nValue>(() => {

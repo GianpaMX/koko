@@ -19,8 +19,9 @@ import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
+import type { LanguageSetting } from './types';
 import { useCloseForm } from './navigation';
-import { AppSettingsContext } from './settings';
+import { AppSettingsContext, readStoredLanguage, writeStoredLanguage } from './settings';
 
 function SignInGate({
   children,
@@ -230,16 +231,21 @@ function SettingsPage() {
 
 export default function App() {
   const [defaultCurrency, setDefaultCurrencyState] = useState('MXN');
+  const [language, setLanguage] = useState<LanguageSetting>(() => readStoredLanguage());
   const updateDefaultCurrency = useCallback(async (code: string) => {
     await setDefaultCurrency(code);
     setDefaultCurrencyState(code);
   }, []);
+  const updateLanguage = useCallback((next: LanguageSetting) => {
+    writeStoredLanguage(next);
+    setLanguage(next);
+  }, []);
   return (
-    <I18nProvider>
+    <I18nProvider languageSetting={language}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <SignInGate onSettingsLoaded={setDefaultCurrencyState}>
-          <AppSettingsContext.Provider value={{ defaultCurrency, updateDefaultCurrency }}>
+          <AppSettingsContext.Provider value={{ language, updateLanguage, defaultCurrency, updateDefaultCurrency }}>
             <BrowserRouter>
               <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.surface }}>
                 <Routes>
