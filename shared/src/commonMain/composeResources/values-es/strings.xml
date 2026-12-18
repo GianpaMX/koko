@@ -1,0 +1,250 @@
+<resources>
+    <string name="koko_logo">Koko</string>
+    <string name="koko_lockup">Koko. Share the good stuff.</string>
+    <string name="koko_tagline">Share the good stuff.</string>
+    <string name="welcome_title">Comparte gastos con cualquiera</string>
+    <string name="welcome_body">Registra quién pagó, repártelo de forma justa y mira quién debe a quién.</string>
+    <string name="welcome_starting_point">Elige un punto de partida</string>
+    <string name="welcome_blank_group">Grupo en blanco</string>
+    <string name="welcome_get_started">Empieza</string>
+    <string name="welcome_get_started_body">Elige un punto de partida. Luego puedes cambiarle el nombre y añadir personas.</string>
+    <string name="welcome_join_title">¿Te unes a un grupo existente?</string>
+    <string name="welcome_join_body">Usa el enlace que te compartió un miembro.</string>
+    <string name="template_trip">Viaje</string>
+    <string name="template_trip_hint">Viajes, escapadas</string>
+    <string name="template_home">Casa</string>
+    <string name="template_home_hint">Renta, facturas</string>
+    <string name="template_night_out">Salir de noche</string>
+    <string name="template_night_out_hint">Cenas, bebidas</string>
+    <string name="template_event">Evento</string>
+    <string name="template_event_hint">Fiestas, regalos</string>
+    <string name="groups_title">Grupos</string>
+    <string name="groups_new_group">Nuevo grupo</string>
+    <string name="groups_pick_group">Elige un grupo para ver sus gastos y saldos</string>
+    <string name="groups_join">Unirse a un grupo</string>
+    <string name="groups_join_body">Pega el enlace que alguien te compartió.</string>
+    <string name="groups_join_link">Enlace</string>
+    <string name="groups_join_confirm">Unirse</string>
+    <string name="groups_join_cancel">Cancelar</string>
+    <string name="groups_join_invalid">Ese no es un enlace de grupo de Koko.</string>
+    <string name="sign_in_connecting">Conectando…</string>
+    <string name="sign_in_failed">Koko necesita internet la primera vez que se inicia. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="sign_in_retry">Inténtalo de nuevo</string>
+    <string name="error_generic">Algo salió mal. Inténtalo de nuevo.</string>
+    <string name="join_title">Unirse a un grupo</string>
+    <string name="join_close">Cerrar</string>
+    <string name="join_joining">Uniéndote al grupo…</string>
+    <string name="join_retry">Inténtalo de nuevo</string>
+    <string name="join_expired">Ese enlace se restableció o su grupo ya no existe. Pide uno nuevo.</string>
+    <string name="join_offline">No se pudo conectar con Koko. Comprueba que tengas conexión e inténtalo de nuevo.</string>
+    <string name="group_total_spent">Total gastado</string>
+    <plurals name="participants_count">
+        <item quantity="one">%1$d participante</item>
+        <item quantity="other">%1$d participantes</item>
+    </plurals>
+
+    <!-- Group form (New group / Edit group) -->
+    <string name="new_group_title">Nuevo grupo</string>
+    <string name="new_group_create">Crear</string>
+    <string name="form_close">Cerrar</string>
+    <string name="group_form_name">Nombre</string>
+    <string name="group_form_name_required">El nombre es obligatorio</string>
+    <string name="group_form_description">Descripción</string>
+    <string name="group_form_description_placeholder">¿Para qué es este grupo?</string>
+    <string name="group_form_optional">Opcional</string>
+    <string name="group_form_currency">Moneda</string>
+    <string name="group_form_currency_option">%1$s %2$s · %3$s</string>
+    <string name="group_form_currency_menu_item">%1$s · %2$s</string>
+    <string name="group_form_participants">Participantes</string>
+    <string name="group_form_participants_hint">Toca un icono para cambiar su color</string>
+    <string name="group_form_change_color">Cambiar color de %1$s</string>
+    <string name="group_form_remove_participant">Quitar a %1$s</string>
+    <string name="group_form_you">Tú</string>
+    <string name="group_form_add_participant">Añadir participante</string>
+    <string name="group_form_add_participant_placeholder">Nombre</string>
+    <string name="new_group_add_later">Puedes añadir más personas luego desde el grupo.</string>
+    <string name="group_detail_who_are_you">¿Quién eres?</string>
+    <string name="group_detail_who_are_you_body">Elígete para que Koko sepa cuál es tu saldo.</string>
+    <string name="group_detail_who_are_you_not_now">Ahora no</string>
+    <string name="group_detail_who_are_you_confirm">Confirmar</string>
+    <string name="group_detail_who_are_you_new">No estoy en la lista</string>
+    <string name="group_detail_who_are_you_name">Tu nombre</string>
+    <string name="new_group_who_are_you">¿Quién eres?</string>
+    <string name="new_group_who_are_you_body">Los saldos mostrarán lo que debes y lo que te deben.</string>
+    <string name="group_form_not_on_list">¿No estás en la lista? Añádete arriba primero.</string>
+    <string name="group_form_participant_locked">Tiene gastos, no se puede quitar</string>
+    <string name="edit_group_title">Editar grupo</string>
+    <string name="edit_group_save">Guardar</string>
+    <string name="edit_group_locked_note">Los participantes que ya tienen gastos no se pueden quitar.</string>
+    <string name="edit_group_you_are">Tú eres</string>
+    <string name="edit_group_you_are_body">Cambia esto si el grupo se configuró en el teléfono de otra persona. Solo afecta a tu vista.</string>
+    <string name="edit_group_access">Personas con acceso</string>
+    <string name="edit_group_access_body">Cualquiera con el enlace del grupo puede unirse. Restablécelo para que los enlaces ya compartidos dejen de dar acceso.</string>
+    <string name="edit_group_access_you">%1$s (tú)</string>
+    <string name="edit_group_access_unknown">Aún no ha dicho quién es</string>
+    <string name="edit_group_access_remove">Quitar acceso</string>
+    <string name="edit_group_access_remove_title">¿Quitar a %1$s?</string>
+    <string name="edit_group_access_remove_someone">esta persona</string>
+    <string name="edit_group_access_remove_body">Ya no verá el grupo y necesitará un enlace nuevo para volver. Lo que pagó o debe se conserva.</string>
+    <string name="edit_group_access_remove_confirm">Quitar</string>
+    <string name="edit_group_access_cancel">Cancelar</string>
+    <string name="edit_group_reset_link">Restablecer enlace de invitación</string>
+    <string name="edit_group_reset_title">¿Restablecer el enlace de invitación?</string>
+    <string name="edit_group_reset_body">Los enlaces que ya compartiste dejarán de permitir unirse. Todos los que ya están en el grupo conservan el acceso.</string>
+    <string name="edit_group_reset_confirm">Restablecer</string>
+    <string name="edit_group_reset_done">Enlace restablecido. Comparte el grupo de nuevo para enviar el nuevo enlace.</string>
+    <string name="edit_group_delete">Eliminar grupo</string>
+    <string name="edit_group_delete_title">¿Eliminar %1$s?</string>
+    <string name="sync_pending">Esperando sincronización</string>
+    <string name="edit_group_delete_body">Se quitará de este dispositivo y necesitarás un enlace nuevo para volver. El resto del grupo lo conserva.</string>
+    <string name="edit_group_delete_confirm">Eliminar</string>
+    <string name="edit_group_delete_cancel">Cancelar</string>
+
+    <!-- Group detail -->
+    <string name="group_detail_back">Volver a los grupos</string>
+    <string name="group_detail_edit">Editar grupo</string>
+    <string name="group_detail_share">Compartir grupo</string>
+    <string name="group_detail_share_text">Únete a “%1$s” en Koko: %2$s</string>
+    <string name="group_detail_link_copied">Enlace copiado</string>
+    <string name="group_detail_currency">%1$s · %2$s</string>
+    <string name="group_detail_tab_expenses">Gastos</string>
+    <string name="group_detail_tab_balances">Saldos</string>
+    <string name="group_detail_add_expense">Añadir gasto</string>
+    <string name="group_detail_no_expenses">Aún no hay gastos</string>
+    <string name="group_detail_no_expenses_body">Añade el primero y Koko lo repartirá.</string>
+    <string name="balances_who_paid_what">Quién pagó qué</string>
+    <string name="balances_paid_spent">Pagó %1$s · Gastó %2$s</string>
+    <string name="balances_net_positive">+%1$s</string>
+    <string name="balances_gets_back">recupera</string>
+    <string name="balances_owes">debe</string>
+    <string name="balances_settled">al día</string>
+    <string name="balances_how_to_settle_up">Cómo saldar cuentas</string>
+    <string name="balances_settled_count">%1$d de %2$d saldados</string>
+    <string name="balances_pays">%1$s paga a %2$s</string>
+    <string name="balances_mark_paid">Marcar como pagado</string>
+    <string name="balances_settled_button">Saldado</string>
+    <string name="balances_undo_settled">Deshacer: marcar el pago de %1$s como no saldado</string>
+    <string name="balances_fewest_payments">Sugerido con el menor número de pagos posible.</string>
+    <string name="balances_all_settled">Todos están al día.</string>
+    <string name="expense_legend">Pagado por %1$s, para %2$s</string>
+    <string name="expense_legend_everyone">todos</string>
+    <string name="list_last_two">%1$s y %2$s</string>
+    <string name="list_separator">, </string>
+
+    <!-- Expense form (New expense) -->
+    <string name="new_expense_title">Nuevo gasto</string>
+    <string name="new_expense_save">Guardar</string>
+    <string name="edit_expense_title">Editar gasto</string>
+    <string name="edit_expense_save">Guardar</string>
+    <string name="edit_expense_delete">Eliminar gasto</string>
+    <string name="edit_expense_delete_title">¿Eliminar %1$s?</string>
+    <string name="edit_expense_delete_body">Se quitará de los saldos del grupo. Esta acción no se puede deshacer.</string>
+    <string name="edit_expense_delete_confirm">Eliminar</string>
+    <string name="edit_expense_delete_cancel">Cancelar</string>
+    <string name="expense_form_change_icon">Cambiar icono del gasto</string>
+    <string name="expense_form_name">Nombre del gasto</string>
+    <string name="expense_form_name_placeholder">p. ej., Cena, taxi, entradas</string>
+    <string name="expense_form_date">Fecha</string>
+    <string name="expense_form_date_ok">Aceptar</string>
+    <string name="expense_form_date_cancel">Cancelar</string>
+    <string name="expense_form_total">Total · %1$s</string>
+    <string name="expense_form_paid_by">Pagado por</string>
+    <string name="expense_form_add_payer">Añadir pagador</string>
+    <string name="expense_form_payer">Pagador %1$d</string>
+    <string name="expense_form_amount_paid_by">Importe pagado por %1$s</string>
+    <string name="expense_form_amount_placeholder">0.00</string>
+    <string name="expense_form_remove_payer">Quitar a %1$s como pagador</string>
+    <string name="expense_form_for_whom">Para quién</string>
+    <string name="expense_form_select_all">Seleccionar todos</string>
+    <string name="expense_form_clear_all">Quitar selección</string>
+    <string name="expense_form_no_share">—</string>
+    <plurals name="expense_form_split_between">
+        <item quantity="one">Todo para %1$d persona</item>
+        <item quantity="other">Repartido en partes iguales entre %1$d personas</item>
+    </plurals>
+    <string name="expense_form_nobody">Elige al menos una persona con quien repartir.</string>
+    <string name="expense_icon_general">General</string>
+    <string name="expense_icon_tickets">Entradas</string>
+    <string name="expense_icon_drinks">Bebidas</string>
+    <string name="expense_icon_gas">Gasolina</string>
+    <string name="expense_icon_food">Comida</string>
+    <string name="expense_icon_lodging">Alojamiento</string>
+    <string name="expense_icon_groceries">Supermercado</string>
+    <string name="expense_icon_travel">Viaje</string>
+    <string name="date_weekday_month_day">%1$s, %2$s %3$d</string>
+    <string name="date_month_day">%1$s %2$d</string>
+    <string-array name="weekdays_short">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+        <item>Dom</item>
+    </string-array>
+    <string-array name="months_short">
+        <item>Ene</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Abr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ago</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dic</item>
+    </string-array>
+
+    <string name="group_icon_outdoors">Al aire libre</string>
+    <string name="group_icon_home">Casa</string>
+    <string name="group_icon_travel">Viaje</string>
+    <string name="group_icon_food">Comida</string>
+    <string name="group_icon_sports">Deportes</string>
+    <string name="group_icon_party">Fiesta</string>
+    <string name="group_icon_car">Auto</string>
+    <string name="group_icon_shopping">Compras</string>
+
+    <string name="currency_brl">real brasileño</string>
+    <string name="currency_cad">dólar canadiense</string>
+    <string name="currency_chf">franco suizo</string>
+    <string name="currency_cny">yuan chino</string>
+    <string name="currency_eur">euro</string>
+    <string name="currency_gbp">libra esterlina</string>
+    <string name="currency_inr">rupia india</string>
+    <string name="currency_jpy">yen japonés</string>
+    <string name="currency_kwd">dinar kuwaití</string>
+    <string name="currency_mad">dírham marroquí</string>
+    <string name="currency_mxn">peso mexicano</string>
+    <string name="currency_ngn">naira nigeriana</string>
+    <string name="currency_pln">złoty polaco</string>
+    <string name="currency_sar">riyal saudí</string>
+    <string name="currency_sek">corona sueca</string>
+    <string name="currency_usd">dólar estadounidense</string>
+    <string name="currency_xaf">franco CFA de África Central</string>
+    <string name="currency_xcd">dólar del Caribe Oriental</string>
+    <string name="currency_xof">franco CFA de África Occidental</string>
+    <string name="currency_zar">rand sudafricano</string>
+
+    <string name="currency_symbol_brl">R$</string>
+    <string name="currency_symbol_cad">$</string>
+    <string name="currency_symbol_chf">CHF</string>
+    <string name="currency_symbol_cny">¥</string>
+    <string name="currency_symbol_eur">€</string>
+    <string name="currency_symbol_gbp">£</string>
+    <string name="currency_symbol_inr">₹</string>
+    <string name="currency_symbol_jpy">¥</string>
+    <string name="currency_symbol_kwd">KD</string>
+    <string name="currency_symbol_mad">DH</string>
+    <string name="currency_symbol_mxn">$</string>
+    <string name="currency_symbol_ngn">₦</string>
+    <string name="currency_symbol_pln">zł</string>
+    <string name="currency_symbol_sar">SR</string>
+    <string name="currency_symbol_sek">kr</string>
+    <string name="currency_symbol_usd">$</string>
+    <string name="currency_symbol_xaf">FCFA</string>
+    <string name="currency_symbol_xcd">$</string>
+    <string name="currency_symbol_xof">CFA</string>
+    <string name="currency_symbol_zar">R</string>
+</resources>
