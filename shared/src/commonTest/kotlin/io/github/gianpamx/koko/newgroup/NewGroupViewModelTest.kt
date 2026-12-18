@@ -9,7 +9,9 @@ import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
+import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
+import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.drawable
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +41,18 @@ class NewGroupViewModelTest {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  private fun viewModel(start: NewGroupStart = NewGroupStart()) = NewGroupViewModel(
+  private class FakeAppSettingsRepository(private val currency: String = "MXN") : AppSettingsRepository {
+    override fun getDefaultCurrency() = currency
+    override suspend fun setDefaultCurrency(code: String) = Unit
+  }
+
+  private fun viewModel(
+    start: NewGroupStart = NewGroupStart(),
+    defaultCurrency: String = "MXN",
+  ) = NewGroupViewModel(
     start,
     CreateGroup(repository, FakeMeParticipantRepository(), IdGenerator { "id2" }, IdGenerator { "id${nextId++}" }),
+    GetDefaultCurrency(FakeAppSettingsRepository(defaultCurrency)),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
   )
@@ -65,6 +76,13 @@ class NewGroupViewModelTest {
     assertEquals("MXN", state.selectedCurrency.code)
     assertEquals(emptyList(), state.participants)
     assertFalse(viewModel.state.value.canCreate)
+  }
+
+  @Test
+  fun startsWithTheDefaultCurrencyFromSettings() {
+    val form = viewModel(defaultCurrency = "EUR").state.value.form
+
+    assertEquals("EUR", form.selectedCurrency.code)
   }
 
   @Test

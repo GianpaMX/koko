@@ -43,6 +43,8 @@ interface RawBridge {
   resetInviteLink(groupId: string): Promise<void>;
   buildJoinLink(groupId: string, inviteToken: string): string;
   inviteIn(text: string): string;
+  getDefaultCurrency(): string;
+  setDefaultCurrency(code: string): Promise<void>;
   observeGroupSummaries(onData: (json: string) => void): RawSubscription;
   observeGroupSummary(groupId: string, onData: (json: string) => void): RawSubscription;
   observeGroupExpenses(groupId: string, onData: (json: string) => void): RawSubscription;
@@ -160,6 +162,14 @@ export function buildJoinLink(groupId: string, inviteToken: string): string {
 
 export function inviteIn(text: string): Invite | null {
   return JSON.parse(raw.inviteIn(text));
+}
+
+export function getDefaultCurrency(): string {
+  return raw.getDefaultCurrency();
+}
+
+export function setDefaultCurrency(code: string): Promise<void> {
+  return raw.setDefaultCurrency(code);
 }
 
 function observe<T>(start: (onData: (json: string) => void) => RawSubscription, onValue: (value: T) => void): Subscription {

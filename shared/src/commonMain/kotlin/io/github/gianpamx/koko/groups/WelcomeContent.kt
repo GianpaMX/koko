@@ -79,6 +79,7 @@ internal fun WelcomeContent(
   onTemplateClick: (GroupTemplate) -> Unit,
   onBlankGroupClick: () -> Unit,
   onJoinClick: () -> Unit,
+  onSettingsClick: () -> Unit = {},
 ) {
   val actions = WelcomeActions(onTemplateClick, onBlankGroupClick, onJoinClick)
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -90,6 +91,7 @@ internal fun WelcomeContent(
         WindowLayout.Tablet -> TabletWelcome(height, actions)
         WindowLayout.Wide -> WideWelcome(height, actions)
       }
+      SettingsButton(onSettingsClick, Modifier.align(Alignment.TopEnd).padding(8.dp))
     }
   }
 }

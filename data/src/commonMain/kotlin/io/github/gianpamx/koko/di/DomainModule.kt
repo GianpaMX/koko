@@ -14,11 +14,13 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
+import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SignIn
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
@@ -32,6 +34,8 @@ import org.koin.dsl.module
  * here against the repositories and ID generators from [dataModule].
  */
 val domainModule = module {
+  factoryOf(::GetDefaultCurrency)
+  factoryOf(::SetDefaultCurrency)
   factoryOf(::GetGroupSummaries)
   factory {
     CreateGroup(get(), get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))

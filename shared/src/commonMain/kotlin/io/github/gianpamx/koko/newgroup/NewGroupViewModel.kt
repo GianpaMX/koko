@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
+import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.NewGroup
 import io.github.gianpamx.koko.domain.usecase.NewParticipant
 import io.github.gianpamx.koko.groupform.GroupForm
@@ -17,6 +18,7 @@ import kotlinx.coroutines.withContext
 class NewGroupViewModel(
   start: NewGroupStart,
   private val createGroup: CreateGroup,
+  getDefaultCurrency: GetDefaultCurrency,
   currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -35,10 +37,12 @@ class NewGroupViewModel(
   )
 
   private val currencies = currencyRepository.currencies
+  private val defaultCurrency = getDefaultCurrency()
+    .let { code -> currencies.firstOrNull { it.code == code } ?: currencyRepository.default }
 
   // Only touched on the main thread (events come from the UI; onCreate hops back to main), so a
   // plain var is enough and text field edits are reflected synchronously.
-  private var screen = Screen(GroupForm(icon = start.icon, name = start.name, currency = currencyRepository.default))
+  private var screen = Screen(GroupForm(icon = start.icon, name = start.name, currency = defaultCurrency))
   private val stateFlow = MutableStateFlow(screen.toState())
   val state: StateFlow<State> = stateFlow
 

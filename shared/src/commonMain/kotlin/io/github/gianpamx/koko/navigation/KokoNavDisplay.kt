@@ -33,6 +33,7 @@ import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.GroupTemplate
 import io.github.gianpamx.koko.newgroup.NewGroupScreen
+import io.github.gianpamx.koko.settings.SettingsScreen
 import io.github.gianpamx.koko.sharing.GroupLinks
 import io.github.gianpamx.koko.sharing.IncomingLinks
 import kotlinx.serialization.Serializable
@@ -64,6 +65,9 @@ data class NewExpenseRoute(val groupId: String) : NavKey
 @Serializable
 data class EditExpenseRoute(val groupId: String, val expenseId: String) : NavKey
 
+@Serializable
+data object SettingsRoute : NavKey
+
 /**
  * Non-JVM targets can't find [NavKey] subclasses by reflection, so the back stack needs every route
  * registered here to save and restore itself. Add new routes to this list.
@@ -78,6 +82,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(EditGroupRoute::class)
       subclass(NewExpenseRoute::class)
       subclass(EditExpenseRoute::class)
+      subclass(SettingsRoute::class)
     }
   }
 }
@@ -130,6 +135,7 @@ fun KokoNavDisplay() {
             },
             onNewGroupClick = { backStack.add(NewGroupRoute()) },
             onTemplateClick = { backStack.add(NewGroupRoute(it)) },
+            onSettingsClick = { backStack.add(SettingsRoute) },
           )
         }
         entry<NewGroupRoute>(metadata = formMetadata) { route ->
@@ -162,6 +168,11 @@ fun KokoNavDisplay() {
               backStack.add(GroupDetailRoute(route.groupId))
             },
           )
+        }
+        entry<SettingsRoute>(metadata = formMetadata) {
+          FormFrame(wide, GroupFormDialogWidth, formDialogHeight) {
+            SettingsScreen(onBack = { backStack.removeLastOrNull() })
+          }
         }
         entry<NewExpenseRoute>(metadata = formMetadata) { route ->
           FormFrame(wide, ExpenseFormDialogWidth, formDialogHeight) {

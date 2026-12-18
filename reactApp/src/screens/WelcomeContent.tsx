@@ -1,6 +1,8 @@
 import { Box, Button, Divider, Typography } from '@mui/material';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import AddIcon from '@mui/icons-material/Add';
+import { IconButton } from '@mui/material';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { IconTile, KokoLockup, GroupIconGlyph } from '../components';
 import { C } from '../theme';
 import { useWindowLayout } from '../hooks';
@@ -168,6 +170,32 @@ function JoinText({ titleSize = 14, bodySize = 12 }: { titleSize?: number; bodyS
 }
 
 export function WelcomeContent({
+  onTemplateClick,
+  onBlankGroupClick,
+  onJoinClick,
+  onSettingsClick,
+}: {
+  onTemplateClick: (template: GroupTemplate) => void;
+  onBlankGroupClick: () => void;
+  onJoinClick: () => void;
+  onSettingsClick: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Box sx={{ height: '100%', position: 'relative' }}>
+      <WelcomeLayout onTemplateClick={onTemplateClick} onBlankGroupClick={onBlankGroupClick} onJoinClick={onJoinClick} />
+      <IconButton
+        aria-label={t('settings_title')}
+        onClick={onSettingsClick}
+        sx={{ position: 'absolute', top: 8, right: 8 }}
+      >
+        <SettingsOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+      </IconButton>
+    </Box>
+  );
+}
+
+function WelcomeLayout({
   onTemplateClick,
   onBlankGroupClick,
   onJoinClick,

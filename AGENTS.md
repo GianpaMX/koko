@@ -18,7 +18,8 @@ screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses 
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
 (`editexpense/`, from tapping an expense row) are implemented, and groups can be shared between
-devices by link (`sharing/`, see Firebase below). Data is stored in Firestore
+devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs selects the
+default currency for new groups. Data is stored in Firestore
 (GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids. Each install signs
 in anonymously, and `firestore.rules` lets only a group's members read and write it; a group's
 link makes you one, and its owner can reset the link and remove people (see Firebase below). A device lists only the
@@ -314,6 +315,11 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `values-<lang>/strings.xml`; both Compose and React pick them up, and
   `:shared:verifyLocalizedStrings` checks keys, placeholders, plural quantities and array lengths
   against the default catalog.
+- **App settings** (`AppSettingsRepository` in `:domain`, `SettingsAppSettingsRepository` in `:data`)
+  store the default currency under `koko.defaultCurrency` (default `MXN`). Use cases are
+  `GetDefaultCurrency` / `SetDefaultCurrency`; new groups start with it, falling back to MXN if the
+  stored code is unsupported. The Settings screens are `settings/` in `:shared` and
+  `reactApp/src/screens/SettingsScreen.tsx`.
 - **Fonts** go in `composeResources/font/` with their license in `licenses/`: Manrope Bold (the
   wordmark) and Inter Medium (the lockup's tagline), static instances cut from Google Fonts'
   variable fonts with fontTools. Everything else uses `KokoTypography`.

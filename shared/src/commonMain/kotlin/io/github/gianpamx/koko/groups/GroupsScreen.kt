@@ -90,9 +90,11 @@ import koko.shared.generated.resources.groups_pick_group
 import koko.shared.generated.resources.groups_title
 import koko.shared.generated.resources.ic_group_add
 import koko.shared.generated.resources.ic_link
+import koko.shared.generated.resources.ic_settings
 import koko.shared.generated.resources.join_expired
 import koko.shared.generated.resources.join_offline
 import koko.shared.generated.resources.participants_count
+import koko.shared.generated.resources.settings_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -104,6 +106,7 @@ fun GroupsScreen(
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
   onTemplateClick: (GroupTemplate) -> Unit = {},
+  onSettingsClick: () -> Unit = {},
 ) {
   val viewModel = koinViewModel<GroupsViewModel>()
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -133,6 +136,7 @@ fun GroupsScreen(
     onGroupClick = onGroupClick,
     onNewGroupClick = onNewGroupClick,
     onTemplateClick = onTemplateClick,
+    onSettingsClick = onSettingsClick,
     onJoinClick = viewModel::onJoinClick,
     onJoinLinkChange = viewModel::onJoinLinkChange,
     onJoinConfirm = viewModel::onJoinConfirm,
@@ -147,6 +151,7 @@ fun GroupsScreen(
   onGroupClick: (groupId: String) -> Unit = {},
   onNewGroupClick: () -> Unit = {},
   onTemplateClick: (GroupTemplate) -> Unit = {},
+  onSettingsClick: () -> Unit = {},
   onJoinClick: () -> Unit = {},
   onJoinLinkChange: (link: String) -> Unit = {},
   onJoinConfirm: () -> Unit = {},
@@ -154,11 +159,11 @@ fun GroupsScreen(
 ) {
   state.join?.let { JoinDialog(it, onJoinLinkChange, onJoinConfirm, onJoinDismiss) }
   if (state.showsWelcome) {
-    WelcomeContent(onTemplateClick, onBlankGroupClick = onNewGroupClick, onJoinClick = onJoinClick)
+    WelcomeContent(onTemplateClick, onBlankGroupClick = onNewGroupClick, onJoinClick = onJoinClick, onSettingsClick = onSettingsClick)
     return
   }
   if (detailPane != null) {
-    ListDetailGroups(state.groups, detailPane, onGroupClick, onNewGroupClick, onJoinClick)
+    ListDetailGroups(state.groups, detailPane, onGroupClick, onNewGroupClick, onJoinClick, onSettingsClick)
     return
   }
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -167,7 +172,7 @@ fun GroupsScreen(
       modifier = Modifier.fillMaxSize(),
       containerColor = MaterialTheme.colorScheme.surface,
       // Phone landscape has no height to spare for the large title.
-      topBar = { GroupsHeader(onJoinClick, showTitle = layout != WindowLayout.Landscape) },
+      topBar = { GroupsHeader(onJoinClick, onSettingsClick, showTitle = layout != WindowLayout.Landscape) },
       floatingActionButton = {
         ExtendedFloatingActionButton(
           onClick = onNewGroupClick,
@@ -207,6 +212,7 @@ private fun ListDetailGroups(
   onGroupClick: (groupId: String) -> Unit,
   onNewGroupClick: () -> Unit,
   onJoinClick: () -> Unit,
+  onSettingsClick: () -> Unit,
 ) {
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     // Taking the insets here also keeps the group in the pane from padding for them again.
@@ -218,6 +224,7 @@ private fun ListDetailGroups(
         KokoLogo()
         Spacer(Modifier.weight(1f))
         JoinButton(onJoinClick)
+        SettingsButton(onSettingsClick)
       }
       Row(
         modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -406,7 +413,7 @@ private val GroupsViewModel.JoinError.message
   }
 
 @Composable
-private fun GroupsHeader(onJoinClick: () -> Unit, showTitle: Boolean = true) {
+private fun GroupsHeader(onJoinClick: () -> Unit, onSettingsClick: () -> Unit, showTitle: Boolean = true) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -420,6 +427,7 @@ private fun GroupsHeader(onJoinClick: () -> Unit, showTitle: Boolean = true) {
       KokoLogo()
       Spacer(Modifier.weight(1f))
       JoinButton(onJoinClick)
+      SettingsButton(onSettingsClick)
     }
     if (showTitle) {
       Text(
@@ -439,6 +447,18 @@ private fun JoinButton(onJoinClick: () -> Unit) {
     Icon(
       painterResource(Res.drawable.ic_link),
       contentDescription = stringResource(Res.string.groups_join),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** Opens Settings. */
+@Composable
+internal fun SettingsButton(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
+  IconButton(onClick = onSettingsClick, modifier = modifier) {
+    Icon(
+      painterResource(Res.drawable.ic_settings),
+      contentDescription = stringResource(Res.string.settings_title),
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }

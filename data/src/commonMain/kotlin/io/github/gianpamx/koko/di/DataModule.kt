@@ -9,10 +9,12 @@ import io.github.gianpamx.koko.data.FirestoreExpenseRepository
 import io.github.gianpamx.koko.data.FirestoreGroupRepository
 import io.github.gianpamx.koko.data.FirestoreIdGenerator
 import io.github.gianpamx.koko.data.FirestoreSettlementRepository
+import io.github.gianpamx.koko.data.SettingsAppSettingsRepository
 import io.github.gianpamx.koko.data.SettingsMeParticipantRepository
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import io.github.gianpamx.koko.domain.repository.AuthRepository
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -35,6 +37,7 @@ val dataModule = module {
   // The device's key-value storage, for what stays on this device (who "me" is per group).
   single<Settings> { Settings() }
   single<MeParticipantRepository> { SettingsMeParticipantRepository(get()) }
+  single<AppSettingsRepository> { SettingsAppSettingsRepository(get()) }
   single<Clock> { Clock.System }
   // Writes outlive the screen that started them, so saving doesn't wait for the server.
   single { FirestoreWrites(get()) }

@@ -1,0 +1,226 @@
+package io.github.gianpamx.koko.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import io.github.gianpamx.koko.designsystem.WindowLayout
+import io.github.gianpamx.koko.designsystem.windowLayout
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.groupform.CurrencyField
+import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.ic_arrow_back
+import koko.shared.generated.resources.settings_back
+import koko.shared.generated.resources.settings_default_currency
+import koko.shared.generated.resources.settings_default_currency_body
+import koko.shared.generated.resources.settings_title
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+  val viewModel = koinViewModel<SettingsViewModel>()
+  val state by viewModel.state.collectAsStateWithLifecycle()
+  SettingsScreen(
+    state = state,
+    onBack = onBack,
+    onDefaultCurrencySelect = viewModel::onDefaultCurrencySelect,
+  )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+  state: SettingsViewModel.State,
+  onBack: () -> Unit = {},
+  onDefaultCurrencySelect: (String) -> Unit = {},
+) {
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = windowLayout(maxWidth, maxHeight) == WindowLayout.Landscape
+    Scaffold(
+      modifier = Modifier.fillMaxSize(),
+      containerColor = MaterialTheme.colorScheme.surface,
+      topBar = {
+        if (compact) {
+          Surface(color = MaterialTheme.colorScheme.surface) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .height(56.dp)
+                .padding(start = 4.dp, end = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              IconButton(onClick = onBack) {
+                Icon(
+                  painterResource(Res.drawable.ic_arrow_back),
+                  contentDescription = stringResource(Res.string.settings_back),
+                )
+              }
+              Text(
+                text = stringResource(Res.string.settings_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+          }
+        } else {
+          TopAppBar(
+            title = { Text(stringResource(Res.string.settings_title)) },
+            navigationIcon = {
+              IconButton(onClick = onBack) {
+                Icon(
+                  painterResource(Res.drawable.ic_arrow_back),
+                  contentDescription = stringResource(Res.string.settings_back),
+                )
+              }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+          )
+        }
+      },
+    ) { innerPadding ->
+      Box(
+        modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
+      ) {
+        Column(
+          modifier = Modifier.widthIn(max = 632.dp).fillMaxWidth()
+            .padding(
+              start = 16.dp,
+              top = if (compact) 4.dp else 8.dp,
+              end = 16.dp,
+              bottom = if (compact) 16.dp else 32.dp,
+            ),
+          verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+        ) {
+          Text(
+            text = stringResource(Res.string.settings_default_currency),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = stringResource(Res.string.settings_default_currency_body),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          CurrencyField(
+            selected = state.defaultCurrency,
+            currencies = state.currencies,
+            onSelect = onDefaultCurrencySelect,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
+private fun previewState() = CurrencyRepository().let { currencies ->
+  SettingsViewModel.State(
+    defaultCurrency = currencies.default,
+    currencies = currencies.currencies,
+  )
+}
+
+@Preview
+@Composable
+private fun SettingsScreenLightPreview() {
+  KokoTheme(darkTheme = false) { SettingsScreen(previewState()) }
+}
+
+@Preview
+@Composable
+private fun SettingsScreenDarkPreview() {
+  KokoTheme(darkTheme = true) { SettingsScreen(previewState()) }
+}
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun SettingsScreenLandscapeLightPreview() {
+  KokoTheme(darkTheme = false) { SettingsScreen(previewState()) }
+}
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun SettingsScreenLandscapeDarkPreview() {
+  KokoTheme(darkTheme = true) { SettingsScreen(previewState()) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun SettingsScreenTabletLightPreview() {
+  KokoTheme(darkTheme = false) { SettingsScreen(previewState()) }
+}
+
+@Preview(widthDp = 800, heightDp = 1280)
+@Composable
+private fun SettingsScreenTabletDarkPreview() {
+  KokoTheme(darkTheme = true) { SettingsScreen(previewState()) }
+}
+
+@Composable
+private fun SettingsDialogPreviewContent(darkTheme: Boolean) {
+  KokoTheme(darkTheme = darkTheme) {
+    Box(
+      modifier = Modifier.fillMaxSize().background(Color(0x52000000)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Surface(
+        modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+      ) {
+        SettingsScreen(previewState())
+      }
+    }
+  }
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun SettingsScreenWideDialogLightPreview() {
+  SettingsDialogPreviewContent(darkTheme = false)
+}
+
+@Preview(widthDp = 1280, heightDp = 800)
+@Composable
+private fun SettingsScreenWideDialogDarkPreview() {
+  SettingsDialogPreviewContent(darkTheme = true)
+}

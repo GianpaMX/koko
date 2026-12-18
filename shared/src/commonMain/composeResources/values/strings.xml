@@ -256,4 +256,9 @@
     <string name="currency_symbol_xcd">$</string>
     <string name="currency_symbol_xof">CFA</string>
     <string name="currency_symbol_zar">R</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_default_currency">Default currency</string>
+    <string name="settings_default_currency_body">New groups will start with this currency.</string>
+
 </resources>

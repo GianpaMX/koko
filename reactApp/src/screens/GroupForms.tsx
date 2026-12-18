@@ -49,6 +49,7 @@ import { createGroup } from '../kmp/bridge';
 import { C } from '../theme';
 import type { AvatarColorName, GroupIcon, GroupMember } from '../types';
 import { useI18n, type MessageKey } from '../i18n';
+import { useAppSettings } from '../settings';
 import type { GroupTemplate } from './WelcomeContent';
 
 interface FormMember {
@@ -410,6 +411,7 @@ export function NewGroupScreen({
   onCreated: () => void;
 }) {
   const { t } = useI18n();
+  const { defaultCurrency: preferredCurrency } = useAppSettings();
   const [searchParams] = useSearchParams();
   const templateParam = searchParams.get('template') as GroupTemplate | null;
   const template = templateParam && templateParam in TEMPLATES ? TEMPLATES[templateParam] : null;
@@ -417,7 +419,7 @@ export function NewGroupScreen({
     icon: template?.icon ?? 'Landscape',
     name: template ? t(template.nameKey) : '',
     description: '',
-    currency: DEFAULT_CURRENCY.code,
+    currency: CURRENCIES.some((c) => c.code === preferredCurrency) ? preferredCurrency : DEFAULT_CURRENCY.code,
     members: [],
     draftName: '',
     meKey: null,

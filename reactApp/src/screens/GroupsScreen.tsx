@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { AvatarStack, CurrencyBadge, GroupIconGlyph, IconTile, KokoLogo, SyncPendingIcon } from '../components';
 import { formatMoney } from '../currencies';
 import { useWindowLayout, type WindowLayout } from '../hooks';
@@ -42,6 +43,15 @@ function JoinIconButton({ onClick }: { onClick: () => void }) {
   return (
     <IconButton aria-label={t('groups_join')} onClick={onClick}>
       <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+    </IconButton>
+  );
+}
+
+function SettingsIconButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <IconButton aria-label={t('settings_title')} onClick={onClick}>
+      <SettingsOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
     </IconButton>
   );
 }
@@ -278,6 +288,7 @@ function DetailGroups({
   onGroupClick,
   onNewGroupClick,
   onJoinClick,
+  onSettingsClick,
 }: {
   layout: WindowLayout;
   summaries: GroupSummary[];
@@ -286,6 +297,7 @@ function DetailGroups({
   onGroupClick: (groupId: string) => void;
   onNewGroupClick: () => void;
   onJoinClick: () => void;
+  onSettingsClick: () => void;
 }) {
   const { t } = useI18n();
   const wide = layout === 'wide';
@@ -298,6 +310,7 @@ function DetailGroups({
           <KokoLogo />
           <Box flex={1} />
           <JoinIconButton onClick={onJoinClick} />
+          <SettingsIconButton onClick={onSettingsClick} />
         </Box>
       ) : null}
       <Box sx={{ display: 'flex', gap: wide ? 2 : 0, px: wide ? 2 : 0, pb: wide ? 2 : 0, flex: 1, minHeight: 0 }}>
@@ -430,6 +443,7 @@ export function GroupsScreen({
   };
   const onTemplate = (template: GroupTemplate) => openNewGroup(template);
   const onBlankGroup = () => openNewGroup();
+  const openSettings = () => navigate('/settings', { state: { from: location.pathname } });
   const onGroupClick = (groupId: string) => {
     if (layout === 'wide' || detail != null) {
       // Picking another group in list-detail swaps the pane instead of stacking history.
@@ -446,6 +460,7 @@ export function GroupsScreen({
           onTemplateClick={onTemplate}
           onBlankGroupClick={onBlankGroup}
           onJoinClick={() => setJoinOpen(true)}
+          onSettingsClick={openSettings}
         />
         {joinDialog}
       </>
@@ -463,6 +478,7 @@ export function GroupsScreen({
           onGroupClick={onGroupClick}
           onNewGroupClick={onBlankGroup}
           onJoinClick={() => setJoinOpen(true)}
+          onSettingsClick={openSettings}
         />
         {joinDialog}
       </>
@@ -479,6 +495,7 @@ export function GroupsScreen({
           <KokoLogo />
           <Box flex={1} />
           <JoinIconButton onClick={() => setJoinOpen(true)} />
+          <SettingsIconButton onClick={openSettings} />
         </Box>
         {showTitle && (
           <Typography

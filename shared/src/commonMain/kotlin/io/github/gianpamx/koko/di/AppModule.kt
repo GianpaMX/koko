@@ -8,6 +8,7 @@ import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.joingroup.JoinGroupViewModel
 import io.github.gianpamx.koko.newexpense.NewExpenseViewModel
 import io.github.gianpamx.koko.newgroup.NewGroupViewModel
+import io.github.gianpamx.koko.settings.SettingsViewModel
 import io.github.gianpamx.koko.signin.SignInViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -18,6 +19,7 @@ val appModule = module {
   includes(dataModule, domainModule)
   single { CurrencyRepository() }
   viewModelOf(::SignInViewModel)
+  viewModelOf(::SettingsViewModel)
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)
   // Their groupId comes from parametersOf in GroupDetailScreen, NewExpenseScreen and EditGroupScreen.

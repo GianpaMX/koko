@@ -247,4 +247,9 @@
     <string name="currency_symbol_xcd">$</string>
     <string name="currency_symbol_xof">CFA</string>
     <string name="currency_symbol_zar">R</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_back">Atrás</string>
+    <string name="settings_default_currency">Moneda predeterminada</string>
+    <string name="settings_default_currency_body">Los grupos nuevos empezarán con esta moneda.</string>
+
 </resources>

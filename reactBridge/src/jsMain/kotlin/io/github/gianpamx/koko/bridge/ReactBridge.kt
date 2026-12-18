@@ -10,6 +10,7 @@ import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
+import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
@@ -22,6 +23,7 @@ import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
+import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SignIn
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
@@ -167,6 +169,16 @@ suspend fun removeMember(groupId: String, uid: String) {
 @JsExport
 suspend fun resetInviteLink(groupId: String) {
   koin().get<ResetInviteLink>()(groupId)
+}
+
+// ---- App settings ----
+
+@JsExport
+fun getDefaultCurrency(): String = koin().get<GetDefaultCurrency>()()
+
+@JsExport
+suspend fun setDefaultCurrency(code: String) {
+  koin().get<SetDefaultCurrency>()(code)
 }
 
 // ---- Links ----
