@@ -31,7 +31,7 @@ including offline.
   (old links stop working) and remove people.
 - **Offline first**: everything is cached on the device and syncs when it's back online, with a
   marker on what hasn't reached the server yet.
-- **Runs everywhere**: Android, iOS, desktop (macOS, Windows, Linux) and the browser (Wasm).
+- **Runs everywhere**: Android, iOS, desktop (macOS, Windows, Linux) and the browser (React app).
 
 ## Tech stack
 
@@ -50,12 +50,11 @@ including offline.
 domain/       Pure Kotlin: entities, balance & settle-up rules, repository interfaces, use cases
 data/         Firestore repositories, Firebase setup and the Koin bindings for use cases (no Compose)
 shared/       Compose UI, ViewModels, Compose resources — shared by every Compose platform
-reactBridge/  Kotlin/JS library exposing core's use cases to JavaScript as JSON DTOs and subscriptions
+reactBridge/  Kotlin/JS library exposing data's use cases to JavaScript as JSON DTOs and subscriptions
 reactApp/     React + TypeScript + MUI web app that recreates the UI on top of reactBridge
 androidApp/   Android launcher
 iosApp/       Xcode project hosting the shared UI
 desktopApp/   Desktop (JVM) launcher
-webApp/       Browser launcher (Wasm and JS)
 design/       Product spec and screen mockups
 firestore.rules  Who can read and write what
 ```
@@ -88,8 +87,6 @@ DI layer, `:shared` depends on it for the Compose UI, and the platform modules o
 ./gradlew :androidApp:installDebug             # Android (device or emulator)
 ./gradlew :desktopApp:run                      # Desktop
 ./gradlew :desktopApp:hotRun --auto            # Desktop with Compose hot reload
-./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
-./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS, older browsers)
 
 cd reactApp
 npm install
@@ -131,8 +128,8 @@ The workflow (`.github/workflows/android-release.yml`) needs these repository se
 The web app is deployed to Firebase Hosting with:
 
 ```bash
-./gradlew :webApp:wasmJsBrowserDistribution
-firebase deploy --only hosting --project <projectId>
+cd reactApp && npm run build
+cd .. && firebase deploy --only hosting --project <projectId>
 ```
 
 ## License

@@ -6,9 +6,9 @@ repository.
 ## What this is
 
 Koko is an expense-sharing app (groups, participants, expenses, balances, settle-up) built with
-Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
-Wasm). There is also a React + TypeScript + MUI web app (`reactApp/`) that recreates the whole UI
-and reuses the KMP use cases through the Kotlin/JS `:reactBridge` module. Package:
+Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS and Desktop (JVM). The web app
+is a React + TypeScript + MUI app (`reactApp/`) that recreates the whole UI and reuses the KMP use
+cases through the Kotlin/JS `:reactBridge` module. Package:
 `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`; with no groups on
@@ -34,8 +34,6 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 ./gradlew :androidApp:installDebug             # install on connected device/emulator
 ./gradlew :desktopApp:run                      # Desktop
 ./gradlew :desktopApp:hotRun --auto            # Desktop with Compose hot reload (fastest UI iteration loop)
-./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
-./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS)
 ./gradlew :reactBridge:syncReactAppBridge      # build the Kotlin/JS bridge and copy it into reactApp
 ./gradlew :shared:syncReactStrings             # generate the React string catalog from composeResources
 ./gradlew :shared:verifyLocalizedStrings       # check every values-* strings.xml against the default
@@ -86,7 +84,7 @@ per-platform launchers that only call the shared `App()` composable:
   documents, auth, settings, ID generators), `firebase/` (`initializeFirebase()` and generated
   options), `sharing/GroupLinks`, `AppDispatchers`, `Today`, and `di/DataModule.kt` (repositories and infrastructure) and
   `di/DomainModule.kt` (all use cases). No Compose or UI types, so both `:shared` and `:reactBridge` can depend on it. Has a
-  `jvm` target (also consumed by Android), `android`, `js`, `wasmJs` and iOS targets.
+  `jvm` target (also consumed by Android), `android`, `js` (for `:reactBridge`) and iOS targets.
 - `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
   and ViewModels; platform source sets hold Compose-specific actuals (`dynamicColorScheme()`,
   `rememberShareText()`). Builds a static `Shared` framework for iOS.
@@ -103,10 +101,10 @@ per-platform launchers that only call the shared `App()` composable:
   only to `src/kmp/bridge.ts`, never to domain types directly.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
-- `:webApp` — `ComposeViewport { App() }`, single `webMain` source set shared by the JS and Wasm
-  targets.
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
   from `shared/src/iosMain`.
+- `reactApp/` is the only web app; its production build in `reactApp/dist` is what Firebase Hosting
+  serves (see `firebase.json`).
 
 So rules and entities go in `domain/src/commonMain`, data/Firebase/use-case wiring in
 `data/src/commonMain`, Compose screens in `shared/src/commonMain`, and React screens in
@@ -128,8 +126,7 @@ Things that differ from older Android/KMP projects:
 
 ### Firebase
 
-Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta: the line with
-wasmJs support) from `commonMain`.
+Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) from `commonMain`.
 
 - Project settings live in the gitignored `firebase.properties` at the root; copy
   `firebase.properties.template` and fill it in from the Firebase console. Base keys come from the
@@ -220,8 +217,8 @@ wasmJs support) from `commonMain`.
   `SyncStatus` (`Pending` until the server confirms it). A `Group`'s own status covers its document
   and participants; `GroupSummary.syncStatus` rolls up its expenses and settlements too. The group
   list, Group detail's top bar and expense rows show `SyncPendingIcon` while pending.
-- Adding the SDK's npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock
-  kotlinWasmUpgradeYarnLock` after a GitLive upgrade and commit the lockfiles.
+- Adding the SDK's JS npm packages changes `kotlin-js-store/`; run `./gradlew kotlinUpgradeYarnLock`
+  after a GitLive upgrade and commit the lockfile.
 
 ## Conventions
 

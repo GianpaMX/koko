@@ -1,5 +1,4 @@
 import java.util.Properties
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /**
@@ -92,10 +91,6 @@ kotlin {
     }
   }
   js {
-    browser()
-  }
-  @OptIn(ExperimentalWasmDsl::class)
-  wasmJs {
     browser()
   }
   android {

@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Pure Kotlin: business rules, entities, use cases and repository interfaces. Keep it free of
@@ -17,10 +16,6 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   js {
-    browser()
-  }
-  @OptIn(ExperimentalWasmDsl::class)
-  wasmJs {
     browser()
   }
 

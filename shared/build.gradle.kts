@@ -4,7 +4,6 @@ import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 
@@ -247,15 +246,6 @@ kotlin {
       jvmTarget = JvmTarget.JVM_17
     }
   }
-  js {
-    browser()
-    binaries.executable()
-  }
-  @OptIn(ExperimentalWasmDsl::class)
-  wasmJs {
-    browser()
-    binaries.executable()
-  }
   android {
     namespace = "io.github.gianpamx.koko.shared"
     compileSdk {
@@ -310,9 +300,6 @@ kotlin {
     }
     jvmTest.dependencies {
       implementation(libs.koin.test)
-    }
-    jsMain.dependencies {
-      implementation(libs.wrappers.browser)
     }
     getByName("androidDeviceTest").dependencies {
       implementation(libs.androidx.testRunner)
