@@ -37,7 +37,7 @@ including offline.
 
 | | |
 |---|---|
-| Language & UI | [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html), [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/), Material 3 |
+| Language & UI | [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html), [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/), Material 3; plus a React + MUI web app |
 | Navigation | Navigation 3 |
 | DI | [Koin](https://insert-koin.io/) |
 | Backend | Firebase (Firestore with offline persistence, Anonymous Auth, Hosting) through the [GitLive Firebase Kotlin SDK](https://github.com/GitLiveApp/firebase-kotlin-sdk) |
@@ -48,7 +48,10 @@ including offline.
 
 ```
 domain/       Pure Kotlin: entities, balance & settle-up rules, repository interfaces, use cases
-shared/       Compose UI, ViewModels, Firestore repositories, DI — shared by every platform
+data/         Firestore repositories, Firebase setup and the Koin bindings for use cases (no Compose)
+shared/       Compose UI, ViewModels, Compose resources — shared by every Compose platform
+reactBridge/  Kotlin/JS library exposing core's use cases to JavaScript as JSON DTOs and subscriptions
+reactApp/     React + TypeScript + MUI web app that recreates the UI on top of reactBridge
 androidApp/   Android launcher
 iosApp/       Xcode project hosting the shared UI
 desktopApp/   Desktop (JVM) launcher
@@ -57,8 +60,9 @@ design/       Product spec and screen mockups
 firestore.rules  Who can read and write what
 ```
 
-Business rules live in `:domain` and have no UI or platform dependencies; `:shared` depends on it,
-and the platform modules only start the shared `App()`.
+Business rules live in `:domain` and have no UI or platform dependencies; `:data` owns the data and
+DI layer, `:shared` depends on it for the Compose UI, and the platform modules only start the shared
+`App()`. `reactApp` reuses the same use cases through the `:reactBridge` Kotlin/JS facade.
 
 ## Getting started
 
@@ -67,6 +71,7 @@ and the platform modules only start the shared `App()`.
 - JDK 17+ to launch Gradle (the build provisions JDK 21 for its daemon automatically)
 - Android SDK, for the Android app
 - Xcode, for the iOS app
+- Node.js 20+ and npm, for `reactApp`
 - A Firebase project
 
 ### Firebase setup
@@ -85,15 +90,26 @@ and the platform modules only start the shared `App()`.
 ./gradlew :desktopApp:hotRun --auto            # Desktop with Compose hot reload
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
 ./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS, older browsers)
+
+cd reactApp
+npm install
+npm run dev                                     # React web app (Vite; syncs :reactBridge first)
+npm run build                                   # typecheck + production build into reactApp/dist
 ```
 
 iOS: open `iosApp/` in Xcode and run.
 
+`reactApp`'s `dev`/`build` scripts run `:reactBridge:syncReactAppBridge` first, which builds the
+Kotlin/JS bridge and copies it into `reactApp/src/kmp/generated/` (gitignored). It needs JDK 17+ and
+network access the first time Gradle resolves the Kotlin/JS toolchain.
+
 ### Test
 
 ```bash
-./gradlew :domain:jvmTest :shared:jvmTest      # fastest
-./gradlew :shared:allTests                     # every target
+./gradlew :domain:jvmTest :data:jvmTest :shared:jvmTest   # fastest
+./gradlew :shared:allTests                                # every Compose target
+./gradlew :reactBridge:jsBrowserProductionLibraryDistribution
+cd reactApp && npm run typecheck
 ```
 
 ## Releases

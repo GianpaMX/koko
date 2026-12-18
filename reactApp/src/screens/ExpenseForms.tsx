@@ -1,0 +1,669 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  Divider,
+  IconButton,
+  InputAdornment,
+  Menu,
+  MenuItem,
+  TextField,
+  Typography,
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import CheckIcon from '@mui/icons-material/Check';
+import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+import DoNotDisturbOnOutlinedIcon from '@mui/icons-material/DoNotDisturbOnOutlined';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import {
+  ConfirmDeleteDialog,
+  ExpenseIconGlyph,
+  EXPENSE_ICON_OPTIONS,
+  FormTopBar,
+  IconTile,
+  ParticipantAvatar,
+} from '../components';
+import {
+  currencySymbol,
+  filterAmountInput,
+  firstNameOf,
+  formatAmountInput,
+  formatMoney,
+  formatMonthDay,
+  groupAmount,
+  initialsOf,
+  parseMinorUnits,
+  todayIso,
+} from '../currencies';
+import {
+  createExpense,
+  deleteExpense,
+  errorMessage,
+  getExpenseForEdit,
+  getGroup,
+  updateExpense,
+} from '../kmp/bridge';
+import { C } from '../theme';
+import type { Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
+
+interface FormPayer {
+  key: number;
+  participantId: string;
+  amountText: string;
+}
+
+interface ExpenseFormValues {
+  group: Group;
+  icon: ExpenseIcon;
+  name: string;
+  date: string;
+  payers: FormPayer[];
+  checkedIds: string[];
+}
+
+function totalOf(values: ExpenseFormValues): number {
+  return values.payers.reduce((sum, payer) => sum + (parseMinorUnits(payer.amountText) ?? 0), 0);
+}
+
+function sharesOf(values: ExpenseFormValues, total: number): Map<string, number> {
+  const checked = values.group.participants.filter((p) => values.checkedIds.includes(p.id));
+  const shares = new Map<string, number>();
+  if (checked.length === 0) return shares;
+  const base = Math.floor(total / checked.length);
+  const leftover = total % checked.length;
+  checked.forEach((participant, index) => {
+    shares.set(participant.id, base + (index < leftover ? 1 : 0));
+  });
+  return shares;
+}
+
+function toDraft(values: ExpenseFormValues): ExpenseDraftInput {
+  return {
+    groupId: values.group.id,
+    name: values.name,
+    icon: values.icon,
+    date: values.date,
+    payers: values.payers.map((payer) => ({
+      participantId: payer.participantId,
+      minorUnits: parseMinorUnits(payer.amountText) ?? 0,
+    })),
+    beneficiaryIds: values.checkedIds,
+  };
+}
+
+function DateField({ date, onChange }: { date: string; onChange: (date: string) => void }) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const openPicker = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    const picker = input as HTMLInputElement & { showPicker?: () => void };
+    if (picker.showPicker) {
+      try {
+        picker.showPicker();
+        return;
+      } catch {
+        // Fall through to click.
+      }
+    }
+    input.click();
+  };
+  return (
+    <Box position="relative" flex={1} onClick={openPicker} sx={{ cursor: 'pointer' }}>
+      <TextField
+        fullWidth
+        label="Date"
+        value={formatMonthDay(date)}
+        InputProps={{
+          readOnly: true,
+          startAdornment: (
+            <InputAdornment position="start">
+              <CalendarTodayOutlinedIcon sx={{ fontSize: 20 }} />
+            </InputAdornment>
+          ),
+        }}
+        sx={{ pointerEvents: 'none' }}
+      />
+      <input
+        ref={inputRef}
+        type="date"
+        value={date}
+        onChange={(event) => {
+          if (event.target.value) onChange(event.target.value);
+        }}
+        style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 0, height: 0 }}
+        tabIndex={-1}
+      />
+    </Box>
+  );
+}
+
+function ExpenseFormContent({
+  values,
+  onChange,
+  focusNameOnOpen,
+}: {
+  values: ExpenseFormValues;
+  onChange: (next: ExpenseFormValues) => void;
+  focusNameOnOpen: boolean;
+}) {
+  const [iconMenu, setIconMenu] = useState<HTMLElement | null>(null);
+  const group = values.group;
+  const byId = new Map(group.participants.map((p) => [p.id, p]));
+  const total = totalOf(values);
+  const shares = sharesOf(values, total);
+  const symbol = currencySymbol(group.currency);
+  const checkedCount = group.participants.filter((p) => values.checkedIds.includes(p.id)).length;
+  const allChecked = checkedCount === group.participants.length;
+  const payingIds = values.payers.map((p) => p.participantId);
+  const freeParticipants = group.participants.filter((p) => !payingIds.includes(p.id));
+  const canAddPayer = freeParticipants.length > 0;
+
+  const update = (patch: Partial<ExpenseFormValues>) => onChange({ ...values, ...patch });
+
+  const updatePayer = (key: number, patch: Partial<FormPayer>) => {
+    update({ payers: values.payers.map((p) => (p.key === key ? { ...p, ...patch } : p)) });
+  };
+
+  const addPayer = () => {
+    const next = freeParticipants[0];
+    if (!next) return;
+    const key = Math.max(0, ...values.payers.map((p) => p.key)) + 1;
+    update({ payers: [...values.payers, { key, participantId: next.id, amountText: '' }] });
+  };
+
+  const removePayer = (key: number) => {
+    if (values.payers.length <= 1) return;
+    update({ payers: values.payers.filter((p) => p.key !== key) });
+  };
+
+  const toggleBeneficiary = (participantId: string) => {
+    const checked = values.checkedIds.includes(participantId);
+    update({
+      checkedIds: checked
+        ? values.checkedIds.filter((id) => id !== participantId)
+        : [...values.checkedIds, participantId],
+    });
+  };
+
+  return (
+    <Box className="scroll" sx={{ flex: 1, overflowY: 'auto', display: 'flex', justifyContent: 'center' }}>
+      <Box
+        sx={{
+          width: '100%',
+          maxWidth: 632,
+          px: 2,
+          pt: 1,
+          pb: 4,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px',
+        }}
+      >
+        <Box display="flex" gap={1.5} alignItems="flex-start">
+          <Box position="relative">
+            <Box
+              role="button"
+              tabIndex={0}
+              aria-label="Change expense icon"
+              onClick={(event) => setIconMenu(event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') openIconMenuFromKeyboard(event.currentTarget);
+              }}
+              sx={{ cursor: 'pointer', display: 'inline-flex' }}
+            >
+              <IconTile
+                containerColor={C.secondaryContainer}
+                contentColor={C.onSecondaryContainer}
+                size={56}
+                iconSize={28}
+              >
+                <ExpenseIconGlyph icon={values.icon} />
+              </IconTile>
+            </Box>
+            <Menu anchorEl={iconMenu} open={iconMenu != null} onClose={() => setIconMenu(null)}>
+              {EXPENSE_ICON_OPTIONS.map((option) => (
+                <MenuItem
+                  key={option.key}
+                  selected={option.key === values.icon}
+                  onClick={() => {
+                    update({ icon: option.key });
+                    setIconMenu(null);
+                  }}
+                >
+                  <Box mr={1.5} display="flex">
+                    <ExpenseIconGlyph icon={option.key} fontSize={20} />
+                  </Box>
+                  <Typography flex={1} mr={2}>
+                    {option.label}
+                  </Typography>
+                  {option.key === values.icon && <CheckIcon sx={{ fontSize: 18 }} />}
+                </MenuItem>
+              ))}
+            </Menu>
+          </Box>
+          <TextField
+            fullWidth
+            autoFocus={focusNameOnOpen}
+            label="Expense name"
+            placeholder="e.g. Dinner, taxi, tickets"
+            value={values.name}
+            onChange={(event) => update({ name: event.target.value })}
+          />
+        </Box>
+
+        <Box display="flex" gap={1.5} alignItems="flex-end">
+          <DateField date={values.date} onChange={(date) => update({ date })} />
+          <Box
+            sx={{
+              flex: 1,
+              height: 56,
+              borderRadius: '12px',
+              backgroundColor: C.primaryContainer,
+              color: C.onPrimaryContainer,
+              px: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'flex-end',
+              minWidth: 0,
+            }}
+          >
+            <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 500 }}>
+              Total · {group.currency}
+            </Typography>
+            <Typography
+              noWrap
+              sx={{
+                fontSize: 20,
+                lineHeight: '28px',
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                maxWidth: '100%',
+              }}
+            >
+              {formatMoney(total, group.currency)}
+            </Typography>
+          </Box>
+        </Box>
+
+        <Box display="flex" flexDirection="column" gap={1}>
+          <Box display="flex" alignItems="center" minHeight={40}>
+            <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+              Paid by
+            </Typography>
+            {canAddPayer && (
+              <Button size="small" startIcon={<AddIcon sx={{ fontSize: 18 }} />} onClick={addPayer}>
+                Add payer
+              </Button>
+            )}
+          </Box>
+          {values.payers.map((payer, index) => {
+            const participant = byId.get(payer.participantId);
+            if (!participant) return null;
+            const takenElsewhere = new Set(
+              values.payers.filter((p) => p.key !== payer.key).map((p) => p.participantId),
+            );
+            const choices = group.participants.filter((p) => !takenElsewhere.has(p.id));
+            const removable = values.payers.length > 1;
+            return (
+              <Box key={payer.key} display="flex" alignItems="center" gap="10px">
+                <ParticipantAvatar
+                  initials={participant.initials}
+                  color={participant.color}
+                  size={40}
+                  borderWidth={0}
+                />
+                <TextField
+                  select
+                  fullWidth
+                  value={payer.participantId}
+                  onChange={(event) => updatePayer(payer.key, { participantId: event.target.value })}
+                  slotProps={{
+                    select: {
+                      IconComponent: ArrowDropDownIcon,
+                    },
+                    input: {
+                      'aria-label': `Payer ${index + 1}`,
+                    } as object,
+                  }}
+                  sx={{ flex: 1, minWidth: 0 }}
+                >
+                  {choices.map((choice) => (
+                    <MenuItem key={choice.id} value={choice.id}>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <ParticipantAvatar
+                          initials={choice.initials}
+                          color={choice.color}
+                          size={28}
+                          borderWidth={0}
+                        />
+                        <Typography noWrap>{choice.name}</Typography>
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  value={groupAmount(payer.amountText)}
+                  onChange={(event) => {
+                    const kept = filterAmountInput(event.target.value);
+                    if (kept != null) updatePayer(payer.key, { amountText: kept });
+                  }}
+                  placeholder="0.00"
+                  inputProps={{
+                    inputMode: 'decimal',
+                    style: { textAlign: 'right' },
+                    'aria-label': `Amount paid by ${participant.name}`,
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start" sx={{ minWidth: 14 }}>
+                        {symbol}
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{ width: 112, flexShrink: 0 }}
+                />
+                {removable && (
+                  <IconButton
+                    aria-label={`Remove ${participant.name} as payer`}
+                    onClick={() => removePayer(payer.key)}
+                    sx={{ width: 32, height: 40 }}
+                  >
+                    <DoNotDisturbOnOutlinedIcon sx={{ fontSize: 20, color: C.onSurfaceVariant }} />
+                  </IconButton>
+                )}
+              </Box>
+            );
+          })}
+        </Box>
+
+        <Divider sx={{ borderColor: C.outlineVariant }} />
+
+        <Box display="flex" flexDirection="column">
+          <Box display="flex" alignItems="center" minHeight={40} mb={0.5}>
+            <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+              For whom
+            </Typography>
+            <Button
+              size="small"
+              onClick={() =>
+                update({ checkedIds: allChecked ? [] : group.participants.map((p) => p.id) })
+              }
+            >
+              {allChecked ? 'Clear all' : 'Select all'}
+            </Button>
+          </Box>
+          {group.participants.map((participant) => {
+            const checked = values.checkedIds.includes(participant.id);
+            const share = shares.get(participant.id);
+            return (
+              <Box
+                key={participant.id}
+                role="checkbox"
+                aria-checked={checked}
+                tabIndex={0}
+                onClick={() => toggleBeneficiary(participant.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') toggleBeneficiary(participant.id);
+                }}
+                sx={{
+                  height: 56,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  cursor: 'pointer',
+                }}
+              >
+                <Box sx={{ width: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Checkbox checked={checked} tabIndex={-1} disableRipple />
+                </Box>
+                <ParticipantAvatar
+                  initials={participant.initials}
+                  color={participant.color}
+                  size={36}
+                  borderWidth={0}
+                />
+                <Typography noWrap flex={1} sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
+                  {participant.name}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: 14,
+                    lineHeight: '20px',
+                    fontVariantNumeric: 'tabular-nums',
+                    color: share != null ? C.onSurface : C.onSurfaceVariant,
+                  }}
+                >
+                  {share != null ? formatMoney(share, group.currency) : '—'}
+                </Typography>
+              </Box>
+            );
+          })}
+          <Typography
+            sx={{
+              pl: '52px',
+              pt: 0.5,
+              fontSize: 12,
+              lineHeight: '16px',
+              color: checkedCount === 0 ? C.error : C.onSurfaceVariant,
+            }}
+          >
+            {checkedCount === 0
+              ? 'Pick at least one person to split with.'
+              : checkedCount === 1
+                ? 'All for 1 person'
+                : `Split equally between ${checkedCount} people`}
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function openIconMenuFromKeyboard(_element: Element) {
+  // Triggered by the menu button; the click handler opens the popover.
+}
+
+function initialValues(group: Group): ExpenseFormValues {
+  const me = group.participants.find((p) => p.id === group.meParticipantId) ?? group.participants[0];
+  return {
+    group,
+    icon: 'Receipt',
+    name: '',
+    date: todayIso(),
+    payers: [{ key: 1, participantId: me.id, amountText: '' }],
+    checkedIds: group.participants.map((p) => p.id),
+  };
+}
+
+function valuesFromExpense(group: Group, expense: Expense): ExpenseFormValues {
+  return {
+    group,
+    icon: expense.icon,
+    name: expense.name,
+    date: expense.date,
+    payers: expense.payers.map((payer, index) => ({
+      key: index + 1,
+      participantId: payer.participantId,
+      amountText: formatAmountInput(payer.amount.minorUnits),
+    })),
+    checkedIds: expense.beneficiaryIds,
+  };
+}
+
+function canSave(values: ExpenseFormValues): boolean {
+  return values.name.trim().length > 0 && totalOf(values) > 0 && values.checkedIds.length > 0;
+}
+
+export function NewExpenseScreen({ groupId }: { groupId: string }) {
+  const navigate = useNavigate();
+  const [values, setValues] = useState<ExpenseFormValues | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setValues(null);
+    (async () => {
+      try {
+        const group = await getGroup(groupId);
+        if (!alive) return;
+        if (!group) {
+          navigate(`/groups/${groupId}`, { replace: true });
+          return;
+        }
+        setValues(initialValues(group));
+      } catch (e) {
+        if (alive) {
+          setError(errorMessage(e));
+          navigate(`/groups/${groupId}`, { replace: true });
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [groupId, navigate]);
+
+  const save = async () => {
+    if (!values || !canSave(values) || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await createExpense(toDraft(values));
+      navigate(`/groups/${groupId}`, { replace: true });
+    } catch (e) {
+      setSaving(false);
+      setError(errorMessage(e));
+    }
+  };
+
+  if (!values) {
+    return (
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
+      <FormTopBar
+        title="New expense"
+        actionLabel="Save"
+        actionEnabled={canSave(values) && !saving}
+        onClose={() => navigate(-1)}
+        onAction={save}
+      />
+      {error && (
+        <Typography color="error" variant="body2" sx={{ textAlign: 'center', px: 2 }}>
+          {error}
+        </Typography>
+      )}
+      <ExpenseFormContent values={values} onChange={setValues} focusNameOnOpen />
+    </Box>
+  );
+}
+
+export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; expenseId: string }) {
+  const navigate = useNavigate();
+  const [values, setValues] = useState<ExpenseFormValues | null>(null);
+  const [expenseName, setExpenseName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [deleteVisible, setDeleteVisible] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setValues(null);
+    (async () => {
+      try {
+        const editable = await getExpenseForEdit(groupId, expenseId);
+        if (!alive) return;
+        if (!editable) {
+          navigate(`/groups/${groupId}`, { replace: true });
+          return;
+        }
+        setExpenseName(editable.expense.name);
+        setValues(valuesFromExpense(editable.group, editable.expense));
+      } catch (e) {
+        if (alive) {
+          setError(errorMessage(e));
+          navigate(`/groups/${groupId}`, { replace: true });
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [groupId, expenseId, navigate]);
+
+  const save = async () => {
+    if (!values || !canSave(values) || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await updateExpense(groupId, expenseId, toDraft(values));
+      navigate(`/groups/${groupId}`, { replace: true });
+    } catch (e) {
+      setSaving(false);
+      setError(errorMessage(e));
+    }
+  };
+
+  const confirmDelete = async () => {
+    setDeleteVisible(false);
+    setSaving(true);
+    try {
+      await deleteExpense(groupId, expenseId);
+      navigate(`/groups/${groupId}`, { replace: true });
+    } catch (e) {
+      setSaving(false);
+      setError(errorMessage(e));
+    }
+  };
+
+  if (!values) {
+    return (
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
+      <FormTopBar
+        title="Edit expense"
+        actionLabel="Save"
+        actionEnabled={canSave(values) && !saving}
+        onClose={() => navigate(-1)}
+        onAction={save}
+        actions={
+          <IconButton aria-label="Delete expense" onClick={() => setDeleteVisible(true)} disabled={saving}>
+            <DeleteOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+          </IconButton>
+        }
+      />
+      {error && (
+        <Typography color="error" variant="body2" sx={{ textAlign: 'center', px: 2 }}>
+          {error}
+        </Typography>
+      )}
+      <ExpenseFormContent values={values} onChange={setValues} focusNameOnOpen={false} />
+      <ConfirmDeleteDialog
+        open={deleteVisible}
+        title={`Delete ${expenseName}?`}
+        body="It will be removed from the group’s balances. This can’t be undone."
+        confirmLabel="Delete"
+        dismissLabel="Cancel"
+        onConfirm={confirmDelete}
+        onDismiss={() => setDeleteVisible(false)}
+      />
+    </Box>
+  );
+}

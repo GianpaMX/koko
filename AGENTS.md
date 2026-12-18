@@ -7,7 +7,9 @@ repository.
 
 Koko is an expense-sharing app (groups, participants, expenses, balances, settle-up) built with
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS, Desktop (JVM) and Web (JS +
-Wasm). Package: `io.github.gianpamx.koko`.
+Wasm). There is also a React + TypeScript + MUI web app (`reactApp/`) that recreates the whole UI
+and reuses the KMP use cases through the Kotlin/JS `:reactBridge` module. Package:
+`io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`; with no groups on
 the device it shows Welcome instead, `WelcomeContent`, whose starting points open New group from a
@@ -34,10 +36,14 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 ./gradlew :desktopApp:hotRun --auto            # Desktop with Compose hot reload (fastest UI iteration loop)
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # Web (Wasm)
 ./gradlew :webApp:jsBrowserDevelopmentRun      # Web (JS)
+./gradlew :reactBridge:syncReactAppBridge      # build the Kotlin/JS bridge and copy it into reactApp
+cd reactApp && npm install && npm run dev      # React web app (Vite; syncs the bridge first)
+cd reactApp && npm run build                   # typecheck + production build (reactApp/dist)
 # iOS: open iosApp/ in Xcode and run from there
 
-# Tests (put them in <module>/src/commonTest; kotlin-test is already wired in both modules)
+# Tests (put them in <module>/src/commonTest; kotlin-test is wired in each KMP module)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
+./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
@@ -62,7 +68,8 @@ bytecode target is 17.
 
 ## Architecture
 
-Business rules live in `:domain`, UI and everything else in `:shared`; the other modules are thin
+Business rules live in `:domain`, non-UI data and DI in `:data`, Compose UI in `:shared`, and the
+React UI in `reactApp/` (via the `:reactBridge` JS facade); the platform modules are thin
 per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
@@ -73,9 +80,25 @@ per-platform launchers that only call the shared `App()` composable:
   Compose, Android, iOS, web and DI-framework types: no `Color`, no `DrawableResource`, no
   `expect`/`actual`. It has no Android target on purpose; `:shared`'s Android target consumes its
   `jvm` target.
-- `:shared` — KMP library. `commonMain` holds the Compose UI and logic; `androidMain`/`iosMain`/
-  `jvmMain`/`nativeMain`/`webMain` hold `actual` implementations of `expect` declarations (currently
-  only `dynamicColorScheme()`). Builds a static `Shared` framework for iOS.
+- `:data` — KMP library (package `io.github.gianpamx.koko`): `data/` (Firestore repositories and
+  documents, auth, settings, ID generators), `firebase/` (`initializeFirebase()` and generated
+  options), `sharing/GroupLinks`, `AppDispatchers`, `Today`, and `di/DataModule.kt` (repositories and infrastructure) and
+  `di/DomainModule.kt` (all use cases). No Compose or UI types, so both `:shared` and `:reactBridge` can depend on it. Has a
+  `jvm` target (also consumed by Android), `android`, `js`, `wasmJs` and iOS targets.
+- `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
+  and ViewModels; platform source sets hold Compose-specific actuals (`dynamicColorScheme()`,
+  `rememberShareText()`). Builds a static `Shared` framework for iOS.
+- `:reactBridge` — Kotlin/JS library module depending on `:data`. Its `@JsExport` facade in
+  `src/jsMain/.../bridge/ReactBridge.kt` exposes every use case as Promise-returning functions or
+  Flow-backed `Subscription`s, with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
+  `:reactBridge:syncReactAppBridge` copies the production ES-module distribution into
+  `reactApp/src/kmp/generated/` (gitignored); the React typed wrapper is `reactApp/src/kmp/bridge.ts`.
+- `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
+  theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
+  components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
+  `GroupDetailScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`). Routes mirror the Compose
+  navigation and `/join/:groupId/:inviteToken`; forms open as dialogs on `wide` windows. It talks
+  only to `src/kmp/bridge.ts`, never to domain types directly.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
 - `:webApp` — `ComposeViewport { App() }`, single `webMain` source set shared by the JS and Wasm
@@ -83,9 +106,11 @@ per-platform launchers that only call the shared `App()` composable:
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
   from `shared/src/iosMain`.
 
-So rules and entities go in `domain/src/commonMain`, screens in `shared/src/commonMain`; touch a
-launcher module only for platform bootstrap concerns. `:shared` depends on `:domain`, never the
-other way round.
+So rules and entities go in `domain/src/commonMain`, data/Firebase/use-case wiring in
+`data/src/commonMain`, Compose screens in `shared/src/commonMain`, and React screens in
+`reactApp/src/screens`; touch a launcher module only for platform bootstrap concerns. `:shared`
+depends on `:data` and `:domain`; `:reactBridge` depends on `:data` and `:domain`; nothing in
+`:domain`/`:data` depends on `:shared` or the React app.
 
 Things that differ from older Android/KMP projects:
 
@@ -108,10 +133,10 @@ wasmJs support) from `commonMain`.
   `firebase.properties.template` and fill it in from the Firebase console. Base keys come from the
   Android app; `ios.applicationId`/`ios.apiKey` and `web.*` override them, because Firebase
   registers one app per platform and the iOS SDK aborts on a non-`:ios:` app id. The
-  `:shared:generateFirebaseOptions` task turns it into `firebase/FirebaseConfig.kt` (generated,
+  `:data:generateFirebaseOptions` task turns it into `data/.../firebase/FirebaseConfig.kt` (generated,
   `internal fun firebaseOptions(FirebaseTarget)`; each platform's `actual val firebaseTarget` picks
   its options); without the file they're null and the app fails at start-up saying so.
-- Each launcher calls `initializeFirebase()` (`shared/.../firebase/KokoFirebase.kt`) before `App()`:
+- Each launcher calls `initializeFirebase()` (`data/.../firebase/KokoFirebase.kt`) before `App()`:
   `MainActivity` (with `applicationContext`), desktop `main.kt`, web `main.kt` and iOS
   `MainViewController()`. Options are passed in code, so there's no `google-services.json` or
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
@@ -205,19 +230,19 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `designsystem/`           | `KokoTheme`, color schemes, typography, logo                             |
 | `designsystem/component/` | Reusable composables shared by more than one screen                      |
 | `mapper/`                 | Domain entity → UI type conversions                                      |
-| `di/`                     | Koin modules (`appModule`)                                               |
-| `data/`                   | `:domain` repository implementations (`FirestoreGroupRepository`,      |
+| `di/`                     | Koin modules: `dataModule` + `domainModule` in `:data` (repositories/use cases), `appModule` in `:shared` (includes `dataModule` + `domainModule` + `CurrencyRepository` + ViewModels) |
+| `data/` (in `:data`)      | `:domain` repository implementations (`FirestoreGroupRepository`,      |
 |                           | `FirestoreExpenseRepository`, `FirestoreSettlementRepository`),          |
-|                           | `SampleData.kt` (preview fixtures only; Firestore starts empty),         |
-|                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s), |
-|                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection)           |
-|                           | `SettingsMeParticipantRepository` (each group's "me", on the device)     |
+|                           | `FirestoreIdGenerator` (Firestore auto-ids for one collection),           |
+|                           | `SettingsMeParticipantRepository` (each group's "me", on the device),     |
 |                           | `FirebaseAuthRepository` (this install's anonymous account)              |
-| `data/firestore/`         | Firestore collections, `@Serializable` documents, their mappers and      |
+| `data/` (in `:shared`)    | `SampleData.kt` (preview fixtures only; Firestore starts empty),         |
+|                           | `CurrencyRepository` (hardcoded currencies with name `StringResource`s) |
+| `data/firestore/` (in `:data`) | Firestore collections, `@Serializable` documents, their mappers and  |
 |                           | `FirestoreQueries` (`combineAll`: one listener per group, merged;        |
 |                           | `whileDenied`: a group you can't read reads as missing)                  |
 |                           | and `FirestoreWrites` (writes that don't wait for the server)            |
-| `firebase/`               | `initializeFirebase()` and the generated `firebaseOptions`               |
+| `firebase/` (in `:data`)  | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink` and    |
 |                           | `rememberShareText()` (`expect`: share sheet or clipboard)               |
@@ -226,10 +251,12 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
-- **Theme.** Wrap UI in `KokoTheme`. It uses `dynamicLightColorScheme` / `dynamicDarkColorScheme` on
-  Android 12+ and falls back to `KokoLightColorScheme` everywhere else (older Android, iOS, Desktop,
-  Web), including in dark mode. Read colors from `MaterialTheme.colorScheme` roles; never hardcode
-  them. The only fixed colors are participant avatars (`AvatarColor`).
+- **Theme.** Wrap Compose UI in `KokoTheme`. It uses `dynamicLightColorScheme` /
+  `dynamicDarkColorScheme` on Android 12+ and falls back to `KokoLightColorScheme` everywhere else
+  (older Android, iOS, Desktop, Web), including in dark mode. Read colors from
+  `MaterialTheme.colorScheme` roles; never hardcode them. The only fixed colors are participant
+  avatars (`AvatarColor`). The React app mirrors `KokoLightColorScheme` in `reactApp/src/theme.ts`
+  and uses the same fixed avatar colors in `reactApp/src/currencies.ts`.
 - **Domain → UI mapping.** Domain entities carry no UI types: `AvatarColor` holds ARGB `Long`s,
   `GroupIcon` is a plain enum, `Money` is minor units + currency code. `mapper/` converts them with
   extension functions (`AvatarColor.containerColor: Color`, `GroupIcon.drawable: DrawableResource`,
@@ -240,8 +267,11 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
   are plain functions on the ViewModel. It takes its use cases as constructor parameters.
-- **DI (Koin).** Every binding lives in `di/AppModule.kt`: `single` for repositories and
-  `AppDispatchers`, `factoryOf(::X)` for use cases, `viewModelOf(::XViewModel)` for ViewModels.
+- **DI (Koin).** Bindings live in `data/.../di/DataModule.kt` (`single` for repositories, Firebase
+  setup, `AppDispatchers`, settings, clocks and ID generators) and `data/.../di/DomainModule.kt`
+  (`factoryOf(::X)` for use cases); `shared/.../di/AppModule.kt` includes `dataModule` and
+  `domainModule` and adds `CurrencyRepository` and ViewModels. `:reactBridge` starts Koin with
+  `dataModule` and `domainModule` only.
   Id generators are one `FirestoreIdGenerator` per collection, bound `named(collection)`; use cases
   that take one are bound with an explicit `factory { … get(named(…)) }` (`CreateGroup` takes the
   groups and the participants generators, since participants are stored in their own collection).

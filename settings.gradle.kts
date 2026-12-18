@@ -33,6 +33,8 @@ plugins {
 
 include(":androidApp")
 include(":desktopApp")
+include(":data")
 include(":domain")
+include(":reactBridge")
 include(":shared")
 include(":webApp")

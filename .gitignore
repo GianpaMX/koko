@@ -23,3 +23,8 @@ firebase.properties
 
 # Firebase CLI deploy cache
 .firebase/
+
+# React app dependencies, build output and generated KMP bridge
+reactApp/node_modules/
+reactApp/dist/
+reactApp/src/kmp/generated/

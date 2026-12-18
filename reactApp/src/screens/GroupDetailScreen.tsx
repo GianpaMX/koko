@@ -1,0 +1,752 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Fab,
+  IconButton,
+  Snackbar,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
+import AddIcon from '@mui/icons-material/Add';
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import PersonPinOutlinedIcon from '@mui/icons-material/PersonPinOutlined';
+import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
+import CheckIcon from '@mui/icons-material/Check';
+import {
+  AvatarStack,
+  ExpenseIconGlyph,
+  GroupIconGlyph,
+  IconTile,
+  ParticipantAvatar,
+  SyncPendingIcon,
+} from '../components';
+import {
+  currencyName,
+  firstNameOf,
+  formatMoney,
+  formatWeekdayMonthDay,
+  formatMonthDay,
+} from '../currencies';
+import {
+  addMeParticipant,
+  buildJoinLink,
+  deleteSettlement,
+  observeGroupBalances,
+  observeGroupExpenses,
+  observeGroupSummary,
+  recordSettlement,
+  setMeParticipant,
+} from '../kmp/bridge';
+import { C } from '../theme';
+import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
+
+function joinNames(names: string[]): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function GroupHeader({ summary }: { summary: GroupSummary }) {
+  const group = summary.group;
+  const name = currencyName(group.currency);
+  return (
+    <Box sx={{ px: 2, pt: 0.5, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box display="flex" gap={2} alignItems="center">
+        <IconTile size={56} iconSize={30}>
+          <GroupIconGlyph icon={group.icon} />
+        </IconTile>
+        <Box flex={1} display="flex" flexDirection="column" gap="4px">
+          {group.description.trim() && (
+            <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
+              {group.description}
+            </Typography>
+          )}
+          <Box display="flex" alignItems="center" gap="6px">
+            <PaymentsOutlinedIcon sx={{ fontSize: 16, color: C.onSurfaceVariant }} />
+            <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 500, color: C.onSurfaceVariant }}>
+              {name ? `${group.currency} · ${name}` : group.currency}
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+      <Box display="flex" alignItems="center" gap={1}>
+        <AvatarStack participants={group.participants} size={36} />
+        <Box flex={1} />
+        <Box display="flex" flexDirection="column" alignItems="flex-end">
+          <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>Total spent</Typography>
+          <Typography
+            sx={{
+              fontSize: 20,
+              lineHeight: '28px',
+              fontWeight: 500,
+              color: C.onSurface,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {formatMoney(summary.totalSpent.minorUnits, summary.totalSpent.currency)}
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function ExpenseLegend({
+  expense,
+  participants,
+}: {
+  expense: Expense;
+  participants: Participant[];
+}) {
+  const byId = new Map(participants.map((p) => [p.id, p]));
+  const payers = expense.payers.map((p) => byId.get(p.participantId)).filter(Boolean) as Participant[];
+  const beneficiaries = expense.beneficiaryIds.map((id) => byId.get(id)).filter(Boolean) as Participant[];
+  const everyone = participants.every((p) => expense.beneficiaryIds.includes(p.id));
+  const forWhom = everyone ? 'everyone' : joinNames(beneficiaries.map((p) => firstNameOf(p.name)));
+  const description = `Paid by ${joinNames(payers.map((p) => firstNameOf(p.name)))}, for ${forWhom}`;
+  return (
+    <Box
+      role="img"
+      aria-label={description}
+      display="flex"
+      alignItems="center"
+      gap="4px"
+      minWidth={0}
+    >
+      <AvatarStack participants={payers} size={20} borderWidth={1.5} />
+      <ArrowForwardIcon sx={{ fontSize: 14, color: C.onSurfaceVariant }} />
+      <AvatarStack participants={beneficiaries} size={20} borderWidth={1.5} />
+    </Box>
+  );
+}
+
+function ExpensesTab({
+  expenses,
+  participants,
+  onExpenseClick,
+  scrollRef,
+}: {
+  expenses: Expense[];
+  participants: Participant[];
+  onExpenseClick: (expenseId: string) => void;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const lastId = expenses.at(-1)?.id;
+  const previousLast = useRef<string | undefined>(lastId);
+
+  useEffect(() => {
+    if (lastId !== previousLast.current) {
+      previousLast.current = lastId;
+      const el = scrollRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  }, [lastId, scrollRef]);
+
+  if (expenses.length === 0) {
+    return (
+      <Box
+        sx={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1,
+          px: 4,
+        }}
+      >
+        <Typography sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: C.onSurface }}>
+          No expenses yet
+        </Typography>
+        <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant, textAlign: 'center' }}>
+          Add the first one and Koko will split it.
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box ref={scrollRef} className="scroll" sx={{ height: '100%', overflowY: 'auto', pt: 1, pb: 12 }}>
+      {expenses.map((expense) => (
+        <Box
+          key={expense.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => onExpenseClick(expense.id)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') onExpenseClick(expense.id);
+          }}
+          sx={{
+            minHeight: 76,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            pl: 2,
+            pr: 3,
+            py: 1.5,
+            cursor: 'pointer',
+          }}
+        >
+          <IconTile
+            containerColor={C.secondaryContainer}
+            contentColor={C.onSecondaryContainer}
+            size={44}
+            iconSize={24}
+            cornerRadius={14}
+          >
+            <ExpenseIconGlyph icon={expense.icon} />
+          </IconTile>
+          <Box flex={1} minWidth={0} display="flex" flexDirection="column" gap="4px">
+            <Box display="flex" alignItems="center" gap="6px">
+              <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
+                {expense.name}
+              </Typography>
+              {expense.syncStatus === 'Pending' && <SyncPendingIcon />}
+            </Box>
+            <Box display="flex" alignItems="center" gap={1} minWidth={0}>
+              <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, flexShrink: 0 }}>
+                {formatWeekdayMonthDay(expense.date)}
+              </Typography>
+              <Box sx={{ width: 3, height: 3, borderRadius: '50%', backgroundColor: C.onSurfaceVariant, flexShrink: 0 }} />
+              <ExpenseLegend expense={expense} participants={participants} />
+            </Box>
+          </Box>
+          <Typography
+            sx={{
+              fontSize: 16,
+              lineHeight: '24px',
+              fontWeight: 500,
+              color: C.onSurface,
+              fontVariantNumeric: 'tabular-nums',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {formatMoney(expense.total.minorUnits, expense.total.currency)}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function BalancesTab({
+  balances,
+  onMarkPaid,
+  onUndoSettled,
+}: {
+  balances: GroupBalances;
+  onMarkPaid: (itemIndex: number) => void;
+  onUndoSettled: (itemIndex: number) => void;
+}) {
+  const participantsById = new Map(balances.group.participants.map((p) => [p.id, p]));
+  const largest = Math.max(0, ...balances.balances.map((b) => Math.abs(b.net.minorUnits)));
+  const settledCount = balances.settleUp.filter((item) => item.isSettled).length;
+  const currency = balances.group.currency;
+
+  return (
+    <Box className="scroll" sx={{ height: '100%', overflowY: 'auto', px: 2, pt: 2, pb: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box display="flex" flexDirection="column" gap={1}>
+        <Typography sx={{ px: 0.5, fontSize: 14, fontWeight: 500, color: C.primary }}>Who paid what</Typography>
+        <Box sx={{ borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          {balances.balances.map((balance) => {
+            const participant = participantsById.get(balance.participantId);
+            if (!participant) return null;
+            const net = balance.net.minorUnits;
+            const fraction = largest === 0 ? 0 : Math.abs(net) / largest;
+            const netText = net > 0 ? `+${formatMoney(net, currency)}` : formatMoney(net, currency);
+            return (
+              <Box
+                key={balance.participantId}
+                sx={{
+                  backgroundColor: C.surfaceContainerLow,
+                  px: 2,
+                  py: '14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <Box display="flex" alignItems="center" gap="14px">
+                  <ParticipantAvatar
+                    initials={participant.initials}
+                    color={participant.color}
+                    size={40}
+                    borderWidth={0}
+                  />
+                  <Box flex={1} minWidth={0}>
+                    <Typography sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
+                      {participant.name}
+                    </Typography>
+                    <Typography
+                      sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      Paid {formatMoney(balance.paid.minorUnits, currency)} · Spent{' '}
+                      {formatMoney(balance.spent.minorUnits, currency)}
+                    </Typography>
+                  </Box>
+                  <Box display="flex" flexDirection="column" alignItems="flex-end">
+                    <Typography
+                      sx={{
+                        fontSize: 16,
+                        lineHeight: '24px',
+                        fontWeight: 600,
+                        color: net < 0 ? C.error : C.primary,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {netText}
+                    </Typography>
+                    <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+                      {net > 0 ? 'gets back' : net < 0 ? 'owes' : 'settled'}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box display="flex" height={6}>
+                  <Box
+                    flex={1}
+                    display="flex"
+                    justifyContent="flex-end"
+                    sx={{ borderRadius: '3px 0 0 3px', backgroundColor: C.surfaceContainerHigh, overflow: 'hidden' }}
+                  >
+                    {net < 0 && (
+                      <Box sx={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: C.error }} />
+                    )}
+                  </Box>
+                  <Box sx={{ width: 1, backgroundColor: C.outline }} />
+                  <Box
+                    flex={1}
+                    display="flex"
+                    justifyContent="flex-start"
+                    sx={{ borderRadius: '0 3px 3px 0', backgroundColor: C.surfaceContainerHigh, overflow: 'hidden' }}
+                  >
+                    {net >= 0 && fraction > 0 && (
+                      <Box sx={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: C.primary }} />
+                    )}
+                  </Box>
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+      </Box>
+
+      <Box display="flex" flexDirection="column" gap={1}>
+        <Box display="flex" alignItems="baseline" justifyContent="space-between" px={0.5} pb={0.5}>
+          <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>How to settle up</Typography>
+          {balances.settleUp.length > 0 && (
+            <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+              {settledCount} of {balances.settleUp.length} settled
+            </Typography>
+          )}
+        </Box>
+        {balances.settleUp.length === 0 ? (
+          <Typography sx={{ px: 0.5, fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
+            Everyone is settled up.
+          </Typography>
+        ) : (
+          <>
+            {balances.settleUp.map((item, index) => {
+              const from = participantsById.get(item.fromId);
+              const to = participantsById.get(item.toId);
+              if (!from || !to) return null;
+              return (
+                <Box
+                  key={`${item.fromId}-${item.toId}-${item.settlementId ?? index}`}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    opacity: item.isSettled ? 0.6 : 1,
+                    border: `1px solid ${C.outlineVariant}`,
+                    borderRadius: '16px',
+                    pl: 2,
+                    pr: 1.5,
+                    py: 1.5,
+                  }}
+                >
+                  <Box display="flex" alignItems="center" aria-hidden="true">
+                    <ParticipantAvatar initials={from.initials} color={from.color} size={32} borderWidth={0} />
+                    <ArrowForwardIcon sx={{ fontSize: 18, color: C.onSurfaceVariant }} />
+                    <ParticipantAvatar initials={to.initials} color={to.color} size={32} borderWidth={0} />
+                  </Box>
+                  <Box flex={1} minWidth={0}>
+                    <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
+                      {firstNameOf(from.name)} pays {firstNameOf(to.name)}
+                    </Typography>
+                    <Typography
+                      sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: C.onSurface, fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      {formatMoney(item.amount.minorUnits, item.amount.currency)}
+                    </Typography>
+                  </Box>
+                  {item.isSettled ? (
+                    <Button
+                      size="small"
+                      startIcon={<CheckCircleOutlineIcon sx={{ fontSize: 18 }} />}
+                      onClick={() => onUndoSettled(index)}
+                      aria-label={`Undo: mark ${firstNameOf(from.name)}’s payment as not settled`}
+                    >
+                      Settled
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => onMarkPaid(index)}
+                      sx={{ backgroundColor: C.secondaryContainer, color: C.onSecondaryContainer, '&:hover': { backgroundColor: C.secondaryContainer } }}
+                    >
+                      Mark paid
+                    </Button>
+                  )}
+                </Box>
+              );
+            })}
+            <Typography sx={{ px: 0.5, pt: 0.5, fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
+              Suggested with the fewest possible payments.
+            </Typography>
+          </>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function WhoAreYouDialog({
+  participants,
+  open,
+  onConfirm,
+  onDismiss,
+}: {
+  participants: Participant[];
+  open: boolean;
+  onConfirm: (selection: { isNew: boolean; participantId?: string; name?: string }) => void;
+  onDismiss: () => void;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [newName, setNewName] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setSelectedId(null);
+      setIsNew(false);
+      setNewName('');
+    }
+  }, [open]);
+
+  const canConfirm = isNew ? newName.trim().length > 0 : selectedId != null;
+
+  return (
+    <Dialog open={open} onClose={onDismiss} maxWidth="xs" fullWidth>
+      <DialogTitle sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, pt: 3 }}>
+        <PersonPinOutlinedIcon sx={{ fontSize: 28, color: C.onSurfaceVariant }} />
+        <Typography component="span" sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 400, textAlign: 'center' }}>
+          Who are you?
+        </Typography>
+      </DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" mb={2}>
+          Pick yourself so Koko knows which balance is yours.
+        </Typography>
+        <Box display="flex" flexWrap="wrap" gap={1}>
+          {participants.map((participant) => {
+            const selected = !isNew && selectedId === participant.id;
+            return (
+              <Chip
+                key={participant.id}
+                label={firstNameOf(participant.name)}
+                onClick={() => {
+                  setSelectedId(participant.id);
+                  setIsNew(false);
+                }}
+                icon={
+                  selected ? (
+                    <CheckIcon sx={{ fontSize: 18 }} />
+                  ) : (
+                    <Box sx={{ ml: 0.5, display: 'flex' }}>
+                      <ParticipantAvatar
+                        initials={participant.initials}
+                        color={participant.color}
+                        size={24}
+                        borderWidth={0}
+                      />
+                    </Box>
+                  )
+                }
+                variant="outlined"
+                sx={{
+                  pl: 0.5,
+                  backgroundColor: selected ? C.secondaryContainer : 'transparent',
+                  borderColor: selected ? 'transparent' : C.outline,
+                  color: selected ? C.onSecondaryContainer : C.onSurface,
+                }}
+              />
+            );
+          })}
+          <Chip
+            label="Not on the list"
+            onClick={() => {
+              setIsNew(true);
+              setSelectedId(null);
+            }}
+            icon={
+              isNew ? (
+                <CheckIcon sx={{ fontSize: 18 }} />
+              ) : (
+                <PersonAddOutlinedIcon sx={{ fontSize: 18 }} />
+              )
+            }
+            variant="outlined"
+            sx={{
+              backgroundColor: isNew ? C.secondaryContainer : 'transparent',
+              borderColor: isNew ? 'transparent' : C.outline,
+              color: isNew ? C.onSecondaryContainer : C.onSurface,
+            }}
+          />
+        </Box>
+        {isNew && (
+          <TextField
+            autoFocus
+            fullWidth
+            label="Your name"
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            sx={{ mt: 2 }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && canConfirm) onConfirm({ isNew: true, name: newName });
+            }}
+          />
+        )}
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button onClick={onDismiss}>Not now</Button>
+        <Button
+          disabled={!canConfirm}
+          onClick={() => {
+            if (isNew) onConfirm({ isNew: true, name: newName });
+            else if (selectedId) onConfirm({ isNew: false, participantId: selectedId });
+          }}
+        >
+          Confirm
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string; inPane?: boolean }) {
+  const navigate = useNavigate();
+  const [summary, setSummary] = useState<GroupSummary | null | undefined>(undefined);
+  const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
+  const [balances, setBalances] = useState<GroupBalances | null | undefined>(undefined);
+  const [selectedTab, setSelectedTab] = useState(0);
+  const [meAnswered, setMeAnswered] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setSummary(undefined);
+    setExpenses(undefined);
+    setBalances(undefined);
+    setMeAnswered(false);
+    setSelectedTab(0);
+    const s1 = observeGroupSummary(groupId, setSummary);
+    const s2 = observeGroupExpenses(groupId, setExpenses);
+    const s3 = observeGroupBalances(groupId, setBalances);
+    return () => {
+      s1.cancel();
+      s2.cancel();
+      s3.cancel();
+    };
+  }, [groupId]);
+
+  useEffect(() => {
+    if (summary === null) {
+      navigate('/', { replace: true });
+    }
+  }, [summary, navigate]);
+
+  if (summary === undefined || balances === undefined || expenses === undefined) {
+    return (
+      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (summary === null || balances === null) return null;
+
+  const group = summary.group;
+  const inviteLink = buildJoinLink(groupId, group.inviteToken);
+  const shareText = `Join “${group.name}” on Koko: ${inviteLink}`;
+  const showWhoAreYou =
+    !meAnswered && !group.participants.some((participant) => participant.id === group.meParticipantId);
+
+  const share = async () => {
+    if (typeof navigator !== 'undefined' && 'share' in navigator && navigator.share) {
+      try {
+        await navigator.share({ text: shareText });
+      } catch {
+        // Share sheet dismissed or unavailable.
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareText);
+      } catch {
+        // Clipboard unavailable.
+      }
+      setCopied(true);
+    }
+  };
+
+  const recordPaid = async (index: number) => {
+    const item = balances.settleUp[index];
+    if (!item || item.isSettled) return;
+    try {
+      await recordSettlement(groupId, item.fromId, item.toId, item.amount.minorUnits, item.amount.currency);
+    } catch (error) {
+      console.error('Could not record settlement', error);
+    }
+  };
+
+  const undoSettled = async (index: number) => {
+    const item = balances.settleUp[index];
+    if (!item?.settlementId) return;
+    try {
+      await deleteSettlement(groupId, item.settlementId);
+    } catch (error) {
+      console.error('Could not delete settlement', error);
+    }
+  };
+
+  const confirmMe = async (selection: { isNew: boolean; participantId?: string; name?: string }) => {
+    setMeAnswered(true);
+    try {
+      if (selection.isNew) {
+        await addMeParticipant(groupId, selection.name ?? '');
+      } else if (selection.participantId) {
+        await setMeParticipant(groupId, selection.participantId);
+      }
+    } catch (error) {
+      console.error('Could not save who you are', error);
+    }
+  };
+
+  const goBack = () => navigate(-1);
+
+  return (
+    <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <Box display="flex" alignItems="center" height={64} px={0.5} flexShrink={0}>
+        {inPane ? (
+          <Box sx={{ width: 12 }} />
+        ) : (
+          <IconButton aria-label="Back to groups" onClick={goBack}>
+            <ArrowBackIcon />
+          </IconButton>
+        )}
+        <Box display="flex" alignItems="center" gap={1} flex={1} minWidth={0} pl={inPane ? 0 : 0.5}>
+          <Typography noWrap sx={{ fontSize: 20, lineHeight: '28px', fontWeight: 500, color: C.onSurface }}>
+            {group.name}
+          </Typography>
+          {summary.syncStatus === 'Pending' && <SyncPendingIcon />}
+        </Box>
+        <IconButton aria-label="Share group" onClick={share}>
+          <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        </IconButton>
+        <IconButton aria-label="Edit group" onClick={() => navigate(`/groups/${groupId}/edit`)}>
+          <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        </IconButton>
+      </Box>
+
+      <GroupHeader summary={summary} />
+
+      <Box sx={{ borderBottom: `1px solid ${C.outlineVariant}`, flexShrink: 0 }}>
+        <Tabs
+          value={selectedTab}
+          onChange={(_, value: number) => setSelectedTab(value)}
+          variant="fullWidth"
+          TabIndicatorProps={{ style: { backgroundColor: C.primary } }}
+        >
+          <Tab
+            icon={<ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} />}
+            iconPosition="start"
+            label="Expenses"
+            sx={{ color: selectedTab === 0 ? C.primary : C.onSurfaceVariant }}
+          />
+          <Tab
+            icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 20 }} />}
+            iconPosition="start"
+            label="Balances"
+            sx={{ color: selectedTab === 1 ? C.primary : C.onSurfaceVariant }}
+          />
+        </Tabs>
+      </Box>
+
+      <Box flex={1} minHeight={0}>
+        {selectedTab === 0 ? (
+          <ExpensesTab
+            expenses={expenses}
+            participants={group.participants}
+            onExpenseClick={(expenseId) => navigate(`/groups/${groupId}/expenses/${expenseId}`)}
+            scrollRef={scrollRef}
+          />
+        ) : (
+          <BalancesTab balances={balances} onMarkPaid={recordPaid} onUndoSettled={undoSettled} />
+        )}
+      </Box>
+
+      {selectedTab === 0 && (
+        <Fab
+          variant="extended"
+          onClick={() => navigate(`/groups/${groupId}/expenses/new`)}
+          sx={{
+            position: 'absolute',
+            right: 16,
+            bottom: 16,
+            height: 56,
+            pl: 2,
+            pr: 2.5,
+            gap: 1.5,
+            backgroundColor: C.primaryContainer,
+            color: C.onPrimaryContainer,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)',
+            '&:hover': { backgroundColor: C.primaryContainer },
+          }}
+        >
+          <AddIcon />
+          Add expense
+        </Fab>
+      )}
+
+      <WhoAreYouDialog
+        participants={group.participants}
+        open={showWhoAreYou}
+        onConfirm={confirmMe}
+        onDismiss={() => setMeAnswered(true)}
+      />
+      <Snackbar
+        open={copied}
+        autoHideDuration={2500}
+        onClose={() => setCopied(false)}
+        message="Link copied"
+      />
+    </Box>
+  );
+}
