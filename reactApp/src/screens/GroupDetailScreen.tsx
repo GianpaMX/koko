@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -580,6 +580,7 @@ function WhoAreYouDialog({
 export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string; inPane?: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const [summary, setSummary] = useState<GroupSummary | null | undefined>(undefined);
   const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
   const [balances, setBalances] = useState<GroupBalances | null | undefined>(undefined);
@@ -676,7 +677,12 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
     }
   };
 
-  const goBack = () => navigate(-1);
+  const goBack = () => {
+    const from = (location.state as { from?: string } | null)?.from;
+    if (from === '/') navigate(-1);
+    else navigate('/', { replace: true });
+  };
+  const openForm = (path: string) => navigate(path, { state: { from: `/groups/${groupId}` } });
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -697,7 +703,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         <IconButton aria-label={t('group_detail_share')} onClick={share}>
           <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
-        <IconButton aria-label={t('group_detail_edit')} onClick={() => navigate(`/groups/${groupId}/edit`)}>
+        <IconButton aria-label={t('group_detail_edit')} onClick={() => openForm(`/groups/${groupId}/edit`)}>
           <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
       </Box>
@@ -731,7 +737,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           <ExpensesTab
             expenses={expenses}
             participants={group.participants}
-            onExpenseClick={(expenseId) => navigate(`/groups/${groupId}/expenses/${expenseId}`)}
+            onExpenseClick={(expenseId) => openForm(`/groups/${groupId}/expenses/${expenseId}`)}
             scrollRef={scrollRef}
           />
         ) : (
@@ -742,7 +748,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
       {selectedTab === 0 && (
         <Fab
           variant="extended"
-          onClick={() => navigate(`/groups/${groupId}/expenses/new`)}
+          onClick={() => openForm(`/groups/${groupId}/expenses/new`)}
           sx={{
             position: 'absolute',
             right: 16,

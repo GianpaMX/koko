@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -17,7 +17,7 @@ import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import { AvatarStack, CurrencyBadge, GroupIconGlyph, IconTile, KokoLogo, SyncPendingIcon } from '../components';
 import { formatMoney } from '../currencies';
-import { useWindowLayout } from '../hooks';
+import { useWindowLayout, type WindowLayout } from '../hooks';
 import { inviteIn, joinGroup, observeGroupSummaries } from '../kmp/bridge';
 import { C } from '../theme';
 import type { GroupSummary } from '../types';
@@ -270,7 +270,8 @@ function GroupRow({
   );
 }
 
-function ListDetailGroups({
+function DetailGroups({
+  layout,
   summaries,
   selectedGroupId,
   detail,
@@ -278,6 +279,7 @@ function ListDetailGroups({
   onNewGroupClick,
   onJoinClick,
 }: {
+  layout: WindowLayout;
   summaries: GroupSummary[];
   selectedGroupId: string | null;
   detail: ReactNode;
@@ -286,54 +288,62 @@ function ListDetailGroups({
   onJoinClick: () => void;
 }) {
   const { t } = useI18n();
+  const wide = layout === 'wide';
+  // Keep the detail slot at the same position in the tree so resizing between list-detail and
+  // full-screen does not unmount the group detail screen or lose its state.
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
-      <Box display="flex" alignItems="center" height={64} pl={3} pr={1.5} flexShrink={0}>
-        <KokoLogo />
-        <Box flex={1} />
-        <JoinIconButton onClick={onJoinClick} />
-      </Box>
-      <Box display="flex" gap={2} px={2} pb={2} flex={1} minHeight={0}>
-        <Box sx={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          <Box display="flex" alignItems="center" pl={1} pr={0.5} pt={1} pb={1}>
-            <Typography component="h1" flex={1} sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600 }}>
-              {t('groups_title')}
-            </Typography>
-            <Button
-              variant="contained"
-              startIcon={<GroupAddOutlinedIcon sx={{ fontSize: 18 }} />}
-              onClick={onNewGroupClick}
-              sx={{
-                backgroundColor: C.primaryContainer,
-                color: C.onPrimaryContainer,
-                pl: 1.5,
-                pr: 2,
-                gap: 1,
-                '&:hover': { backgroundColor: C.primaryContainer },
-              }}
-            >
-              {t('groups_new_group')}
-            </Button>
-          </Box>
-          <Box className="scroll" sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {summaries.map((summary, index) => (
-              <Box key={summary.group.id} sx={{ px: 0.5 }}>
-                <GroupRow
-                  summary={summary}
-                  index={index}
-                  selected={summary.group.id === selectedGroupId}
-                  onClick={() => onGroupClick(summary.group.id)}
-                />
-              </Box>
-            ))}
-          </Box>
+      {wide ? (
+        <Box display="flex" alignItems="center" height={64} pl={3} pr={1.5} flexShrink={0}>
+          <KokoLogo />
+          <Box flex={1} />
+          <JoinIconButton onClick={onJoinClick} />
         </Box>
+      ) : null}
+      <Box sx={{ display: 'flex', gap: wide ? 2 : 0, px: wide ? 2 : 0, pb: wide ? 2 : 0, flex: 1, minHeight: 0 }}>
+        {wide ? (
+          <Box sx={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <Box display="flex" alignItems="center" pl={1} pr={0.5} pt={1} pb={1}>
+              <Typography component="h1" flex={1} sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600 }}>
+                {t('groups_title')}
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<GroupAddOutlinedIcon sx={{ fontSize: 18 }} />}
+                onClick={onNewGroupClick}
+                sx={{
+                  backgroundColor: C.primaryContainer,
+                  color: C.onPrimaryContainer,
+                  pl: 1.5,
+                  pr: 2,
+                  gap: 1,
+                  '&:hover': { backgroundColor: C.primaryContainer },
+                }}
+              >
+                {t('groups_new_group')}
+              </Button>
+            </Box>
+            <Box className="scroll" sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {summaries.map((summary, index) => (
+                <Box key={summary.group.id} sx={{ px: 0.5 }}>
+                  <GroupRow
+                    summary={summary}
+                    index={index}
+                    selected={summary.group.id === selectedGroupId}
+                    onClick={() => onGroupClick(summary.group.id)}
+                  />
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        ) : null}
         <Box
           sx={{
             flex: 1,
+            minWidth: 0,
             minHeight: 0,
-            border: `1px solid ${C.outlineVariant}`,
-            borderRadius: '24px',
+            border: wide ? `1px solid ${C.outlineVariant}` : 'none',
+            borderRadius: wide ? '24px' : 0,
             overflow: 'hidden',
             backgroundColor: C.surface,
           }}
@@ -362,6 +372,7 @@ export function GroupsScreen({
 }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const layout = useWindowLayout();
   const [summaries, setSummaries] = useState<GroupSummary[] | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -380,10 +391,17 @@ export function GroupsScreen({
   // List-detail always has a group selected in the design: the first one, the first time there's
   // none. On wider screens the phone route "/" opens the first group automatically.
   useEffect(() => {
-    if (autoSelectFirst && layout === 'wide' && summaries && summaries.length > 0 && !selectedGroupId) {
+    if (
+      autoSelectFirst &&
+      layout === 'wide' &&
+      detail == null &&
+      summaries &&
+      summaries.length > 0 &&
+      !selectedGroupId
+    ) {
       navigate(`/groups/${summaries[0].group.id}`, { replace: true });
     }
-  }, [autoSelectFirst, layout, summaries, selectedGroupId, navigate]);
+  }, [autoSelectFirst, layout, detail, summaries, selectedGroupId, navigate]);
 
   if (summaries == null) {
     return (
@@ -393,7 +411,7 @@ export function GroupsScreen({
     );
   }
 
-  const showsWelcome = summaries.length === 0;
+  const showsWelcome = summaries.length === 0 && detail == null;
 
   const joinDialog = (
     <JoinDialog
@@ -406,9 +424,20 @@ export function GroupsScreen({
     />
   );
 
-  const onTemplate = (template: GroupTemplate) => navigate(`/new-group?template=${template}`);
-  const onBlankGroup = () => navigate('/new-group');
-  const onGroupClick = (groupId: string) => navigate(`/groups/${groupId}`);
+  const openNewGroup = (template?: GroupTemplate) => {
+    const path = template ? `/new-group?template=${template}` : '/new-group';
+    navigate(path, { state: { from: location.pathname } });
+  };
+  const onTemplate = (template: GroupTemplate) => openNewGroup(template);
+  const onBlankGroup = () => openNewGroup();
+  const onGroupClick = (groupId: string) => {
+    if (layout === 'wide' || detail != null) {
+      // Picking another group in list-detail swaps the pane instead of stacking history.
+      navigate(`/groups/${groupId}`, { replace: true, state: location.state });
+    } else {
+      navigate(`/groups/${groupId}`, { state: { from: '/' } });
+    }
+  };
 
   if (showsWelcome) {
     return (
@@ -423,10 +452,11 @@ export function GroupsScreen({
     );
   }
 
-  if (layout === 'wide') {
+  if (detail != null || layout === 'wide') {
     return (
       <>
-        <ListDetailGroups
+        <DetailGroups
+          layout={layout}
           summaries={summaries}
           selectedGroupId={selectedGroupId}
           detail={detail}

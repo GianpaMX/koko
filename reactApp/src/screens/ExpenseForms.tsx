@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -500,9 +499,16 @@ function canSave(values: ExpenseFormValues): boolean {
   return values.name.trim().length > 0 && totalOf(values) > 0 && values.checkedIds.length > 0;
 }
 
-export function NewExpenseScreen({ groupId }: { groupId: string }) {
+export function NewExpenseScreen({
+  groupId,
+  onClose,
+  onSaved,
+}: {
+  groupId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -515,21 +521,21 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
         const group = await getGroup(groupId);
         if (!alive) return;
         if (!group) {
-          navigate(`/groups/${groupId}`, { replace: true });
+          onClose();
           return;
         }
         setValues(initialValues(group));
       } catch (e) {
         if (alive) {
           console.error('Could not load group', errorMessage(e));
-          navigate(`/groups/${groupId}`, { replace: true });
+          onClose();
         }
       }
     })();
     return () => {
       alive = false;
     };
-  }, [groupId, navigate]);
+  }, [groupId, onClose]);
 
   const save = async () => {
     if (!values || !canSave(values) || saving) return;
@@ -537,7 +543,7 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
     setError(null);
     try {
       await createExpense(toDraft(values));
-      navigate(`/groups/${groupId}`, { replace: true });
+      onSaved();
     } catch (e) {
       console.error('Could not create expense', errorMessage(e));
       setSaving(false);
@@ -559,7 +565,7 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
         title={t('new_expense_title')}
         actionLabel={t('new_expense_save')}
         actionEnabled={canSave(values) && !saving}
-        onClose={() => navigate(-1)}
+        onClose={onClose}
         onAction={save}
       />
       {error && (
@@ -572,9 +578,20 @@ export function NewExpenseScreen({ groupId }: { groupId: string }) {
   );
 }
 
-export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; expenseId: string }) {
+export function EditExpenseScreen({
+  groupId,
+  expenseId,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  groupId: string;
+  expenseId: string;
+  onClose: () => void;
+  onSaved: () => void;
+  onDeleted: () => void;
+}) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [expenseName, setExpenseName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -589,22 +606,22 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
         const editable = await getExpenseForEdit(groupId, expenseId);
         if (!alive) return;
         if (!editable) {
-          navigate(`/groups/${groupId}`, { replace: true });
+          onClose();
           return;
         }
         setExpenseName(editable.expense.name);
         setValues(valuesFromExpense(editable.group, editable.expense));
       } catch (e) {
         if (alive) {
-          console.error('Could not load group', errorMessage(e));
-          navigate(`/groups/${groupId}`, { replace: true });
+          console.error('Could not load expense', errorMessage(e));
+          onClose();
         }
       }
     })();
     return () => {
       alive = false;
     };
-  }, [groupId, expenseId, navigate]);
+  }, [groupId, expenseId, onClose]);
 
   const save = async () => {
     if (!values || !canSave(values) || saving) return;
@@ -612,7 +629,7 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
     setError(null);
     try {
       await updateExpense(groupId, expenseId, toDraft(values));
-      navigate(`/groups/${groupId}`, { replace: true });
+      onSaved();
     } catch (e) {
       console.error('Could not update expense', errorMessage(e));
       setSaving(false);
@@ -625,7 +642,7 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
     setSaving(true);
     try {
       await deleteExpense(groupId, expenseId);
-      navigate(`/groups/${groupId}`, { replace: true });
+      onDeleted();
     } catch (e) {
       console.error('Could not delete expense', errorMessage(e));
       setSaving(false);
@@ -647,7 +664,7 @@ export function EditExpenseScreen({ groupId, expenseId }: { groupId: string; exp
         title={t('edit_expense_title')}
         actionLabel={t('edit_expense_save')}
         actionEnabled={canSave(values) && !saving}
-        onClose={() => navigate(-1)}
+        onClose={onClose}
         onAction={save}
         actions={
           <IconButton aria-label={t('edit_expense_delete')} onClick={() => setDeleteVisible(true)} disabled={saving}>

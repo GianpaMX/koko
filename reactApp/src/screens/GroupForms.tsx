@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -402,9 +402,14 @@ function GroupFormContent({
   );
 }
 
-export function NewGroupScreen() {
+export function NewGroupScreen({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: () => void;
+}) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const templateParam = searchParams.get('template') as GroupTemplate | null;
   const template = templateParam && templateParam in TEMPLATES ? TEMPLATES[templateParam] : null;
@@ -436,7 +441,7 @@ export function NewGroupScreen() {
         participants: values.members.map((m) => ({ name: m.name, color: m.color })),
         meIndex,
       });
-      navigate('/', { replace: true });
+      onCreated();
     } catch (e) {
       console.error('Could not create group', errorMessage(e));
       setSaving(false);
@@ -450,7 +455,7 @@ export function NewGroupScreen() {
         title={t('new_group_title')}
         actionLabel={t('new_group_create')}
         actionEnabled={canCreate}
-        onClose={() => navigate(-1)}
+        onClose={onClose}
         onAction={create}
       />
       {error && (
@@ -469,9 +474,18 @@ export function NewGroupScreen() {
   );
 }
 
-export function EditGroupScreen({ groupId }: { groupId: string }) {
+export function EditGroupScreen({
+  groupId,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  groupId: string;
+  onClose: () => void;
+  onSaved: () => void;
+  onDeleted: () => void;
+}) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const [values, setValues] = useState<GroupFormValues | null>(null);
   const [groupName, setGroupName] = useState('');
   const [isOwner, setIsOwner] = useState(false);
@@ -491,7 +505,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
         const editable = await getGroupForEdit(groupId);
         if (!alive) return;
         if (!editable) {
-          navigate('/', { replace: true });
+          onClose();
           return;
         }
         const group = editable.group;
@@ -517,14 +531,14 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
       } catch (e) {
         if (alive) {
           console.error('Could not load group for edit', errorMessage(e));
-          navigate(`/groups/${groupId}`, { replace: true });
+          onClose();
         }
       }
     })();
     return () => {
       alive = false;
     };
-  }, [groupId, navigate]);
+  }, [groupId, onClose]);
 
   useEffect(() => {
     if (!isOwner) return;
@@ -555,7 +569,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
         participants: values.members.map((m) => ({ id: m.id, name: m.name, color: m.color })),
         meIndex,
       });
-      navigate(`/groups/${groupId}`, { replace: true });
+      onSaved();
     } catch (e) {
       console.error('Could not update group', errorMessage(e));
       setBusy(false);
@@ -568,7 +582,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
     setBusy(true);
     try {
       await deleteGroup(groupId);
-      navigate('/', { replace: true });
+      onDeleted();
     } catch (e) {
       console.error('Could not delete group', errorMessage(e));
       setBusy(false);
@@ -690,7 +704,7 @@ export function EditGroupScreen({ groupId }: { groupId: string }) {
         title={t('edit_group_title')}
         actionLabel={t('edit_group_save')}
         actionEnabled={canSave}
-        onClose={() => navigate(-1)}
+        onClose={onClose}
         onAction={save}
       />
       {error && (
