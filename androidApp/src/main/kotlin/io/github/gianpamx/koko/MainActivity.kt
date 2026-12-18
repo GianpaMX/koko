@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
   /** A group link opened while the app is running (launchMode singleTask). */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
+    setIntent(intent)
     intent.data?.let { openLink(it.toString()) }
   }
 }

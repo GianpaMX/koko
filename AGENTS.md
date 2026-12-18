@@ -194,7 +194,13 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   Hosting with `/join/**` rewritten to `index.html` (which has `<base href="/">`), so a link works
   without the app. App Links/Universal Links only open the app once verified: that needs
   `.well-known/assetlinks.json` (signing cert SHA-256) and `apple-app-site-association` (team id)
-  on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode.
+  on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode. Android's
+  file lives at `reactApp/public/.well-known/assetlinks.json` (Vite copies it into `reactApp/dist`
+  and `firebase.json` no longer ignores dotfiles). It currently lists the development debug
+  certificate; add the release signing certificate's SHA-256 (`keytool -list -v -keystore
+  release.jks -alias <alias>` or `apksigner verify --print-certs`) before deploying so release APKs
+  verify. Test with `adb shell pm verify-app-links --re-verify io.github.gianpamx.koko` and
+  `adb shell pm get-app-links io.github.gianpamx.koko`.
 - Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
   expenses, settlements and members are its subcollections (`groupCollection(groupId, name)` in
   `FirestoreDocuments.kt`; expense and settlement documents still repeat `groupId`). `firestore.rules`

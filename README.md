@@ -133,6 +133,28 @@ cd reactApp && npm run build
 cd .. && firebase deploy --only hosting --project <projectId>
 ```
 
+### Android deep links
+
+Group links (`https://<linkHost>/join/<groupId>/<inviteToken>`) open the Android app when it is
+installed and verified as an App Link. The verification file is
+`reactApp/public/.well-known/assetlinks.json`, deployed with the React app to the same `linkHost`
+(from `firebase.properties`). It currently contains the debug signing certificate SHA-256 for local
+testing; add the release signing certificate's fingerprint before shipping:
+
+```bash
+keytool -list -v -keystore release.jks -alias <alias> | grep SHA256
+# add it to sha256_cert_fingerprints in reactApp/public/.well-known/assetlinks.json
+```
+
+Then rebuild/deploy the web app and test on a device:
+
+```bash
+adb shell pm verify-app-links --re-verify io.github.gianpamx.koko
+adb shell pm get-app-links io.github.gianpamx.koko
+adb shell am start -W -a android.intent.action.VIEW \
+  -d "https://<linkHost>/join/<groupId>/<inviteToken>"
+```
+
 ## License
 
 Koko is released under the [MIT License](LICENSE). Copyright (c) 2026 Juan Russell.

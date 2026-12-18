@@ -4,7 +4,25 @@
   },
   "hosting": {
     "public": "reactApp/dist",
-    "ignore": ["firebase.json", "**/.*"],
-    "rewrites": [{ "source": "/join/**", "destination": "/index.html" }]
+    "ignore": [
+      "firebase.json"
+    ],
+    "rewrites": [
+      {
+        "source": "/join/**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
+      }
+    ]
   }
 }
