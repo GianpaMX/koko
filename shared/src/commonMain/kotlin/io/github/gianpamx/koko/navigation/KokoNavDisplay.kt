@@ -31,6 +31,7 @@ import io.github.gianpamx.koko.expensedetails.ExpenseDetailsScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupDetailPane
 import io.github.gianpamx.koko.groups.GroupsScreen
+import io.github.gianpamx.koko.groupreceipt.GroupReceiptScreen
 import io.github.gianpamx.koko.history.HistoryScreen
 import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
@@ -66,6 +67,10 @@ data class EditGroupRoute(val groupId: String) : NavKey
 @Serializable
 data class GroupHistoryRoute(val groupId: String) : NavKey
 
+/** Everything a group has spent, to share as an image. */
+@Serializable
+data class GroupReceiptRoute(val groupId: String) : NavKey
+
 @Serializable
 data class NewExpenseRoute(val groupId: String) : NavKey
 
@@ -95,6 +100,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(JoinGroupRoute::class)
       subclass(EditGroupRoute::class)
       subclass(GroupHistoryRoute::class)
+      subclass(GroupReceiptRoute::class)
       subclass(NewExpenseRoute::class)
       subclass(BalanceDetailsRoute::class)
       subclass(ExpenseDetailsRoute::class)
@@ -169,6 +175,7 @@ fun KokoNavDisplay() {
             groupId = route.groupId,
             inPane = LocalInGroupDetailPane.current,
             onBack = { backStack.removeLastOrNull() },
+            onReceiptClick = { backStack.add(GroupReceiptRoute(route.groupId)) },
             onHistoryClick = { backStack.add(GroupHistoryRoute(route.groupId)) },
             onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
             onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
@@ -196,6 +203,15 @@ fun KokoNavDisplay() {
         entry<GroupHistoryRoute>(metadata = formMetadata) { route ->
           FormFrame(wide, ReceiptDialogWidth, formDialogHeight) {
             HistoryScreen(
+              groupId = route.groupId,
+              onBack = { backStack.removeLastOrNull() },
+              onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
+            )
+          }
+        }
+        entry<GroupReceiptRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ReceiptDialogWidth, formDialogHeight) {
+            GroupReceiptScreen(
               groupId = route.groupId,
               onBack = { backStack.removeLastOrNull() },
               onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },

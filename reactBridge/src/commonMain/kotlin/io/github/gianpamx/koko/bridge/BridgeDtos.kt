@@ -17,6 +17,7 @@ import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.EditableExpense
 import io.github.gianpamx.koko.domain.usecase.EditableGroup
 import io.github.gianpamx.koko.domain.usecase.BalanceDetails
+import io.github.gianpamx.koko.domain.usecase.GroupReceipt
 import io.github.gianpamx.koko.domain.usecase.BalanceExpense
 import io.github.gianpamx.koko.domain.usecase.BalancePayment
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
@@ -121,6 +122,14 @@ data class BalanceDetailsDto(
   val shares: List<BalanceExpenseDto>,
   val payments: List<BalancePaymentDto>,
   val settled: MoneyDto,
+  val syncStatus: String,
+)
+
+@Serializable
+data class GroupReceiptDto(
+  val group: GroupDto,
+  val expenses: List<ExpenseDto>,
+  val total: MoneyDto,
   val syncStatus: String,
 )
 
@@ -283,6 +292,13 @@ fun BalanceDetails.toDto() = BalanceDetailsDto(
   shares = shares.map { it.toDto() },
   payments = payments.map { it.toDto() },
   settled = settled.toDto(),
+  syncStatus = syncStatus.toDto(),
+)
+
+fun GroupReceipt.toDto() = GroupReceiptDto(
+  group = group.toDto(),
+  expenses = expenses.map { it.toDto() },
+  total = total.toDto(),
   syncStatus = syncStatus.toDto(),
 )
 

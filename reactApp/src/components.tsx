@@ -38,7 +38,7 @@ import MusicNoteOutlinedIcon from '@mui/icons-material/MusicNoteOutlined';
 import { AVATAR_COLORS } from './currencies';
 import type { AvatarColorName, ExpenseIcon, GroupIcon, Participant } from './types';
 import { C } from './theme';
-import { useI18n, type MessageKey } from './i18n';
+import { useI18n, type MessageKey, type Translate } from './i18n';
 
 export function KokoSymbol({ width, height, left = C.onBackground }: { width: number; height: number; left?: string }) {
   // Colors sit on the <svg> itself: exporting to an image drops CSS variables from its children.
@@ -563,4 +563,11 @@ export function LoadingState({ failed, onRetry }: { failed: boolean; onRetry: ()
       )}
     </Box>
   );
+}
+
+/** "Ana", "Ana and Luis", "Ana, Luis and Sofía". */
+export function joinNames(names: string[], t: Translate): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  return t('list_last_two', names.slice(0, -1).join(t('list_separator')), names[names.length - 1]);
 }

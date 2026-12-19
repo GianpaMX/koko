@@ -21,6 +21,7 @@ import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import io.github.gianpamx.koko.mapper.drawable
+import io.github.gianpamx.koko.mapper.firstName
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.mapper.toMoneyAmount
 import io.github.gianpamx.koko.sharing.GroupLinks
@@ -280,7 +281,7 @@ internal fun GroupBalances.toTransferItems(currencies: CurrencyRepository): List
   }
 }
 
-private fun Participant.toPerson() = GroupDetailViewModel.Person(toAvatar(), name.trim().substringBefore(' '))
+private fun Participant.toPerson() = GroupDetailViewModel.Person(toAvatar(), firstName)
 
 internal fun Expense.toItem(group: Group, currencies: CurrencyRepository): GroupDetailViewModel.ExpenseItem {
   val byId = group.participants.associateBy { it.id }

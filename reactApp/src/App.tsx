@@ -33,6 +33,7 @@ import { NewGroupScreen, EditGroupScreen } from './screens/GroupForms';
 import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
 import { BalanceDetailsScreen } from './screens/BalanceDetailsScreen';
 import { ExpenseDetailsScreen } from './screens/ExpenseDetailsScreen';
+import { GroupReceiptScreen } from './screens/GroupReceiptScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -270,11 +271,34 @@ function GroupHistoryRoute() {
   );
 }
 
-/** What an expense was opened from: someone's balance details, the group's history, or the group itself. */
+function GroupReceiptRoute() {
+  const { groupId = '' } = useParams();
+  const navigate = useNavigate();
+  const close = useCloseForm(`/groups/${groupId}`);
+  const openExpense = useCallback(
+    (expenseId: string) => {
+      const here = `/groups/${groupId}/receipt`;
+      navigate(`${here}/expenses/${expenseId}`, { state: { from: here } });
+    },
+    [groupId, navigate],
+  );
+  return (
+    <>
+      <Overlay width={480} onClose={close} closeOnClickOutside>
+        <GroupReceiptScreen groupId={groupId} onBack={close} onExpenseClick={openExpense} />
+      </Overlay>
+      <Outlet />
+    </>
+  );
+}
+
+/** What an expense was opened from: someone's balance details, the group's history or receipt, or the group itself. */
 function useExpenseParent(): string {
   const { groupId = '', participantId } = useParams();
   const inHistory = useMatch('/groups/:groupId/history/*') !== null;
+  const inReceipt = useMatch('/groups/:groupId/receipt/*') !== null;
   if (inHistory) return `/groups/${groupId}/history`;
+  if (inReceipt) return `/groups/${groupId}/receipt`;
   return participantId ? `/groups/${groupId}/balances/${participantId}` : `/groups/${groupId}`;
 }
 
@@ -390,6 +414,11 @@ export default function App() {
                       <Route path="edit" element={<EditGroupRoute />} />
                       <Route path="expenses/new" element={<NewExpenseRoute />} />
                       <Route path="history" element={<GroupHistoryRoute />}>
+                        <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
+                          <Route path="edit" element={<EditExpenseRoute />} />
+                        </Route>
+                      </Route>
+                      <Route path="receipt" element={<GroupReceiptRoute />}>
                         <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
                           <Route path="edit" element={<EditExpenseRoute />} />
                         </Route>

@@ -16,6 +16,7 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.BalanceDetails
+import io.github.gianpamx.koko.domain.usecase.GroupReceipt
 import io.github.gianpamx.koko.domain.usecase.BalanceExpense
 import io.github.gianpamx.koko.domain.usecase.BalancePayment
 import io.github.gianpamx.koko.domain.usecase.DraftPayer
@@ -96,6 +97,17 @@ class BridgeDtosTest {
       json.getValue("payments").jsonArray.single().toString(),
     )
     assertEquals("-500", json.getValue("settled").jsonObject.getValue("minorUnits").jsonPrimitive.content)
+    assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
+  }
+
+  @Test
+  fun writesTheGroupReceipt() {
+    val receipt = GroupReceipt(group, listOf(expense), expense.total, SyncStatus.Pending)
+    val dto = receipt.toDto()
+    assertEquals(dto, Json.decodeFromString<GroupReceiptDto>(Json.encodeToString(dto)))
+
+    val json = Json.encodeToJsonElement(GroupReceiptDto.serializer(), dto).jsonObject
+    assertEquals(1, json.getValue("expenses").jsonArray.size)
     assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
   }
 

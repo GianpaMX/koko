@@ -17,12 +17,13 @@ Koko is an expense-sharing app. These files are the source of the design mockups
 | `Main.dc.html` | Groups | Logo in the top bar, plus **link** (opens the Join dialog), search and settings. Group cards: icon, name, description, overlapping participant avatars, currency, total spent. Extended FAB "New group". |
 | `NewGroup.dc.html` | New group | Icon picker, name, description, currency, participants (add by name; avatar = initials + color, tap to cycle color), **"Who are you?"** chips. "Create" is disabled until a participant is chosen as "me". Optional `template` (`trip`, `home`, `night`, `event`, `blank`) preselects the icon and fills in the name. |
 | `EditGroup.dc.html` | Edit group | Same as New group, prefilled. "You are" chips change who "me" is. Participants who have expenses can't be removed (lock icon). New participants are added here. "Delete group" button. |
-| `Group.dc.html` | Group details | Top bar: back, name, **share**, edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
+| `Group.dc.html` | Group details | Top bar: back, name, **receipt**, **link** to join, ⋮ menu (history, edit); the mockup still has share and edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
 | `EmptyGroup.dc.html` | Group details, no expenses yet | Same header and tabs, total $0.00, centered empty state (receipt icon, "No expenses yet", helper text). |
 | `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
 | *(no mockup)* | Expense details | The expense as a paper receipt: torn edges, monospaced text, payers, equal shares, total, Koko logo. Share as an image; Edit. |
 | *(no mockup)* | Balance details | Same receipt style, opened by tapping someone on the Balances tab: what they paid, their share of each expense, recorded payments, and the net it adds up to. Expense lines open Expense details. Share as an image. |
-| *(no mockup)* | History | Opened from Group details' top bar: who did what and when (expenses, payments, group changes, access), newest first, under a heading per day, with what changed before and after. Entries about an expense that's still there open it. Done offline: when it was done and when it synced. An expense's own history goes under its receipt, outside the paper and the shared image. |
+| *(no mockup)* | Group receipt | Same receipt style, opened from Group details' top bar: the group's description, every expense with its date and who paid, and the total. Expense lines open Expense details. Share as an image. |
+| *(no mockup)* | History | Opened from Group details' ⋮ menu: who did what and when (expenses, payments, group changes, access), newest first, under a heading per day, with what changed before and after. Entries about an expense that's still there open it. Done offline: when it was done and when it synced. An expense's own history goes under its receipt, outside the paper and the shared image. |
 | `NewExpense.dc.html` | New expense | Full screen on phone; dialog on expanded widths. Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
 | `EditExpense.dc.html` | Edit expense | Same as New expense, prefilled, plus delete. |
 
@@ -59,9 +60,10 @@ Rules behind it:
 Welcome → starting point → New group → Group details (empty) → Add expense.
 Groups → group → Group details (Expenses ⇄ Balances) → expense → Edit expense.
 Balances → person → Balance details → expense.
-Group details → history → History → expense.
+Group details → receipt → Group receipt → expense.
+Group details → ⋮ → History → expense.
 Groups / Welcome → link / Join → Join dialog → Group details.
-Group details → edit → Edit group. Group details → share → system share sheet with the invite link (not designed yet).
+Group details → ⋮ → Edit group. Group details → link → system share sheet with the invite link (not designed yet).
 
 ## Brand
 

@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -71,6 +73,7 @@ import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ParticipantChip
 import io.github.gianpamx.koko.designsystem.component.SyncPendingIcon
 import io.github.gianpamx.koko.designsystem.component.format
+import io.github.gianpamx.koko.designsystem.component.joinNames
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -85,8 +88,10 @@ import koko.shared.generated.resources.group_detail_no_expenses_body
 import koko.shared.generated.resources.history_open
 import koko.shared.generated.resources.ic_arrow_forward
 import koko.shared.generated.resources.ic_history
-import koko.shared.generated.resources.list_last_two
-import koko.shared.generated.resources.list_separator
+import koko.shared.generated.resources.ic_link
+import koko.shared.generated.resources.ic_more_vert
+import koko.shared.generated.resources.group_detail_more
+import koko.shared.generated.resources.group_receipt_title
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.group_detail_currency
 import koko.shared.generated.resources.group_detail_edit
@@ -110,7 +115,6 @@ import koko.shared.generated.resources.ic_payments
 import koko.shared.generated.resources.ic_check
 import koko.shared.generated.resources.ic_person_add
 import koko.shared.generated.resources.ic_person_pin
-import koko.shared.generated.resources.ic_share
 import koko.shared.generated.resources.ic_receipt_long
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -124,6 +128,7 @@ fun GroupDetailScreen(
   /** In the group list's list-detail pane (wide windows), where it has no back arrow. */
   inPane: Boolean = false,
   onBack: () -> Unit = {},
+  onReceiptClick: () -> Unit = {},
   onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
@@ -145,6 +150,7 @@ fun GroupDetailScreen(
     snackbarHostState = snackbarHostState,
     inPane = inPane,
     onBack = onBack,
+    onReceiptClick = onReceiptClick,
     onHistoryClick = onHistoryClick,
     onEditClick = onEditClick,
     onShareClick = { text ->
@@ -170,6 +176,7 @@ fun GroupDetailScreen(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   inPane: Boolean = false,
   onBack: () -> Unit = {},
+  onReceiptClick: () -> Unit = {},
   onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   /** Shares [text], which invites someone to the group with its link. */
@@ -198,9 +205,10 @@ fun GroupDetailScreen(
         name,
         state.header?.isPending == true,
         onBack = onBack.takeUnless { inPane },
-        onHistoryClick,
-        onEditClick,
+        onReceiptClick = onReceiptClick,
         onShareClick = { onShareClick(shareText) },
+        onHistoryClick = onHistoryClick,
+        onEditClick = onEditClick,
       )
     },
     floatingActionButton = {
@@ -309,9 +317,11 @@ private fun GroupDetailTopBar(
   isPending: Boolean,
   /** Null in the list-detail pane: no back arrow, just the pane's inset (design/Group, `pane`). */
   onBack: (() -> Unit)?,
+  onReceiptClick: () -> Unit,
+  /** Shares the link to join the group. */
+  onShareClick: () -> Unit,
   onHistoryClick: () -> Unit,
   onEditClick: () -> Unit,
-  onShareClick: () -> Unit,
 ) {
   TopAppBar(
     title = {
@@ -333,30 +343,56 @@ private fun GroupDetailTopBar(
       }
     },
     actions = {
-      IconButton(onClick = onHistoryClick) {
+      IconButton(onClick = onReceiptClick) {
         Icon(
-          painter = painterResource(Res.drawable.ic_history),
-          contentDescription = stringResource(Res.string.history_open),
+          painter = painterResource(Res.drawable.ic_receipt_long),
+          contentDescription = stringResource(Res.string.group_receipt_title),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       IconButton(onClick = onShareClick) {
         Icon(
-          painter = painterResource(Res.drawable.ic_share),
+          painter = painterResource(Res.drawable.ic_link),
           contentDescription = stringResource(Res.string.group_detail_share),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      IconButton(onClick = onEditClick) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_edit),
-          contentDescription = stringResource(Res.string.group_detail_edit),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+      MoreMenu(onHistoryClick, onEditClick)
     },
     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
   )
+}
+
+@Composable
+private fun MoreMenu(onHistoryClick: () -> Unit, onEditClick: () -> Unit) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    IconButton(onClick = { expanded = true }) {
+      Icon(
+        painter = painterResource(Res.drawable.ic_more_vert),
+        contentDescription = stringResource(Res.string.group_detail_more),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      DropdownMenuItem(
+        text = { Text(stringResource(Res.string.history_open)) },
+        leadingIcon = { Icon(painterResource(Res.drawable.ic_history), contentDescription = null) },
+        onClick = {
+          expanded = false
+          onHistoryClick()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text(stringResource(Res.string.group_detail_edit)) },
+        leadingIcon = { Icon(painterResource(Res.drawable.ic_edit), contentDescription = null) },
+        onClick = {
+          expanded = false
+          onEditClick()
+        },
+      )
+    }
+  }
 }
 
 @Composable
@@ -611,18 +647,6 @@ private fun ExpenseLegend(expense: GroupDetailViewModel.ExpenseItem) {
 @Composable
 private fun LegendAvatars(people: List<GroupDetailViewModel.Person>) {
   AvatarStack(people.map { it.avatar }, size = 20.dp, borderWidth = 1.5.dp)
-}
-
-/** "Ana", "Ana and Luis", "Ana, Luis and Sofía". */
-@Composable
-private fun joinNames(names: List<String>): String = when (names.size) {
-  0 -> ""
-  1 -> names.single()
-  else -> stringResource(
-    Res.string.list_last_two,
-    names.dropLast(1).joinToString(stringResource(Res.string.list_separator)),
-    names.last(),
-  )
 }
 
 private val Tab.label

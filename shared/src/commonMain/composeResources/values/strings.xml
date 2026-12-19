@@ -103,7 +103,8 @@
     <!-- Group detail -->
     <string name="group_detail_back">Back to groups</string>
     <string name="group_detail_edit">Edit group</string>
-    <string name="group_detail_share">Share group</string>
+    <string name="group_detail_share">Share link to join</string>
+    <string name="group_detail_more">More options</string>
     <string name="group_detail_share_text">Join “%1$s” on Koko: %2$s</string>
     <string name="group_detail_link_copied">Link copied</string>
     <!-- Currency code and name, e.g. "MXN · Mexican peso" -->
@@ -187,6 +188,10 @@
     <string name="balance_details_paid_to">Paid to %1$s</string>
     <string name="balance_details_received_from">Received from %1$s</string>
     <string name="balance_details_empty">No expenses or payments yet</string>
+    <string name="group_receipt_title">Group receipt</string>
+    <string name="group_receipt_share">Share receipt</string>
+    <!-- An expense's date and who paid it, e.g. "Fri, Nov 8, 2024 · Ana and Sofía" -->
+    <string name="group_receipt_expense">%1$s · %2$s</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Tickets</string>
     <string name="expense_icon_drinks">Drinks</string>

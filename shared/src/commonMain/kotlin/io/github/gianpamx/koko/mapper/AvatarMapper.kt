@@ -14,3 +14,6 @@ fun Participant.toAvatar() = Avatar(
   containerColor = color.containerColor,
   contentColor = color.contentColor,
 )
+
+/** How someone is called where there's little room. */
+val Participant.firstName: String get() = name.trim().substringBefore(' ')

@@ -15,6 +15,8 @@ const PAPER_MAX_WIDTH = 400;
 const PAGE_MARGIN = 16;
 const PAGE_WIDTH = PAPER_MAX_WIDTH + PAGE_MARGIN * 2;
 const TOOTH = 8;
+/** Browsers can't draw a canvas taller than 16384 px or so, so longer receipts are shared smaller. */
+const MAX_IMAGE_HEIGHT = 16000;
 
 /** As a receipt printer would set it: every character as wide as the next. */
 const PRINTED = {
@@ -24,7 +26,7 @@ const PRINTED = {
 } as const;
 
 async function renderReceipt(node: HTMLElement): Promise<Blob> {
-  const blob = await toBlob(node, { pixelRatio: 3 });
+  const blob = await toBlob(node, { pixelRatio: Math.min(3, MAX_IMAGE_HEIGHT / node.offsetHeight) });
   if (!blob) throw new Error('Could not render receipt image');
   return blob;
 }
@@ -79,7 +81,18 @@ function ReceiptPage({ children }: { children: ReactNode }) {
 }
 
 /** [picture], then what the receipt is for, centered. */
-export function ReceiptHeader({ picture, title, subtitle }: { picture: ReactNode; title: string; subtitle: string }) {
+export function ReceiptHeader({
+  picture,
+  title,
+  subtitle,
+  description,
+}: {
+  picture: ReactNode;
+  title: string;
+  subtitle: string;
+  /** Between the title and the subtitle. */
+  description?: string;
+}) {
   return (
     <Box display="flex" flexDirection="column" alignItems="center" gap="4px" textAlign="center">
       {picture}
@@ -89,6 +102,7 @@ export function ReceiptHeader({ picture, title, subtitle }: { picture: ReactNode
       >
         {title}
       </Typography>
+      {description && <ReceiptNote>{description}</ReceiptNote>}
       <ReceiptNote>{subtitle}</ReceiptNote>
     </Box>
   );

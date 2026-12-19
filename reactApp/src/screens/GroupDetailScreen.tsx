@@ -11,6 +11,9 @@ import {
   DialogTitle,
   Fab,
   IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   Snackbar,
   Tab,
   Tabs,
@@ -20,7 +23,8 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
-import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import AddIcon from '@mui/icons-material/Add';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -35,6 +39,7 @@ import {
   ExpenseIconGlyph,
   GroupIconGlyph,
   IconTile,
+  joinNames,
   LoadingState,
   ParticipantAvatar,
   SyncPendingIcon,
@@ -58,14 +63,8 @@ import { useLive } from '../hooks';
 import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
-import { useI18n, type Translate } from '../i18n';
+import { useI18n } from '../i18n';
 import { useFormatDate } from '../i18n/dates';
-
-function joinNames(names: string[], t: Translate): string {
-  if (names.length === 0) return '';
-  if (names.length === 1) return names[0];
-  return t('list_last_two', names.slice(0, -1).join(t('list_separator')), names[names.length - 1]);
-}
 
 function GroupHeader({ summary }: { summary: GroupSummary }) {
   const formatMoney = useFormatMoney();
@@ -610,6 +609,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
   const [selectedTab, setSelectedTab] = useState(0);
   const [meAnswered, setMeAnswered] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -695,6 +695,10 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
     else navigate('/', { replace: true });
   };
   const openForm = (path: string) => navigate(path, { state: { from: `/groups/${groupId}` } });
+  const openFromMenu = (form: 'history' | 'edit') => {
+    setMoreMenu(null);
+    openForm(`/groups/${groupId}/${form}`);
+  };
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -712,15 +716,33 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           </Typography>
           {summary.syncStatus === 'Pending' && <SyncPendingIcon />}
         </Box>
-        <IconButton aria-label={t('history_open')} onClick={() => openForm(`/groups/${groupId}/history`)}>
-          <HistoryOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        <IconButton aria-label={t('group_receipt_title')} onClick={() => openForm(`/groups/${groupId}/receipt`)}>
+          <ReceiptLongOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
         <IconButton aria-label={t('group_detail_share')} onClick={share}>
-          <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+          <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
-        <IconButton aria-label={t('group_detail_edit')} onClick={() => openForm(`/groups/${groupId}/edit`)}>
-          <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        <IconButton
+          aria-label={t('group_detail_more')}
+          aria-haspopup="menu"
+          onClick={(event) => setMoreMenu(event.currentTarget)}
+        >
+          <MoreVertIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
+        <Menu anchorEl={moreMenu} open={moreMenu !== null} onClose={() => setMoreMenu(null)}>
+          <MenuItem onClick={() => openFromMenu('history')}>
+            <ListItemIcon>
+              <HistoryOutlinedIcon />
+            </ListItemIcon>
+            {t('history_open')}
+          </MenuItem>
+          <MenuItem onClick={() => openFromMenu('edit')}>
+            <ListItemIcon>
+              <EditOutlinedIcon />
+            </ListItemIcon>
+            {t('group_detail_edit')}
+          </MenuItem>
+        </Menu>
       </Box>
 
       <GroupHeader summary={summary} />

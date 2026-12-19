@@ -38,6 +38,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -90,6 +92,9 @@ private val ToothHeight = 8.dp
 
 /** Shared receipts look the same from any device: its screen density and font size don't matter. */
 private val SharedDensity = Density(density = 3f, fontScale = 1f)
+
+/** Many devices can't draw an image taller than 16384 px, so longer receipts are shared smaller. */
+private const val SharedMaxHeight = 16_000f
 
 /** Shares the receipt a [ReceiptScaffold] shows as an image, and says how it went in a snackbar. */
 @Stable
@@ -242,7 +247,12 @@ private fun ReceiptRecorder(layer: GraphicsLayer, receipt: @Composable ColumnSco
             val page = measurable.measure(Constraints.fixedWidth(width))
             layout(0, 0) { page.place(0, 0) }
           }
-          .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+          .drawWithContent {
+            val fit = minOf(1f, SharedMaxHeight / size.height)
+            layer.record(size = IntSize((size.width * fit).roundToInt(), (size.height * fit).roundToInt())) {
+              scale(fit, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
+            }
+          },
         receipt = receipt,
       )
     }
@@ -296,9 +306,9 @@ private object TornPaperShape : Shape {
   }
 }
 
-/** [picture], then what the receipt is for, centered. */
+/** [picture], then what the receipt is for, centered; [description] goes between [title] and [subtitle]. */
 @Composable
-fun ReceiptHeader(title: String, subtitle: String, picture: @Composable () -> Unit) {
+fun ReceiptHeader(title: String, subtitle: String, description: String? = null, picture: @Composable () -> Unit) {
   Column(
     modifier = Modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -312,12 +322,14 @@ fun ReceiptHeader(title: String, subtitle: String, picture: @Composable () -> Un
       color = MaterialTheme.colorScheme.onSurface,
       textAlign = TextAlign.Center,
     )
-    Text(
-      text = subtitle,
-      style = MaterialTheme.typography.bodySmall.printed(),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-    )
+    listOfNotNull(description, subtitle).forEach {
+      Text(
+        text = it,
+        style = MaterialTheme.typography.bodySmall.printed(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
+    }
   }
 }
 

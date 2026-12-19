@@ -12,6 +12,7 @@ import type {
   GroupEditInput,
   GroupHistory,
   GroupMember,
+  GroupReceipt,
   GroupSummary,
   HistoryItem,
   Invite,
@@ -68,6 +69,7 @@ interface RawBridge {
   observeGroupExpenses(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeGroupBalances(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeBalanceDetails(groupId: string, participantId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupReceipt(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeExpenseDetails(groupId: string, expenseId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeGroupHistory(groupId: string, limit: number, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeExpenseHistory(groupId: string, expenseId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
@@ -281,6 +283,10 @@ export function observeBalanceDetails(
   onError: OnError,
 ): Subscription {
   return observe<BalanceDetails | null>((...listener) => raw.observeBalanceDetails(groupId, participantId, ...listener), onValue, onError);
+}
+
+export function observeGroupReceipt(groupId: string, onValue: (value: GroupReceipt | null) => void, onError: OnError): Subscription {
+  return observe<GroupReceipt | null>((...listener) => raw.observeGroupReceipt(groupId, ...listener), onValue, onError);
 }
 
 export function observeExpenseDetails(

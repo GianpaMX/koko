@@ -103,7 +103,8 @@
     <!-- Group detail -->
     <string name="group_detail_back">Volver a los grupos</string>
     <string name="group_detail_edit">Editar grupo</string>
-    <string name="group_detail_share">Compartir grupo</string>
+    <string name="group_detail_share">Compartir enlace para unirse</string>
+    <string name="group_detail_more">Más opciones</string>
     <string name="group_detail_share_text">Únete a “%1$s” en Koko: %2$s</string>
     <string name="group_detail_link_copied">Enlace copiado</string>
     <string name="group_detail_currency">%1$s · %2$s</string>
@@ -181,6 +182,10 @@
     <string name="balance_details_paid_to">Pagado a %1$s</string>
     <string name="balance_details_received_from">Recibido de %1$s</string>
     <string name="balance_details_empty">Aún no hay gastos ni pagos</string>
+    <string name="group_receipt_title">Recibo del grupo</string>
+    <string name="group_receipt_share">Compartir recibo</string>
+    <!-- An expense's date and who paid it, e.g. "Fri, Nov 8, 2024 · Ana and Sofía" -->
+    <string name="group_receipt_expense">%1$s · %2$s</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Entradas</string>
     <string name="expense_icon_drinks">Bebidas</string>

@@ -138,6 +138,14 @@ export interface BalanceDetails {
   syncStatus: SyncStatus;
 }
 
+/** Everything a group has spent, oldest first. */
+export interface GroupReceipt {
+  group: Group;
+  expenses: Expense[];
+  total: Money;
+  syncStatus: SyncStatus;
+}
+
 export interface Member {
   uid: string;
   participantId: string | null;

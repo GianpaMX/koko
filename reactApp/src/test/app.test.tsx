@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../App';
 import * as bridge from '../kmp/bridge';
-import type { BalanceDetails, Expense, Group, GroupBalances, GroupSummary, HistoryItem } from '../types';
+import type { BalanceDetails, Expense, Group, GroupBalances, GroupReceipt, GroupSummary, HistoryItem } from '../types';
 
 const ana = { id: 'ana', name: 'Ana López', color: 'Pink' as const, initials: 'AL' };
 const luis = { id: 'luis', name: 'Luis Méndez', color: 'Blue' as const, initials: 'LM' };
@@ -46,6 +46,16 @@ const balanceDetails: BalanceDetails = {
   shares: [{ expense, amount: mxn(501) }],
   payments: [{ settlementId: 's1', otherId: 'luis', amount: mxn(-200) }],
   settled: mxn(-200),
+  syncStatus: 'Synced',
+};
+
+const receipt: GroupReceipt = {
+  group: { ...group, description: 'Long weekend' },
+  expenses: [
+    { ...expense, payers: [...expense.payers, { participantId: 'luis', amount: mxn(0) }] },
+    { ...expense, id: 'taxi', name: 'Taxi', date: '2024-11-10', total: mxn(500) },
+  ],
+  total: mxn(1501),
   syncStatus: 'Synced',
 };
 
@@ -129,6 +139,7 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   observeGroupExpenses: vi.fn(),
   observeGroupBalances: vi.fn(),
   observeBalanceDetails: vi.fn(),
+  observeGroupReceipt: vi.fn(),
   observeExpenseDetails: vi.fn(),
   observeExpenseHistory: vi.fn(),
   observeGroupHistory: vi.fn(),
@@ -149,6 +160,7 @@ beforeEach(() => {
   vi.mocked(bridge.observeBalanceDetails).mockImplementation(
     (_, __, onValue) => (onValue(balanceDetails), subscription),
   );
+  vi.mocked(bridge.observeGroupReceipt).mockImplementation((_, onValue) => (onValue(receipt), subscription));
   vi.mocked(bridge.observeExpenseDetails).mockImplementation(
     (_, __, onValue) => (onValue({ group, expense }), subscription),
   );
@@ -310,7 +322,7 @@ it('says when a payment could not be recorded', async () => {
 
 it('only says the link was copied when it was', async () => {
   const user = open('/groups/oaxaca');
-  const share = await screen.findByRole('button', { name: /^Share/ });
+  const share = await screen.findByRole('button', { name: 'Share link to join' });
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
   await user.click(share);
   expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
@@ -383,9 +395,51 @@ it('closes a balance opened from a direct link to its group', async () => {
   await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
 });
 
+it('shows everything a group spent as a receipt', async () => {
+  const user = open('/groups/oaxaca');
+  await user.click(await screen.findByRole('button', { name: 'Group receipt' }));
+  expect(window.location.pathname).toBe('/groups/oaxaca/receipt');
+  const text = screen.getByRole('dialog').textContent;
+  expect(text).toContain('Oaxaca tripLong weekend2 participantsExpensesMezcalSat, Nov 9, 2024 · Ana and Luis$10.01');
+  expect(text).toContain('TaxiSun, Nov 10, 2024 · Ana$5.00Total$15.01');
+  expect(screen.getByRole('button', { name: 'Share receipt' })).toBeTruthy();
+  // Once on screen, and once in the shared image, where it isn't a button.
+  expect(screen.getAllByText('Taxi').length).toBe(2);
+  expect(screen.getAllByRole('button', { name: /Taxi/ }).length).toBe(1);
+
+  await user.click(receiptLine(/Mezcal/));
+  expect(window.location.pathname).toBe('/groups/oaxaca/receipt/expenses/mezcal');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/receipt'));
+  await waitFor(() => expect(heading('Expense details')).toBeNull());
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+});
+
+it('returns to the group receipt after deleting an expense', async () => {
+  vi.mocked(bridge.getExpenseForEdit).mockResolvedValue({ group, expense });
+  vi.mocked(bridge.deleteExpense).mockResolvedValue(undefined);
+  const user = open('/groups/oaxaca/receipt/expenses/mezcal/edit');
+  await user.click(await screen.findByRole('button', { name: 'Delete expense' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/receipt'));
+});
+
+it('shows the receipt of a group without a description or expenses', () => {
+  vi.mocked(bridge.observeGroupReceipt).mockImplementation(
+    (_, onValue) => (onValue({ ...receipt, group, expenses: [], total: mxn(0) }), subscription),
+  );
+  open('/groups/oaxaca/receipt');
+  expect(screen.getByRole('dialog').textContent).toContain('Oaxaca trip2 participantsNo expenses yetTotal$0.00');
+});
+
 it('lists who did what, by day', async () => {
   const user = open('/groups/oaxaca');
-  await user.click(await screen.findByRole('button', { name: 'Group history' }));
+  (await screen.findByRole('button', { name: 'More options' })).focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Group history', 'Edit group']);
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   expect(window.location.pathname).toBe('/groups/oaxaca/history');
 
   const [today, yesterday] = [...screen.getByRole('dialog').querySelectorAll('section')].map((day) => day.textContent!);
