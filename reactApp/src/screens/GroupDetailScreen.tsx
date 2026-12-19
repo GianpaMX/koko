@@ -352,7 +352,7 @@ function BalancesTab({
                       <Box sx={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: C.error }} />
                     )}
                   </Box>
-                  <Box sx={{ width: 1, backgroundColor: C.outline }} />
+                  <Box sx={{ width: '1px', flexShrink: 0, backgroundColor: C.outline }} />
                   <Box
                     flex={1}
                     display="flex"
