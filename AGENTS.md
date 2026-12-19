@@ -26,8 +26,9 @@ selects the default currency for new groups. Data is stored in Firestore
 in anonymously, and `firestore.rules` lets only a group's members read and write it; a group's
 link makes you one, and its owner can reset the link and remove people (see Firebase below). A device lists only the
 groups it has a "me" for (see Firebase below). The rest of the
-product is specified in `design/` and not built yet. Unit tests live in `domain/src/commonTest` and
-`shared/src/commonTest`. No lint/formatter is configured.
+product is specified in `design/` and not built yet. Unit tests live in each KMP
+module's `src/commonTest` and in `reactApp/src/test`; `.github/workflows/ci.yml` runs them on pushes
+to `master` and on pull requests. No lint/formatter is configured.
 
 ## Commands
 
@@ -42,11 +43,13 @@ product is specified in `design/` and not built yet. Unit tests live in `domain/
 ./gradlew :shared:verifyLocalizedStrings       # check every values-* strings.xml against the default
 cd reactApp && npm install && npm run dev      # React web app (Vite; syncs the bridge first)
 cd reactApp && npm run build                   # typecheck + production build (reactApp/dist)
+cd reactApp && npm test                        # Vitest (syncs the bridge first)
 # iOS: open iosApp/ in Xcode and run from there
 
 # Tests (put them in <module>/src/commonTest; kotlin-test is wired in each KMP module)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
 ./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
+./gradlew :reactBridge:jsNodeTest              # the JSON the bridge and React exchange
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
@@ -97,6 +100,9 @@ per-platform launchers that only call the shared `App()` composable:
   Flow-backed `Subscription`s, with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
   `:reactBridge:syncReactAppBridge` copies the production ES-module distribution into
   `reactApp/src/kmp/generated/` (gitignored); the React typed wrapper is `reactApp/src/kmp/bridge.ts`.
+  It also exports the pure rules the forms need (`splitEqually`, `initialsOf` and the amount
+  functions of `:domain`'s `AmountText.kt`): never rewrite a domain rule in TypeScript. A subscription
+  whose Flow fails calls `onError` and is over.
 - `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
   theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
   components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
@@ -106,6 +112,12 @@ per-platform launchers that only call the shared `App()` composable:
   so closing it returns to the live-updated ticket. Expense details can export its ticket as a
   light-palette PNG through `html-to-image`, using Web Share, then clipboard copy, then download.
   It talks only to `src/kmp/bridge.ts`, never to domain types directly.
+  `App.tsx`'s `GroupsLayout` route keeps one `GroupsScreen` (and the open group) mounted while forms,
+  Expense details and Settings open over it as child routes in an `Overlay`; a click outside closes
+  only the ones with nothing to lose (`closeOnClickOutside`). Settings and New group remember the
+  group behind them in the router's state (`RouteState`). Screens read live queries with `useLive`,
+  and show `LoadingState` (a spinner, or an error with a retry) until they answer. Anything clickable
+  is an MUI button or a `ButtonBase`, so it works from the keyboard.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
@@ -197,15 +209,15 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   "Not on the list", adds a participant (`AddMeParticipant`, `GroupRepository.addParticipant`, an
   `arrayUnion` on `participantIds`). Desktop, or any device a link doesn't open the app on, pastes
   it into the group list's "Join a group" dialog, which joins the same way. `firebase.json` hosts the web app on Firebase
-  Hosting with `/join/**` rewritten to `index.html` (which has `<base href="/">`), so a link works
-  without the app. App Links/Universal Links only open the app once verified: that needs
+  Hosting with every path that isn't a file rewritten to `index.html` (which has `<base href="/">`),
+  so links and reloads work without the app. App Links/Universal Links only open the app once verified: that needs
   `.well-known/assetlinks.json` (signing cert SHA-256) and `apple-app-site-association` (team id)
   on the host, plus the Associated Domains capability (`applinks:<linkHost>`) in Xcode. Android's
   file lives at `reactApp/public/.well-known/assetlinks.json` (Vite copies it into `reactApp/dist`
-  and `firebase.json` no longer ignores dotfiles). It currently lists the development debug
-  certificate; add the release signing certificate's SHA-256 (`keytool -list -v -keystore
-  release.jks -alias <alias>` or `apksigner verify --print-certs`) before deploying so release APKs
-  verify. Test with `adb shell pm verify-app-links --re-verify io.github.gianpamx.koko` and
+  and `firebase.json` no longer ignores dotfiles). It lists two certificates, the first
+  being the development debug one; release APKs only verify if the other is the release signing
+  certificate's SHA-256 (`keytool -list -v -keystore release.jks -alias <alias>` or `apksigner verify
+  --print-certs`). Test with `adb shell pm verify-app-links --re-verify io.github.gianpamx.koko` and
   `adb shell pm get-app-links io.github.gianpamx.koko`.
 - Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
   expenses, settlements and members are its subcollections (`groupCollection(groupId, name)` in
@@ -262,14 +274,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | on Android/iOS; clipboard on desktop)                                    |
 | `signin/`                 | `SignInGate`: waits for this install's account before the app starts     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
-| `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
+| `expenseform/`            | Form model (`ExpenseForm`), amount fields and composables for expenses   |
 | `<feature>/` (`groups/`)  | One `XScreen.kt` + `XViewModel.kt` pair per screen                       |
 
 - **Theme.** Wrap Compose UI in `KokoTheme`. It uses `dynamicLightColorScheme` /
-  `dynamicDarkColorScheme` on Android 12+ and falls back to `KokoLightColorScheme` everywhere else
-  (older Android, iOS, Desktop, Web), including in dark mode. Read colors from
+  `dynamicDarkColorScheme` on Android 12+ and falls back to `KokoLightColorScheme` /
+  `KokoDarkColorScheme` everywhere else (older Android, iOS, Desktop). Read colors from
   `MaterialTheme.colorScheme` roles; never hardcode them. The only fixed colors are participant
-  avatars (`AvatarColor`). The React app mirrors `KokoLightColorScheme` in `reactApp/src/theme.ts`
+  avatars (`AvatarColor`). The React app mirrors both schemes in `reactApp/src/theme.ts`
   and uses the same fixed avatar colors in `reactApp/src/currencies.ts`.
 - **Ticket image sharing.** Expense details captures the ticket + Koko footer on a light palette
   (`KokoLightColorScheme` in Compose, explicit light CSS variables in React), independent of the

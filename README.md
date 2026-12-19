@@ -109,9 +109,12 @@ under `shared/src/commonMain/composeResources/values-<lang>/`.
 ```bash
 ./gradlew :domain:jvmTest :data:jvmTest :shared:jvmTest   # fastest
 ./gradlew :shared:allTests                                # every Compose target
-./gradlew :reactBridge:jsBrowserProductionLibraryDistribution
-cd reactApp && npm run typecheck
+./gradlew :reactBridge:jsNodeTest                         # the JSON the bridge and React exchange
+cd reactApp && npm test                                   # React app (syncs the bridge first)
 ```
+
+`.github/workflows/ci.yml` runs these (except `allTests`) and builds the web app on pushes to
+`master` and on pull requests.
 
 ## Releases
 
@@ -138,12 +141,13 @@ cd .. && firebase deploy --only hosting --project <projectId>
 Group links (`https://<linkHost>/join/<groupId>/<inviteToken>`) open the Android app when it is
 installed and verified as an App Link. The verification file is
 `reactApp/public/.well-known/assetlinks.json`, deployed with the React app to the same `linkHost`
-(from `firebase.properties`). It currently contains the debug signing certificate SHA-256 for local
-testing; add the release signing certificate's fingerprint before shipping:
+(from `firebase.properties`). It lists two SHA-256 fingerprints, the first being the debug
+certificate for local testing. Check that the other is the release signing certificate's before
+shipping:
 
 ```bash
 keytool -list -v -keystore release.jks -alias <alias> | grep SHA256
-# add it to sha256_cert_fingerprints in reactApp/public/.well-known/assetlinks.json
+# it should be in sha256_cert_fingerprints in reactApp/public/.well-known/assetlinks.json
 ```
 
 Then rebuild/deploy the web app and test on a device:
