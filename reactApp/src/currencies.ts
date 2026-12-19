@@ -1,4 +1,4 @@
-import type { AvatarColorName } from './types';
+import type { AvatarColorName, DecimalMark } from './types';
 import type { MessageKey } from './i18n';
 
 export interface Currency {
@@ -64,6 +64,12 @@ export function currencySymbol(code: string): string {
 
 export function currencyNameKey(code: string): MessageKey | undefined {
   return CURRENCY_NAME_KEYS[code];
+}
+
+/** The decimal mark of the region in [locale]: a comma, or a point for anything else. */
+export function decimalMark(locale: string): DecimalMark {
+  const parts = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).formatToParts(0.5);
+  return parts.find((part) => part.type === 'decimal')?.value === ',' ? ',' : '.';
 }
 
 /**

@@ -61,7 +61,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -82,8 +84,8 @@ import io.github.gianpamx.koko.designsystem.component.formatMonthDay
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.currency_symbol_mxn
 import koko.shared.generated.resources.expense_form_add_payer
+import koko.shared.generated.resources.expense_form_amount_invalid
 import koko.shared.generated.resources.expense_form_amount_paid_by
-import koko.shared.generated.resources.expense_form_amount_placeholder
 import koko.shared.generated.resources.expense_form_change_icon
 import koko.shared.generated.resources.expense_form_clear_all
 import koko.shared.generated.resources.expense_form_date
@@ -373,9 +375,19 @@ private fun PayerSection(
           position = index + 1,
           currencyCode = state.currencyCode,
           currencySymbol = state.currencySymbol,
+          amountPlaceholder = state.amountPlaceholder,
           callbacks = callbacks,
           amountFocusRequester = focusRequesterFor(payer.key),
         )
+        if (payer.isAmountInvalid) {
+          Text(
+            text = stringResource(Res.string.expense_form_amount_invalid),
+            // The field reads it out itself.
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.End),
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
       }
     }
   }
@@ -389,6 +401,7 @@ private fun PayerRow(
   position: Int,
   currencyCode: String,
   currencySymbol: StringResource?,
+  amountPlaceholder: String,
   callbacks: ExpenseFormCallbacks,
   amountFocusRequester: FocusRequester,
 ) {
@@ -435,6 +448,7 @@ private fun PayerRow(
       }
     }
     val amountLabel = stringResource(Res.string.expense_form_amount_paid_by, payer.name)
+    val amountInvalid = stringResource(Res.string.expense_form_amount_invalid)
     val amountStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum")
     val amountState = rememberTextFieldState(payer.amountText)
     val onAmountChange by rememberUpdatedState(callbacks.onAmountChange)
@@ -450,19 +464,20 @@ private fun PayerRow(
       modifier = Modifier
         .width(112.dp)
         .focusRequester(amountFocusRequester)
-        .semantics { contentDescription = amountLabel },
+        .semantics {
+          contentDescription = amountLabel
+          if (payer.isAmountInvalid) error(amountInvalid)
+        },
       textStyle = amountStyle,
       placeholder = {
         Text(
-          text = stringResource(Res.string.expense_form_amount_placeholder),
+          text = amountPlaceholder,
           modifier = Modifier.fillMaxWidth(),
           style = amountStyle,
         )
       },
       prefix = { Text(currencySymbol?.let { stringResource(it) } ?: currencyCode) },
-      inputTransformation = AmountInputTransformation,
-      // Shows "1,400.00" while the text stays "1400.00".
-      outputTransformation = AmountOutputTransformation,
+      isError = payer.isAmountInvalid,
       lineLimits = TextFieldLineLimits.SingleLine,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
     )
@@ -577,6 +592,7 @@ internal val PreviewExpenseFormState: ExpenseFormState
       currencyCode = "MXN",
       currencySymbol = Res.string.currency_symbol_mxn,
       total = mxn(240_000),
+      amountPlaceholder = "0.00",
       payers = listOf(
         PayerItem(1, "ana", "Ana López", ana, "1400.00", emptyList(), removable = true),
         PayerItem(2, "sofia", "Sofía Ruiz", sofia, "1000.00", emptyList(), removable = true),

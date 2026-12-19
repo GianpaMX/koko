@@ -17,10 +17,7 @@ import io.github.gianpamx.koko.mapper.toMoneyAmount
 import kotlinx.datetime.LocalDate
 
 /** A "Paid by" row as typed: [amountText] is parsed only to compute totals and to save. */
-internal data class FormPayer(val key: Int, val participantId: String, val amountText: String = "") {
-  /** What this row paid, in minor units; 0 while empty or unparseable. */
-  val minorUnits: Long get() = parseMinorUnits(amountText) ?: 0
-}
+internal data class FormPayer(val key: Int, val participantId: String, val amountText: String = "")
 
 /**
  * The raw expense form shared by the New expense (and later Edit expense) ViewModels.
@@ -34,13 +31,22 @@ internal data class ExpenseForm(
   val date: LocalDate,
   val payers: List<FormPayer>,
   val checkedIds: Set<String>,
+  /** The number format's own, to read and fill in amounts. */
+  val decimalMark: Char,
   val nextKey: Int = payers.maxOf { it.key } + 1,
 ) {
   val total: Money get() = Money(payers.sumOf { it.minorUnits }, group.currency)
 
-  /** Has a name, a total above zero and someone to split it with. */
+  /** Has a name, only readable amounts, a total above zero and someone to split it with. */
   val isComplete: Boolean
-    get() = name.isNotBlank() && total.minorUnits > 0 && checkedIds.isNotEmpty()
+    get() = name.isNotBlank() && payers.none { it.isInvalid } && total.minorUnits > 0 && checkedIds.isNotEmpty()
+
+  /** What this row paid, in minor units; 0 while empty or unreadable. */
+  private val FormPayer.minorUnits: Long get() = parseMinorUnits(amountText, decimalMark) ?: 0
+
+  /** Something is typed, but it isn't an amount. */
+  private val FormPayer.isInvalid: Boolean
+    get() = amountText.isNotBlank() && parseMinorUnits(amountText, decimalMark) == null
 
   fun withIcon(key: String) = copy(icon = ExpenseIcon.valueOf(key))
 
@@ -60,7 +66,7 @@ internal data class ExpenseForm(
     return updatePayer(key) { it.copy(participantId = participantId) }
   }
 
-  /** [text] has already gone through [filterAmountInput]. */
+  /** [text] is kept as typed, even if it isn't an amount. */
   fun withAmount(key: Int, text: String) = updatePayer(key) { it.copy(amountText = text) }
 
   fun withToggled(participantId: String) = copy(
@@ -96,6 +102,7 @@ internal data class ExpenseForm(
       currencyCode = group.currency,
       currencySymbol = symbol,
       total = total.toMoneyAmount(symbol),
+      amountPlaceholder = formatAmountInput(0, decimalMark),
       payers = payers.map { payer ->
         val participant = byId.getValue(payer.participantId)
         val takenElsewhere = payers.filter { it.key != payer.key }.map { it.participantId }.toSet()
@@ -105,6 +112,7 @@ internal data class ExpenseForm(
           name = participant.name,
           avatar = participant.toAvatar(),
           amountText = payer.amountText,
+          isAmountInvalid = payer.isInvalid,
           choices = group.participants.filterNot { it.id in takenElsewhere }.map { it.toChoice() },
           removable = payers.size > 1,
         )
@@ -136,7 +144,7 @@ internal data class ExpenseForm(
 
   companion object {
     /** A new expense: "me" (or, if unknown, the first participant) pays, everyone shares, dated [today]. */
-    fun startingFor(group: Group, today: LocalDate) = ExpenseForm(
+    fun startingFor(group: Group, today: LocalDate, decimalMark: Char) = ExpenseForm(
       group = group,
       date = today,
       payers = listOf(
@@ -147,18 +155,20 @@ internal data class ExpenseForm(
         ),
       ),
       checkedIds = group.participants.map { it.id }.toSet(),
+      decimalMark = decimalMark,
     )
 
     /** An existing [expense] of [group], to edit. */
-    fun from(group: Group, expense: Expense) = ExpenseForm(
+    fun from(group: Group, expense: Expense, decimalMark: Char) = ExpenseForm(
       group = group,
       icon = expense.icon,
       name = expense.name,
       date = expense.date,
       payers = expense.payers.mapIndexed { index, payer ->
-        FormPayer(index + 1, payer.participantId, formatAmountInput(payer.amount.minorUnits))
+        FormPayer(index + 1, payer.participantId, formatAmountInput(payer.amount.minorUnits, decimalMark))
       },
       checkedIds = expense.beneficiaryIds.toSet(),
+      decimalMark = decimalMark,
     )
   }
 }

@@ -7,7 +7,7 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
-import io.github.gianpamx.koko.domain.entity.filterAmountInput
+import io.github.gianpamx.koko.expenseform.DecimalMark
 import io.github.gianpamx.koko.expenseform.ExpenseForm
 import io.github.gianpamx.koko.expenseform.ExpenseFormState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +23,7 @@ class EditExpenseViewModel(
   private val updateExpense: UpdateExpense,
   private val deleteExpense: DeleteExpense,
   private val currencyRepository: CurrencyRepository,
+  private val decimalMark: DecimalMark,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
@@ -30,7 +31,7 @@ class EditExpenseViewModel(
     val form: ExpenseFormState? = null,
     /** The stored name, for the delete confirmation. */
     val expenseName: String = "",
-    /** It has a name, a total above zero and someone to split it with. */
+    /** It has a name, readable amounts, a total above zero and someone to split it with. */
     val canSave: Boolean = false,
     val isDeleteDialogVisible: Boolean = false,
     /** Set once the screen is done; it then navigates away. */
@@ -61,7 +62,10 @@ class EditExpenseViewModel(
           if (editable == null) {
             it.copy(result = Result.NotFound)
           } else {
-            it.copy(form = ExpenseForm.from(editable.group, editable.expense), expenseName = editable.expense.name)
+            it.copy(
+              form = ExpenseForm.from(editable.group, editable.expense, decimalMark()),
+              expenseName = editable.expense.name,
+            )
           }
         }
       }
@@ -76,11 +80,7 @@ class EditExpenseViewModel(
 
   fun onPayerChange(key: Int, participantId: String) = updateForm { it.withPayer(key, participantId) }
 
-  /** Refused edits (a second point, a third decimal) leave the amount as it was. */
-  fun onAmountChange(key: Int, text: String) {
-    val kept = filterAmountInput(text) ?: return
-    updateForm { it.withAmount(key, kept) }
-  }
+  fun onAmountChange(key: Int, text: String) = updateForm { it.withAmount(key, text) }
 
   fun onAddPayer() = updateForm { it.withPayerAdded() }
 

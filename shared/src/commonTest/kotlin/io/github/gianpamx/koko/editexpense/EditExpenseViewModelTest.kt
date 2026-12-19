@@ -17,6 +17,7 @@ import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.mapper.drawable
+import io.github.gianpamx.koko.expenseform.DecimalMark
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.currency_symbol_mxn
 import kotlinx.coroutines.Dispatchers
@@ -65,13 +66,14 @@ class EditExpenseViewModelTest {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  private fun TestScope.loaded(expenseId: String = mezcal.id) = EditExpenseViewModel(
+  private fun TestScope.loaded(expenseId: String = mezcal.id, decimalMark: Char = '.') = EditExpenseViewModel(
     mezcal.groupId,
     expenseId,
     GetExpenseForEdit(groups, expenses),
     UpdateExpense(groups, expenses),
     DeleteExpense(expenses),
     CurrencyRepository(),
+    DecimalMark { decimalMark },
     TestAppDispatchers(dispatcher),
   ).also { advanceUntilIdle() }
 
@@ -87,6 +89,7 @@ class EditExpenseViewModelTest {
       UpdateExpense(groups, expenses),
       DeleteExpense(expenses),
       CurrencyRepository(),
+      DecimalMark { '.' },
       TestAppDispatchers(dispatcher),
     )
 
@@ -109,6 +112,14 @@ class EditExpenseViewModelTest {
     assertEquals(List(4) { mxn(60_000) }, form.beneficiaries.map { it.share })
     assertEquals("Mezcal tasting", viewModel.state.value.expenseName)
     assertTrue(viewModel.state.value.canSave)
+  }
+
+  @Test
+  fun fillsAmountsInTheNumberFormat() = runTest(dispatcher) {
+    val viewModel = loaded(decimalMark = ',')
+
+    assertEquals(listOf("1400,00", "1000,00"), viewModel.form.payers.map { it.amountText })
+    assertEquals(mxn(240_000), viewModel.form.total)
   }
 
   @Test

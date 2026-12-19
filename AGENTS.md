@@ -304,8 +304,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `formatMoney` (`expect`/`actual`; `reactApp/src/currencies.ts` in React, with `Intl`) writes it as the
   region chosen in Settings does, or the device's ("$1,400.50", "1.400,50 $"), with Koko's symbol and
   always two decimals. Compose reads the region from `LocalNumberLocale`, provided by `App()`; React
-  components call `useFormatMoney()`. Amount
-  fields don't follow the region yet: they only take a decimal point.
+  components call `useFormatMoney()`. Amount fields keep exactly what's typed: `parseMinorUnits`
+  (`:domain`'s `AmountText.kt`) reads `,` or `.` as the decimal mark, uses the number format's mark
+  (`DecimalMark`, `useDecimalMark()`) only to decide whether "1,250" means thousands, and returns null
+  rather than guess, which shows an error and blocks saving.
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
   are plain functions on the ViewModel. It takes its use cases as constructor parameters.

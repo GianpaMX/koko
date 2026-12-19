@@ -1,51 +1,44 @@
 package io.github.gianpamx.koko.domain.entity
 
-/** More digits than this before the point could overflow a Long of minor units. */
+/** More digits than this before the decimal mark could overflow a Long of minor units. */
 private const val MaxWholeDigits = 12
 
 /**
- * What an amount field keeps when the user types [text]: digits and at most one decimal point with
- * up to two decimals. Commas (thousands separators, e.g. from a paste) and any other characters are
- * dropped. Returns null when the edit should be refused (a second point, a third decimal, too many
- * digits), so the field keeps its previous text.
+ * Minor units in [text] as someone typed or pasted it, or null if it can't be read for certain. An
+ * amount is never guessed: reading "12,50" as 1250 would make it a hundred times too big.
+ *
+ * A last `,` or `.` with at most two digits after it is the decimal mark, whichever it is, since a
+ * keypad may not offer the one the user's number format has. Other marks separate thousands. Only
+ * "1,250" could be either, so there [decimalMark], the number format's own, decides: if it's the
+ * comma, that's three decimals and not an amount. Spaces and apostrophes are ignored.
  */
-fun filterAmountInput(text: String): String? {
-  val kept = text.filter { it.isDigit() || it == '.' }
-  if (kept.count { it == '.' } > 1) return null
-  if (kept.substringAfter('.', missingDelimiterValue = "").length > 2) return null
-  if (kept.substringBefore('.').length > MaxWholeDigits) return null
-  return kept
+fun parseMinorUnits(text: String, decimalMark: Char): Long? {
+  val plain = text.filterNot { it.isWhitespace() || it == '\'' || it == '’' }
+  if (plain.none { it in '0'..'9' } || plain.any { it !in '0'..'9' && !it.isMark() }) return null
+
+  val last = plain.indexOfLast { it.isMark() }
+  val hasDecimals = last >= 0 && plain.length - last - 1 <= 2
+  val whole = if (hasDecimals) plain.substring(0, last) else plain
+  val decimals = if (hasDecimals) plain.substring(last + 1) else ""
+
+  val groups = whole.split(',', '.')
+  if (groups.size > 1) {
+    val separators = whole.filter { it.isMark() }.toSet()
+    val separator = separators.singleOrNull() ?: return null
+    if (hasDecimals && separator == plain[last]) return null
+    if (!hasDecimals && groups.size == 2 && separator == decimalMark) return null
+    if (groups.first().length !in 1..3 || groups.first().startsWith('0')) return null
+    if (groups.drop(1).any { it.length != 3 }) return null
+  }
+  val digits = groups.joinToString("")
+  if (digits.length > MaxWholeDigits) return null
+  return digits.ifEmpty { "0" }.toLong() * 100 + decimals.padEnd(2, '0').toLong()
 }
 
-/**
- * Minor units in [text] as typed into an amount field: "1,400.50" → 140050, "12." → 1200,
- * ".5" → 50. Null for something that isn't an amount, including "" and ".".
- */
-fun parseMinorUnits(text: String): Long? {
-  val plain = text.replace(",", "")
-  if (!AmountPattern.matches(plain)) return null
-  val whole = plain.substringBefore('.').ifEmpty { "0" }
-  val decimals = plain.substringAfter('.', missingDelimiterValue = "").padEnd(2, '0')
-  return whole.toLong() * 100 + decimals.toLong()
-}
-
-// At least one digit somewhere, at most two decimals.
-private val AmountPattern = Regex("""(\d{1,$MaxWholeDigits}(\.\d{0,2})?)|(\.\d{1,2})""")
+private fun Char.isMark() = this == ',' || this == '.'
 
 /** The text an amount field starts with for a stored amount: 140050 → "1400.50", 0 → "0.00". */
-fun formatAmountInput(minorUnits: Long): String {
+fun formatAmountInput(minorUnits: Long, decimalMark: Char): String {
   require(minorUnits >= 0) { "An amount field can't show $minorUnits" }
-  return "${minorUnits / 100}.${(minorUnits % 100).toString().padStart(2, '0')}"
-}
-
-/** How an amount field shows [text], which stays without the commas: "1234567.89" → "1,234,567.89". */
-fun groupAmount(text: String): String {
-  val commas = amountCommaIndices(text).toSet()
-  return buildString { text.forEachIndexed { index, char -> if (index in commas) append(','); append(char) } }
-}
-
-/** Indices in [text] whose digit gets a comma before it: those with a multiple of three whole digits after. */
-fun amountCommaIndices(text: CharSequence): List<Int> {
-  val wholeLength = text.indexOf('.').let { if (it < 0) text.length else it }
-  return (1 until wholeLength).filter { (wholeLength - it) % 3 == 0 }
+  return "${minorUnits / 100}$decimalMark${(minorUnits % 100).toString().padStart(2, '0')}"
 }

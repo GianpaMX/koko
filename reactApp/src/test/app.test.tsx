@@ -46,8 +46,10 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   getDefaultCurrency: () => 'MXN',
   getThemePreference: () => 'Light',
   buildJoinLink: () => 'https://koko.example/join/oaxaca/token',
-  getNumberLocale: () => 'System',
+  getNumberLocale: vi.fn(),
   setNumberLocale: vi.fn(),
+  createExpense: vi.fn(),
+  getExpenseForEdit: vi.fn(),
   getGroup: vi.fn(),
   recordSettlement: vi.fn(),
   observeGroupSummaries: vi.fn(),
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(bridge.getNumberLocale).mockReturnValue('System');
   vi.mocked(bridge.getGroup).mockResolvedValue(group);
   vi.mocked(bridge.observeGroupSummaries).mockImplementation((onValue) => (onValue([summary]), subscription));
   vi.mocked(bridge.observeGroupSummary).mockImplementation((_, onValue) => (onValue(summary), subscription));
@@ -151,6 +154,44 @@ it('changes the icon and opens the date picker from the keyboard', async () => {
   screen.getByRole('button', { name: /^Date: / }).focus();
   await user.keyboard(' ');
   expect(showPicker).toHaveBeenCalledTimes(1);
+});
+
+const amountField = () => screen.findByRole('textbox', { name: /^Amount paid by/ });
+
+it('reads a decimal comma and saves it', async () => {
+  const user = open('/groups/oaxaca/expenses/new');
+  await user.type(await amountField(), '12,50');
+  expect(((await amountField()) as HTMLInputElement).value).toBe('12,50');
+  expect(screen.getAllByText('$12.50').length).toBe(1);
+  await user.type(screen.getByRole('textbox', { name: 'Expense name' }), 'Tacos');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(vi.mocked(bridge.createExpense).mock.calls[0][0].payers).toEqual([{ participantId: 'ana', minorUnits: 1250 }]);
+});
+
+it('marks an amount it cannot read and blocks saving until it is fixed', async () => {
+  vi.mocked(bridge.getNumberLocale).mockReturnValue('German');
+  const user = open('/groups/oaxaca/expenses/new');
+  const field = await amountField();
+  expect(field.getAttribute('placeholder')).toBe('0,00');
+  await user.type(screen.getByRole('textbox', { name: 'Expense name' }), 'Tacos');
+  await user.type(field, '1,250');
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  expect(screen.getByText('Check this amount')).toBeTruthy();
+  expect(field.getAttribute('aria-invalid')).toBe('true');
+  expect(save.disabled).toBe(true);
+
+  await user.clear(field);
+  await user.type(field, '1.250');
+  expect(screen.queryByText('Check this amount')).toBeNull();
+  expect(save.disabled).toBe(false);
+  expect(screen.getAllByText(/^1\.250,00/).length).toBe(1);
+});
+
+it('fills an existing amount in the number format', async () => {
+  vi.mocked(bridge.getNumberLocale).mockReturnValue('German');
+  vi.mocked(bridge.getExpenseForEdit).mockResolvedValue({ group, expense });
+  open('/groups/oaxaca/expenses/mezcal/edit');
+  expect(((await amountField()) as HTMLInputElement).value).toBe('10,01');
 });
 
 it('shows each share of an expense', async () => {

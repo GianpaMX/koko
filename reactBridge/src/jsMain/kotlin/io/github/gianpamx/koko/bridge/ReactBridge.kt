@@ -6,9 +6,7 @@ import io.github.gianpamx.koko.di.dataModule
 import io.github.gianpamx.koko.di.domainModule
 import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
-import io.github.gianpamx.koko.domain.entity.filterAmountInput as filterAmountInputRule
 import io.github.gianpamx.koko.domain.entity.formatAmountInput as formatAmountInputRule
-import io.github.gianpamx.koko.domain.entity.groupAmount as groupAmountRule
 import io.github.gianpamx.koko.domain.entity.initialsOf as initialsOfRule
 import io.github.gianpamx.koko.domain.entity.parseMinorUnits as parseMinorUnitsRule
 import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
@@ -230,17 +228,14 @@ fun splitEqually(minorUnits: Double, parts: Int): Array<Double> =
 @JsExport
 fun initialsOf(name: String): String = initialsOfRule(name)
 
+/** [decimalMark] is "," or ".". */
 @JsExport
-fun filterAmountInput(text: String): String? = filterAmountInputRule(text)
+fun parseMinorUnits(text: String, decimalMark: String): Double? =
+  parseMinorUnitsRule(text, decimalMark.single())?.toDouble()
 
 @JsExport
-fun parseMinorUnits(text: String): Double? = parseMinorUnitsRule(text)?.toDouble()
-
-@JsExport
-fun formatAmountInput(minorUnits: Double): String = formatAmountInputRule(minorUnits.toLong())
-
-@JsExport
-fun groupAmount(text: String): String = groupAmountRule(text)
+fun formatAmountInput(minorUnits: Double, decimalMark: String): String =
+  formatAmountInputRule(minorUnits.toLong(), decimalMark.single())
 
 // ---- Links ----
 

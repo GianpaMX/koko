@@ -36,18 +36,16 @@ import {
   createExpense,
   deleteExpense,
   errorMessage,
-  filterAmountInput,
   formatAmountInput,
   getExpenseForEdit,
   getGroup,
-  groupAmount,
   parseMinorUnits,
   splitEqually,
   updateExpense,
 } from '../kmp/bridge';
-import { useFormatMoney } from '../settings';
+import { useDecimalMark, useFormatMoney } from '../settings';
 import { C } from '../theme';
-import type { Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
+import type { DecimalMark, Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
 import { useI18n } from '../i18n';
 
 interface FormPayer {
@@ -58,6 +56,8 @@ interface FormPayer {
 
 interface ExpenseFormValues {
   group: Group;
+  /** The number format's own, to read and fill in amounts. */
+  decimalMark: DecimalMark;
   icon: ExpenseIcon;
   name: string;
   date: string;
@@ -66,7 +66,12 @@ interface ExpenseFormValues {
 }
 
 function totalOf(values: ExpenseFormValues): number {
-  return values.payers.reduce((sum, payer) => sum + (parseMinorUnits(payer.amountText) ?? 0), 0);
+  return values.payers.reduce((sum, payer) => sum + (parseMinorUnits(payer.amountText, values.decimalMark) ?? 0), 0);
+}
+
+/** Something is typed, but it can't be read as an amount. */
+function isAmountInvalid(values: ExpenseFormValues, payer: FormPayer): boolean {
+  return payer.amountText.trim() !== '' && parseMinorUnits(payer.amountText, values.decimalMark) == null;
 }
 
 function sharesOf(values: ExpenseFormValues, total: number): Map<string, number> {
@@ -84,7 +89,7 @@ function toDraft(values: ExpenseFormValues): ExpenseDraftInput {
     date: values.date,
     payers: values.payers.map((payer) => ({
       participantId: payer.participantId,
-      minorUnits: parseMinorUnits(payer.amountText) ?? 0,
+      minorUnits: parseMinorUnits(payer.amountText, values.decimalMark) ?? 0,
     })),
     beneficiaryIds: values.checkedIds,
   };
@@ -312,72 +317,83 @@ function ExpenseFormContent({
             );
             const choices = group.participants.filter((p) => !takenElsewhere.has(p.id));
             const removable = values.payers.length > 1;
+            const invalid = isAmountInvalid(values, payer);
             return (
-              <Box key={payer.key} display="flex" alignItems="center" gap="10px">
-                <ParticipantAvatar
-                  initials={participant.initials}
-                  color={participant.color}
-                  size={40}
-                  borderWidth={0}
-                />
-                <TextField
-                  select
-                  fullWidth
-                  value={payer.participantId}
-                  onChange={(event) => updatePayer(payer.key, { participantId: event.target.value })}
-                  slotProps={{
-                    select: {
-                      IconComponent: ArrowDropDownIcon,
-                    },
-                    input: {
-                      'aria-label': t('expense_form_payer', index + 1),
-                    } as object,
-                  }}
-                  sx={{ flex: 1, minWidth: 0 }}
-                >
-                  {choices.map((choice) => (
-                    <MenuItem key={choice.id} value={choice.id}>
-                      <Box display="flex" alignItems="center" gap={1}>
-                        <ParticipantAvatar
-                          initials={choice.initials}
-                          color={choice.color}
-                          size={28}
-                          borderWidth={0}
-                        />
-                        <Typography noWrap>{choice.name}</Typography>
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  value={groupAmount(payer.amountText)}
-                  onChange={(event) => {
-                    const kept = filterAmountInput(event.target.value);
-                    if (kept != null) updatePayer(payer.key, { amountText: kept });
-                  }}
-                  placeholder={t('expense_form_amount_placeholder')}
-                  inputProps={{
-                    inputMode: 'decimal',
-                    style: { textAlign: 'right' },
-                    'aria-label': t('expense_form_amount_paid_by', participant.name),
-                  }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start" sx={{ minWidth: 14 }}>
-                        {symbol}
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{ width: 112, flexShrink: 0 }}
-                />
-                {removable && (
-                  <IconButton
-                    aria-label={t('expense_form_remove_payer', participant.name)}
-                    onClick={() => removePayer(payer.key)}
-                    sx={{ width: 32, height: 40 }}
+              <Box key={payer.key}>
+                <Box display="flex" alignItems="center" gap="10px">
+                  <ParticipantAvatar
+                    initials={participant.initials}
+                    color={participant.color}
+                    size={40}
+                    borderWidth={0}
+                  />
+                  <TextField
+                    select
+                    fullWidth
+                    value={payer.participantId}
+                    onChange={(event) => updatePayer(payer.key, { participantId: event.target.value })}
+                    slotProps={{
+                      select: {
+                        IconComponent: ArrowDropDownIcon,
+                      },
+                      input: {
+                        'aria-label': t('expense_form_payer', index + 1),
+                      } as object,
+                    }}
+                    sx={{ flex: 1, minWidth: 0 }}
                   >
-                    <DoNotDisturbOnOutlinedIcon sx={{ fontSize: 20, color: C.onSurfaceVariant }} />
-                  </IconButton>
+                    {choices.map((choice) => (
+                      <MenuItem key={choice.id} value={choice.id}>
+                        <Box display="flex" alignItems="center" gap={1}>
+                          <ParticipantAvatar
+                            initials={choice.initials}
+                            color={choice.color}
+                            size={28}
+                            borderWidth={0}
+                          />
+                          <Typography noWrap>{choice.name}</Typography>
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    value={payer.amountText}
+                    onChange={(event) => updatePayer(payer.key, { amountText: event.target.value })}
+                    placeholder={formatAmountInput(0, values.decimalMark)}
+                    error={invalid}
+                    inputProps={{
+                      inputMode: 'decimal',
+                      style: { textAlign: 'right' },
+                      'aria-label': t('expense_form_amount_paid_by', participant.name),
+                      'aria-describedby': invalid ? `amount-error-${payer.key}` : undefined,
+                    }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start" sx={{ minWidth: 14 }}>
+                          {symbol}
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={{ width: 112, flexShrink: 0 }}
+                  />
+                  {removable && (
+                    <IconButton
+                      aria-label={t('expense_form_remove_payer', participant.name)}
+                      onClick={() => removePayer(payer.key)}
+                      sx={{ width: 32, height: 40 }}
+                    >
+                      <DoNotDisturbOnOutlinedIcon sx={{ fontSize: 20, color: C.onSurfaceVariant }} />
+                    </IconButton>
+                  )}
+                </Box>
+                {invalid && (
+                  <Typography
+                    id={`amount-error-${payer.key}`}
+                    color="error"
+                    sx={{ pt: 0.5, fontSize: 12, lineHeight: '16px', textAlign: 'right' }}
+                  >
+                    {t('expense_form_amount_invalid')}
+                  </Typography>
                 )}
               </Box>
             );
@@ -462,10 +478,11 @@ function ExpenseFormContent({
   );
 }
 
-function initialValues(group: Group): ExpenseFormValues {
+function initialValues(group: Group, decimalMark: DecimalMark): ExpenseFormValues {
   const me = group.participants.find((p) => p.id === group.meParticipantId) ?? group.participants[0];
   return {
     group,
+    decimalMark,
     icon: 'Receipt',
     name: '',
     date: todayIso(),
@@ -474,23 +491,29 @@ function initialValues(group: Group): ExpenseFormValues {
   };
 }
 
-function valuesFromExpense(group: Group, expense: Expense): ExpenseFormValues {
+function valuesFromExpense(group: Group, expense: Expense, decimalMark: DecimalMark): ExpenseFormValues {
   return {
     group,
+    decimalMark,
     icon: expense.icon,
     name: expense.name,
     date: expense.date,
     payers: expense.payers.map((payer, index) => ({
       key: index + 1,
       participantId: payer.participantId,
-      amountText: formatAmountInput(payer.amount.minorUnits),
+      amountText: formatAmountInput(payer.amount.minorUnits, decimalMark),
     })),
     checkedIds: expense.beneficiaryIds,
   };
 }
 
 function canSave(values: ExpenseFormValues): boolean {
-  return values.name.trim().length > 0 && totalOf(values) > 0 && values.checkedIds.length > 0;
+  return (
+    values.name.trim().length > 0 &&
+    !values.payers.some((payer) => isAmountInvalid(values, payer)) &&
+    totalOf(values) > 0 &&
+    values.checkedIds.length > 0
+  );
 }
 
 export function NewExpenseScreen({
@@ -503,6 +526,7 @@ export function NewExpenseScreen({
   onSaved: () => void;
 }) {
   const { t } = useI18n();
+  const decimalMark = useDecimalMark();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -518,7 +542,7 @@ export function NewExpenseScreen({
           onClose();
           return;
         }
-        setValues(initialValues(group));
+        setValues(initialValues(group, decimalMark));
       } catch (e) {
         if (alive) {
           console.error('Could not load group', errorMessage(e));
@@ -529,7 +553,7 @@ export function NewExpenseScreen({
     return () => {
       alive = false;
     };
-  }, [groupId, onClose]);
+  }, [groupId, onClose, decimalMark]);
 
   const save = async () => {
     if (!values || !canSave(values) || saving) return;
@@ -586,6 +610,7 @@ export function EditExpenseScreen({
   onDeleted: () => void;
 }) {
   const { t } = useI18n();
+  const decimalMark = useDecimalMark();
   const [values, setValues] = useState<ExpenseFormValues | null>(null);
   const [expenseName, setExpenseName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -604,7 +629,7 @@ export function EditExpenseScreen({
           return;
         }
         setExpenseName(editable.expense.name);
-        setValues(valuesFromExpense(editable.group, editable.expense));
+        setValues(valuesFromExpense(editable.group, editable.expense, decimalMark));
       } catch (e) {
         if (alive) {
           console.error('Could not load expense', errorMessage(e));
@@ -615,7 +640,7 @@ export function EditExpenseScreen({
     return () => {
       alive = false;
     };
-  }, [groupId, expenseId, onClose]);
+  }, [groupId, expenseId, onClose, decimalMark]);
 
   const save = async () => {
     if (!values || !canSave(values) || saving) return;

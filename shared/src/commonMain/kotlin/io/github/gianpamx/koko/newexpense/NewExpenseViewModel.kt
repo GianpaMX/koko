@@ -7,7 +7,7 @@ import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.GetGroup
-import io.github.gianpamx.koko.domain.entity.filterAmountInput
+import io.github.gianpamx.koko.expenseform.DecimalMark
 import io.github.gianpamx.koko.expenseform.ExpenseForm
 import io.github.gianpamx.koko.expenseform.ExpenseFormState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +22,13 @@ class NewExpenseViewModel(
   private val createExpense: CreateExpense,
   private val currencyRepository: CurrencyRepository,
   private val today: Today,
+  private val decimalMark: DecimalMark,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
     /** Null while the group loads. */
     val form: ExpenseFormState? = null,
-    /** It has a name, a total above zero and someone to split it with. */
+    /** It has a name, readable amounts, a total above zero and someone to split it with. */
     val canSave: Boolean = false,
     /** Set once the screen is done; it then navigates away. */
     val result: Result? = null,
@@ -54,7 +55,7 @@ class NewExpenseViewModel(
       withContext(dispatchers.main) {
         update {
           if (group == null) it.copy(result = Result.NotFound)
-          else it.copy(form = ExpenseForm.startingFor(group, date))
+          else it.copy(form = ExpenseForm.startingFor(group, date, decimalMark()))
         }
       }
     }
@@ -68,11 +69,7 @@ class NewExpenseViewModel(
 
   fun onPayerChange(key: Int, participantId: String) = updateForm { it.withPayer(key, participantId) }
 
-  /** Refused edits (a second point, a third decimal) leave the amount as it was. */
-  fun onAmountChange(key: Int, text: String) {
-    val kept = filterAmountInput(text) ?: return
-    updateForm { it.withAmount(key, kept) }
-  }
+  fun onAmountChange(key: Int, text: String) = updateForm { it.withAmount(key, text) }
 
   fun onAddPayer() = updateForm { it.withPayerAdded() }
 

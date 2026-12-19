@@ -16,6 +16,7 @@ import type {
   NewGroupInput,
   Participant,
   Settlement,
+  DecimalMark,
   NumberLocale,
   ThemePreference,
 } from '../types';
@@ -50,10 +51,8 @@ interface RawBridge {
   inviteIn(text: string): string;
   splitEqually(minorUnits: number, parts: number): number[];
   initialsOf(name: string): string;
-  filterAmountInput(text: string): string | null | undefined;
-  parseMinorUnits(text: string): number | null | undefined;
-  formatAmountInput(minorUnits: number): string;
-  groupAmount(text: string): string;
+  parseMinorUnits(text: string, decimalMark: string): number | null | undefined;
+  formatAmountInput(minorUnits: number, decimalMark: string): string;
   getDefaultCurrency(): string;
   setDefaultCurrency(code: string): Promise<void>;
   getNumberLocales(): string;
@@ -219,23 +218,14 @@ export function initialsOf(name: string): string {
   return raw.initialsOf(name);
 }
 
-/** What an amount field keeps of [text], or null to refuse the edit. */
-export function filterAmountInput(text: string): string | null {
-  return raw.filterAmountInput(text) ?? null;
+/** Null if [text] can't be read as an amount. [decimalMark] is the number format's own. */
+export function parseMinorUnits(text: string, decimalMark: DecimalMark): number | null {
+  return raw.parseMinorUnits(text, decimalMark) ?? null;
 }
 
-/** Null if [text] isn't an amount. */
-export function parseMinorUnits(text: string): number | null {
-  return raw.parseMinorUnits(text) ?? null;
-}
-
-export function formatAmountInput(minorUnits: number): string {
-  return raw.formatAmountInput(minorUnits);
-}
-
-/** [text] with commas between its thousands. */
-export function groupAmount(text: string): string {
-  return raw.groupAmount(text);
+/** What an amount field starts with for a stored amount. */
+export function formatAmountInput(minorUnits: number, decimalMark: DecimalMark): string {
+  return raw.formatAmountInput(minorUnits, decimalMark);
 }
 
 /** [onError] means the subscription is over; subscribe again to retry. */

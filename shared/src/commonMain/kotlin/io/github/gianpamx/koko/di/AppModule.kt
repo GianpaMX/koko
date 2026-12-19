@@ -1,9 +1,12 @@
 package io.github.gianpamx.koko.di
 
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.designsystem.component.decimalMark
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.expensedetails.ExpenseDetailsViewModel
+import io.github.gianpamx.koko.expenseform.DecimalMark
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.joingroup.JoinGroupViewModel
@@ -19,6 +22,7 @@ import org.koin.dsl.module
 val appModule = module {
   includes(dataModule, domainModule)
   single { CurrencyRepository() }
+  factory<DecimalMark> { val numberLocale = get<GetNumberLocale>(); DecimalMark { decimalMark(numberLocale().tag) } }
   viewModelOf(::SignInViewModel)
   viewModelOf(::SettingsViewModel)
   viewModelOf(::GroupsViewModel)
@@ -35,6 +39,6 @@ val appModule = module {
     ExpenseDetailsViewModel(groupId, expenseId, get(), get(), get())
   }
   viewModel { (groupId: String, expenseId: String) ->
-    EditExpenseViewModel(groupId, expenseId, get(), get(), get(), get(), get())
+    EditExpenseViewModel(groupId, expenseId, get(), get(), get(), get(), get(), get())
   }
 }

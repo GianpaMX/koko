@@ -152,7 +152,7 @@
     <string name="expense_form_add_payer">Añadir pagador</string>
     <string name="expense_form_payer">Pagador %1$d</string>
     <string name="expense_form_amount_paid_by">Importe pagado por %1$s</string>
-    <string name="expense_form_amount_placeholder">0.00</string>
+    <string name="expense_form_amount_invalid">Revisa este importe</string>
     <string name="expense_form_remove_payer">Quitar a %1$s como pagador</string>
     <string name="expense_form_for_whom">Para quién</string>
     <string name="expense_form_select_all">Seleccionar todos</string>

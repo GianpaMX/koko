@@ -70,4 +70,14 @@ class MoneyAmountTest {
       Locale.setDefault(Locale.Category.FORMAT, device)
     }
   }
+
+  @Test
+  fun theDecimalMarkIsTheOneAmountsAreShownWith() {
+    NumberLocale.entries.mapNotNull { it.tag }.forEach { tag ->
+      assertTrue("1234${decimalMark(tag)}50" in format(123_450, "$", tag).filter { it.isDigit() || it == decimalMark(tag) }, tag)
+    }
+    assertEquals(',', decimalMark("de-DE"))
+    assertEquals('.', decimalMark("de-CH"))
+    assertEquals('.', decimalMark("es-MX"))
+  }
 }

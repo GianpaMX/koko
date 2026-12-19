@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext } from 'react';
-import { formatMoney } from './currencies';
-import type { LanguageSetting, NumberLocale, ThemePreference } from './types';
+import { decimalMark, formatMoney } from './currencies';
+import type { DecimalMark, LanguageSetting, NumberLocale, ThemePreference } from './types';
 
 const LANGUAGE_KEY = 'koko.language';
 const THEME_KEY = 'koko.theme';
@@ -57,8 +57,18 @@ export function useAppSettings(): AppSettingsContextValue {
   return value;
 }
 
-/** Formats an amount for the region chosen in Settings, or the browser's. */
+/** The region whose number format amounts follow: the one chosen in Settings, or the browser's. */
+function useNumberLocaleTag(): string {
+  return useAppSettings().numberLocale.tag ?? navigator.language;
+}
+
+/** The decimal mark of the number format amounts follow. */
+export function useDecimalMark(): DecimalMark {
+  return decimalMark(useNumberLocaleTag());
+}
+
+/** Formats an amount for the number format chosen in Settings, or the browser's. */
 export function useFormatMoney(): (minorUnits: number, currencyCode: string) => string {
-  const locale = useAppSettings().numberLocale.tag ?? navigator.language;
+  const locale = useNumberLocaleTag();
   return useCallback((minorUnits, currencyCode) => formatMoney(minorUnits, currencyCode, locale), [locale]);
 }

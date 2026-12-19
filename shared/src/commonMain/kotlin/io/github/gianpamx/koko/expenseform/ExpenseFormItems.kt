@@ -16,6 +16,8 @@ data class ExpenseFormState(
   /** Null for a currency the app doesn't know; the code is shown instead. */
   val currencySymbol: StringResource?,
   val total: MoneyAmount,
+  /** What an empty amount field shows: zero, as the number format writes it. */
+  val amountPlaceholder: String,
   val payers: List<PayerItem>,
   /** Someone in the group isn't paying yet. */
   val canAddPayer: Boolean,
@@ -59,6 +61,8 @@ data class PayerItem(
   val choices: List<ParticipantChoice>,
   /** False for the only payer: an expense always has one. */
   val removable: Boolean,
+  /** Something is typed, but it can't be read as an amount. */
+  val isAmountInvalid: Boolean = false,
 )
 
 data class ParticipantChoice(val id: String, val name: String, val avatar: Avatar)

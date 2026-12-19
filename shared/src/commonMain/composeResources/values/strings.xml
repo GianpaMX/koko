@@ -157,7 +157,7 @@
     <!-- What a screen reader says for a payer's participant menu, e.g. "Payer 2" -->
     <string name="expense_form_payer">Payer %1$d</string>
     <string name="expense_form_amount_paid_by">Amount paid by %1$s</string>
-    <string name="expense_form_amount_placeholder">0.00</string>
+    <string name="expense_form_amount_invalid">Check this amount</string>
     <string name="expense_form_remove_payer">Remove %1$s as payer</string>
     <string name="expense_form_for_whom">For whom</string>
     <string name="expense_form_select_all">Select all</string>

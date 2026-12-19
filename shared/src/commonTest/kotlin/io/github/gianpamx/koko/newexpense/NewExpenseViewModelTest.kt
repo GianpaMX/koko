@@ -18,6 +18,7 @@ import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.mapper.drawable
+import io.github.gianpamx.koko.expenseform.DecimalMark
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.currency_symbol_eur
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,11 @@ class NewExpenseViewModelTest {
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
-  private fun TestScope.loaded(groupId: String = trip.id, group: Group = trip): NewExpenseViewModel {
+  private fun TestScope.loaded(
+    groupId: String = trip.id,
+    group: Group = trip,
+    decimalMark: Char = '.',
+  ): NewExpenseViewModel {
     val groups = FakeGroupRepository(listOf(group))
     return NewExpenseViewModel(
       groupId,
@@ -62,6 +67,7 @@ class NewExpenseViewModelTest {
       CreateExpense(groups, expenses, IdGenerator { "e1" }),
       CurrencyRepository(),
       Today { today },
+      DecimalMark { decimalMark },
       TestAppDispatchers(dispatcher),
     ).also { advanceUntilIdle() }
   }
@@ -114,17 +120,49 @@ class NewExpenseViewModelTest {
   }
 
   @Test
-  fun refusesAmountsThatAreNotAmounts() = runTest(dispatcher) {
+  fun readsADecimalCommaAndKeepsItAsTyped() = runTest(dispatcher) {
     val viewModel = loaded()
-    val key = viewModel.payerKey()
-    viewModel.onAmountChange(key, "12.50")
+    viewModel.onNameChange("Tacos")
 
-    viewModel.onAmountChange(key, "12.505")
-    viewModel.onAmountChange(key, "12.5.0")
+    viewModel.onAmountChange(viewModel.payerKey(), "12,50")
+    assertEquals("12,50", viewModel.form.payers.single().amountText)
+    assertEquals(eur(1_250), viewModel.form.total)
 
-    assertEquals("12.50", viewModel.form.payers.single().amountText)
-    viewModel.onAmountChange(key, "1,212.50")
-    assertEquals("1212.50", viewModel.form.payers.single().amountText)
+    viewModel.onSave()
+    advanceUntilIdle()
+    assertEquals(Money(1_250, "EUR"), expenses.expenses.value.single().total)
+  }
+
+  @Test
+  fun anUnreadableAmountIsMarkedAndBlocksSavingUntilFixed() = runTest(dispatcher) {
+    val viewModel = loaded()
+    viewModel.onNameChange("Tacos")
+    viewModel.onAmountChange(viewModel.payerKey(), "10")
+    viewModel.onAddPayer()
+    assertFalse(viewModel.form.payers[1].isAmountInvalid) // Empty is fine.
+
+    viewModel.onAmountChange(viewModel.payerKey(1), "12.505")
+    assertEquals("12.505", viewModel.form.payers[1].amountText)
+    assertTrue(viewModel.form.payers[1].isAmountInvalid)
+    assertEquals(eur(1_000), viewModel.form.total)
+    assertFalse(viewModel.state.value.canSave)
+
+    viewModel.onAmountChange(viewModel.payerKey(1), "12.50")
+    assertFalse(viewModel.form.payers[1].isAmountInvalid)
+    assertTrue(viewModel.state.value.canSave)
+  }
+
+  @Test
+  fun theNumberFormatDecidesWhatOneGroupOfThreeMeans() = runTest(dispatcher) {
+    val point = loaded()
+    point.onAmountChange(point.payerKey(), "1,250")
+    assertEquals(eur(125_000), point.form.total)
+    assertEquals("0.00", point.form.amountPlaceholder)
+
+    val comma = loaded(decimalMark = ',')
+    comma.onAmountChange(comma.payerKey(), "1,250")
+    assertTrue(comma.form.payers.single().isAmountInvalid)
+    assertEquals("0,00", comma.form.amountPlaceholder)
   }
 
   @Test

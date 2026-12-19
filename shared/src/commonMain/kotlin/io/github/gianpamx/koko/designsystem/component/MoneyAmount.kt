@@ -32,6 +32,9 @@ fun MoneyAmount.format(): String =
  */
 internal expect fun formatMoney(minorUnits: Long, symbol: String, localeTag: String?): String
 
+/** The decimal mark of the region in [localeTag] (null for the device's): `,`, or `.` for anything else. */
+internal expect fun decimalMark(localeTag: String?): Char
+
 /** Puts a space between a symbol that ends in a letter ("CHF", "kr") and the digits right after it. */
 internal fun separateSymbol(formatted: String): String = buildString {
   formatted.forEachIndexed { index, char ->

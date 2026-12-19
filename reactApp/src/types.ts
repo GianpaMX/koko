@@ -195,3 +195,5 @@ export interface NumberLocale {
   tag: string | null;
   name: string | null;
 }
+
+export type DecimalMark = ',' | '.';

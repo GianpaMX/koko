@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, formatWeekdayMonthDay } from '../currencies';
-import { filterAmountInput, initialsOf, parseMinorUnits, splitEqually } from '../kmp/bridge';
+import { decimalMark, formatMoney, formatWeekdayMonthDay } from '../currencies';
+import { initialsOf, parseMinorUnits, splitEqually } from '../kmp/bridge';
 import { imageFileName } from '../shareImage';
 
 // The rules themselves are tested in :domain; this checks what JavaScript gets from the bridge.
@@ -10,15 +10,16 @@ describe('rules from the bridge', () => {
   });
 
   it('reads amounts, with null for what is not one', () => {
-    expect(parseMinorUnits('1,400.50')).toBe(140050);
-    expect(parseMinorUnits('0')).toBe(0);
-    expect(parseMinorUnits('')).toBeNull();
-    expect(filterAmountInput('$12')).toBe('12');
-    expect(filterAmountInput('1.234')).toBeNull();
+    expect(parseMinorUnits('1,400.50', '.')).toBe(140050);
+    expect(parseMinorUnits('12,50', '.')).toBe(1250);
+    expect(parseMinorUnits('0', '.')).toBe(0);
+    expect(parseMinorUnits('', '.')).toBeNull();
+    expect(parseMinorUnits('1,250', '.')).toBe(125000);
+    expect(parseMinorUnits('1,250', ',')).toBeNull();
   });
 
   it('keeps amounts beyond 32 bits exact', () => {
-    expect(parseMinorUnits('999999999999.99')).toBe(99999999999999);
+    expect(parseMinorUnits('999999999999.99', '.')).toBe(99999999999999);
     expect(splitEqually(99999999999999, 2)).toEqual([50000000000000, 49999999999999]);
   });
 
@@ -38,6 +39,11 @@ describe('formatting', () => {
     expect(money(123456789, 'MXN', 'de-DE')).toBe('1.234.567,89 $');
     expect(money(123456789, 'EUR', 'pt-BR')).toBe('€ 1.234.567,89');
     expect(money(1050, 'JPY', 'ja-JP')).toBe('¥10.50');
+  });
+
+  it('knows each decimal mark', () => {
+    expect(['en-US', 'es-MX', 'de-CH', 'ar-EG'].map(decimalMark)).toEqual(['.', '.', '.', '.']);
+    expect(['de-DE', 'es-ES', 'pt-BR', 'sv-SE'].map(decimalMark)).toEqual([',', ',', ',', ',']);
   });
 
   it('handles negatives, letter symbols, unknown currencies and large amounts', () => {
