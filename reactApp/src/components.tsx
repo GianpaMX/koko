@@ -34,10 +34,17 @@ import { C } from './theme';
 import { useI18n, type MessageKey } from './i18n';
 
 export function KokoSymbol({ width, height, left = C.onBackground }: { width: number; height: number; left?: string }) {
+  // Colors sit on the <svg> itself: exporting to an image drops CSS variables from its children.
   return (
-    <svg width={width} height={height} viewBox="0 0 138 84" aria-hidden="true" style={{ display: 'block' }}>
-      <circle cx="42" cy="42" r="42" style={{ fill: left }} />
-      <circle cx="96" cy="42" r="42" style={{ fill: C.kokoLavender }} />
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 138 84"
+      aria-hidden="true"
+      style={{ display: 'block', color: left, fill: C.kokoLavender }}
+    >
+      <circle cx="42" cy="42" r="42" fill="currentColor" />
+      <circle cx="96" cy="42" r="42" />
     </svg>
   );
 }

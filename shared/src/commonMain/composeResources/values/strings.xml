@@ -172,6 +172,9 @@
     <string name="expense_details_title">Expense details</string>
     <string name="expense_details_total">Total</string>
     <string name="expense_details_split_between">Split between</string>
+    <string name="expense_details_share">Share expense</string>
+    <string name="expense_details_image_copied">Ticket image copied</string>
+    <string name="expense_details_image_downloaded">Ticket image downloaded</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Tickets</string>
     <string name="expense_icon_drinks">Drinks</string>

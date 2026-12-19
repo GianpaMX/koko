@@ -166,6 +166,9 @@
     <string name="expense_details_title">Detalles del gasto</string>
     <string name="expense_details_total">Total</string>
     <string name="expense_details_split_between">Dividido entre</string>
+    <string name="expense_details_share">Compartir gasto</string>
+    <string name="expense_details_image_copied">Imagen del gasto copiada</string>
+    <string name="expense_details_image_downloaded">Imagen del gasto descargada</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Entradas</string>
     <string name="expense_icon_drinks">Bebidas</string>

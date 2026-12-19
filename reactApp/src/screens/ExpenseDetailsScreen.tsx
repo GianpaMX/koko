@@ -1,14 +1,25 @@
-import { useEffect } from 'react';
-import { Box, CircularProgress, IconButton, Typography } from '@mui/material';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Box, CircularProgress, IconButton, Snackbar, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import { ExpenseIconGlyph, IconTile, ParticipantAvatar, SyncPendingIcon } from '../components';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
+import { toBlob } from 'html-to-image';
+import { ExpenseIconGlyph, IconTile, KokoLogo, ParticipantAvatar, SyncPendingIcon } from '../components';
 import { formatMoney, formatWeekdayMonthDay } from '../currencies';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
 import { observeExpenseDetails } from '../kmp/bridge';
-import { C } from '../theme';
+import { imageFileName, shareImage } from '../shareImage';
+import { C, themeCssVariables } from '../theme';
 import type { ExpenseDetails, Group, Participant } from '../types';
+
+const LIGHT_THEME_STYLE = themeCssVariables('light') as CSSProperties;
+
+async function renderTicket(node: HTMLElement): Promise<Blob> {
+  const blob = await toBlob(node, { pixelRatio: 3 });
+  if (!blob) throw new Error('Could not render ticket image');
+  return blob;
+}
 
 function sharesOf(group: Group, beneficiaryIds: string[], total: number): Map<string, number> {
   const beneficiaries = group.participants.filter((participant) => beneficiaryIds.includes(participant.id));
@@ -195,6 +206,25 @@ function TicketCard({ details }: { details: ExpenseDetails }) {
   );
 }
 
+function TicketShareContent({ details }: { details: ExpenseDetails }) {
+  return (
+    <Box
+      sx={{
+        width: '100%',
+        backgroundColor: C.surface,
+        p: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 2,
+      }}
+    >
+      <TicketCard details={details} />
+      <KokoLogo />
+    </Box>
+  );
+}
+
 export function ExpenseDetailsScreen({
   groupId,
   expenseId,
@@ -211,10 +241,30 @@ export function ExpenseDetailsScreen({
     (cb) => observeExpenseDetails(groupId, expenseId, cb),
     [groupId, expenseId],
   );
+  const exportRef = useRef<HTMLDivElement | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (details === null) onBack();
   }, [details, onBack]);
+
+  const shareTicket = useCallback(async () => {
+    const node = exportRef.current;
+    if (!details || sharing || !node) return;
+    setSharing(true);
+    try {
+      const { name } = details.expense;
+      const result = await shareImage(() => renderTicket(node), imageFileName(name), name);
+      if (result === 'copied') setMessage(t('expense_details_image_copied'));
+      if (result === 'downloaded') setMessage(t('expense_details_image_downloaded'));
+    } catch (error) {
+      console.error('Could not share ticket image', error);
+      setMessage(t('error_generic'));
+    } finally {
+      setSharing(false);
+    }
+  }, [details, sharing, t]);
 
   if (details === undefined) {
     return (
@@ -246,18 +296,42 @@ export function ExpenseDetailsScreen({
           {t('expense_details_title')}
         </Typography>
         {details.expense.syncStatus === 'Pending' && <SyncPendingIcon />}
+        <IconButton
+          aria-label={t('expense_details_share')}
+          onClick={() => void shareTicket()}
+          disabled={sharing}
+        >
+          <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        </IconButton>
         <IconButton aria-label={t('edit_expense_title')} onClick={onEdit}>
           <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
       </Box>
       <Box
         className="scroll"
-        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 4, display: 'flex', justifyContent: 'center' }}
+        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', pb: 4, display: 'flex', justifyContent: 'center' }}
       >
-        <Box sx={{ pt: 1, width: '100%', display: 'flex', justifyContent: 'center' }}>
-          <TicketCard details={details} />
+        <Box sx={{ width: '100%', maxWidth: 512 }}>
+          <TicketShareContent details={details} />
         </Box>
       </Box>
+      {/* A light copy of the ticket, off-screen. Only the inner element is exported: the image
+          keeps the exported element's own position, so it must not be the one moved away. */}
+      <Box
+        aria-hidden="true"
+        style={LIGHT_THEME_STYLE}
+        sx={{ position: 'fixed', left: -10000, top: 0, width: 512, pointerEvents: 'none' }}
+      >
+        <div ref={exportRef}>
+          <TicketShareContent details={details} />
+        </div>
+      </Box>
+      <Snackbar
+        open={message !== null}
+        autoHideDuration={2500}
+        onClose={() => setMessage(null)}
+        message={message}
+      />
     </Box>
   );
 }

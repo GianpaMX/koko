@@ -21,7 +21,7 @@ actual fun rememberShareText(): (text: String) -> ShareResult = remember {
 
 /** The view controller on top, which a new sheet has to be presented from. */
 @Suppress("DEPRECATION") // keyWindow: Koko has a single window.
-private fun topViewController(): UIViewController? {
+internal fun topViewController(): UIViewController? {
   var controller = UIApplication.sharedApplication.keyWindow?.rootViewController
   while (controller?.presentedViewController != null) controller = controller.presentedViewController
   return controller

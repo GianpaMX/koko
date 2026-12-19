@@ -87,11 +87,20 @@ export const C = Object.fromEntries(
 
 export type ColorMode = 'light' | 'dark';
 
+/** CSS custom property values for [mode], for forcing a theme on a subtree or export. */
+export function themeCssVariables(mode: ColorMode): Record<string, string> {
+  const palette = mode === 'dark' ? DARK : LIGHT;
+  const variables: Record<string, string> = {};
+  for (const key of TOKEN_KEYS) variables[cssVarName(key)] = palette[key];
+  return variables;
+}
+
 export function applyThemeColors(mode: ColorMode): void {
   if (typeof document === 'undefined') return;
-  const palette = mode === 'dark' ? DARK : LIGHT;
   const root = document.documentElement;
-  for (const key of TOKEN_KEYS) root.style.setProperty(cssVarName(key), palette[key]);
+  for (const [name, value] of Object.entries(themeCssVariables(mode))) {
+    root.style.setProperty(name, value);
+  }
   root.style.colorScheme = mode;
   root.dataset.theme = mode;
 }

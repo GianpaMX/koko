@@ -24,25 +24,41 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.designsystem.KokoLogo
 import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
@@ -59,8 +75,13 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.mapper.drawable
+import io.github.gianpamx.koko.sharing.ShareResult
+import io.github.gianpamx.koko.sharing.rememberShareImage
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.edit_expense_title
+import koko.shared.generated.resources.error_generic
+import koko.shared.generated.resources.expense_details_image_copied
+import koko.shared.generated.resources.expense_details_share
 import koko.shared.generated.resources.expense_details_split_between
 import koko.shared.generated.resources.expense_details_title
 import koko.shared.generated.resources.expense_details_total
@@ -69,6 +90,9 @@ import koko.shared.generated.resources.expense_form_split_between
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.ic_edit
+import koko.shared.generated.resources.ic_share
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -89,7 +113,43 @@ fun ExpenseDetailsScreen(
   LaunchedEffect(state.isNotFound) {
     if (state.isNotFound) currentOnBack()
   }
-  ExpenseDetailsScreen(state = state, onBack = onBack, onEditClick = onEditClick)
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  val graphicsLayer = rememberGraphicsLayer()
+  val shareImage = rememberShareImage()
+  var isSharing by remember { mutableStateOf(false) }
+  val details = state.details
+  val copiedMessage = stringResource(Res.string.expense_details_image_copied)
+  val failedMessage = stringResource(Res.string.error_generic)
+  val shareTicket: () -> Unit = {
+    if (details != null && !isSharing) {
+      isSharing = true
+      scope.launch {
+        try {
+          when (shareImage(graphicsLayer.toImageBitmap(), shareFileName(details.name))) {
+            ShareResult.Copied -> scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+            ShareResult.Shared -> Unit
+          }
+        } catch (error: CancellationException) {
+          throw error
+        } catch (error: Exception) {
+          println("Could not share ticket image: ${error.message}")
+          scope.launch { snackbarHostState.showSnackbar(failedMessage) }
+        } finally {
+          isSharing = false
+        }
+      }
+    }
+  }
+  ExpenseDetailsScreen(
+    state = state,
+    onBack = onBack,
+    onEditClick = onEditClick,
+    onShareClick = shareTicket,
+    isSharing = isSharing,
+    ticketLayer = graphicsLayer,
+    snackbarHostState = snackbarHostState,
+  )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,10 +158,15 @@ fun ExpenseDetailsScreen(
   state: ExpenseDetailsViewModel.State,
   onBack: () -> Unit = {},
   onEditClick: () -> Unit = {},
+  onShareClick: () -> Unit = {},
+  isSharing: Boolean = false,
+  ticketLayer: GraphicsLayer? = null,
+  snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
+    snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
       TopAppBar(
         title = {
@@ -124,6 +189,13 @@ fun ExpenseDetailsScreen(
           }
         },
         actions = {
+          IconButton(onClick = onShareClick, enabled = state.details != null && !isSharing) {
+            Icon(
+              painter = painterResource(Res.drawable.ic_share),
+              contentDescription = stringResource(Res.string.expense_details_share),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
           IconButton(onClick = onEditClick, enabled = state.details != null) {
             Icon(
               painter = painterResource(Res.drawable.ic_edit),
@@ -143,16 +215,69 @@ fun ExpenseDetailsScreen(
         .fillMaxSize()
         .padding(innerPadding)
         .consumeWindowInsets(innerPadding)
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 16.dp),
+        .verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      TicketCard(details, Modifier.widthIn(max = TicketMaxWidth).fillMaxWidth())
+      TicketShareContent(details, Modifier.widthIn(max = TicketShareWidth))
     }
+    if (ticketLayer != null) TicketRecorder(details, ticketLayer)
   }
 }
 
 private val TicketMaxWidth = 480.dp
+private val TicketShareWidth = TicketMaxWidth + 32.dp
+
+/** Shared tickets look the same from any device: its screen density and font size don't matter. */
+private val TicketShareDensity = Density(density = 3f, fontScale = 1f)
+
+/**
+ * Records the ticket into [layer] for sharing, always in the light palette. It takes no space and
+ * shows nothing on screen.
+ */
+@Composable
+private fun TicketRecorder(details: ExpenseDetailsViewModel.Details, layer: GraphicsLayer) {
+  CompositionLocalProvider(LocalDensity provides TicketShareDensity) {
+    KokoTheme(darkTheme = false, dynamicColor = false) {
+      TicketShareContent(
+        details = details,
+        modifier = Modifier
+          .clearAndSetSemantics {}
+          .layout { measurable, _ ->
+            val ticket = measurable.measure(Constraints.fixedWidth(TicketShareWidth.roundToPx()))
+            layout(0, 0) { ticket.place(0, 0) }
+          }
+          .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+      )
+    }
+  }
+}
+
+@Composable
+private fun TicketShareContent(details: ExpenseDetailsViewModel.Details, modifier: Modifier = Modifier) {
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .background(MaterialTheme.colorScheme.surface)
+      .padding(16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+  ) {
+    TicketCard(details, Modifier.fillMaxWidth())
+    KokoLogo()
+  }
+}
+
+/** `koko-<name>.png`, with the name reduced to lowercase letters and digits joined by dashes. */
+internal fun shareFileName(name: String): String {
+  val slug = name.lowercase()
+    .map { if (it.isLetterOrDigit()) it else '-' }
+    .joinToString("")
+    .replace(Regex("-+"), "-")
+    .trim('-')
+    .take(40)
+    .trim('-')
+  return "koko-${slug.ifEmpty { "ticket" }}.png"
+}
 
 @Composable
 private fun TicketCard(details: ExpenseDetailsViewModel.Details, modifier: Modifier = Modifier) {

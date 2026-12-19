@@ -17,8 +17,9 @@ the device it shows Welcome instead, `WelcomeContent`, whose starting points ope
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB), the Expense details screen
-(`expensedetails/`, a ticket-style view opened by tapping an expense row) and the Edit expense
-screen (`editexpense/`, opened from Expense details' Edit action) are implemented, and groups can be
+(`expensedetails/`, a ticket-style view opened by tapping an expense row that can share the ticket
+as a PNG) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
+are implemented, and groups can be
 shared between devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs
 selects the default currency for new groups. Data is stored in Firestore
 (GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids. Each install signs
@@ -89,7 +90,8 @@ per-platform launchers that only call the shared `App()` composable:
   `jvm` target (also consumed by Android), `android`, `js` (for `:reactBridge`) and iOS targets.
 - `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
   and ViewModels; platform source sets hold Compose-specific actuals (`dynamicColorScheme()`,
-  `rememberShareText()`). Builds a static `Shared` framework for iOS.
+  `SystemBarsAppearance()`, `rememberShareText()`, `rememberShareImage()`). Builds a static `Shared`
+  framework for iOS.
 - `:reactBridge` — Kotlin/JS library module depending on `:data`. Its `@JsExport` facade in
   `src/jsMain/.../bridge/ReactBridge.kt` exposes every use case as Promise-returning functions or
   Flow-backed `Subscription`s, with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
@@ -101,8 +103,9 @@ per-platform launchers that only call the shared `App()` composable:
   `GroupDetailScreen`, `ExpenseDetailsScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
   Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and expense details
   open as dialogs on `wide` windows, and editing from details nests `/edit` under the details route
-  so closing it returns to the live-updated ticket. It talks only to `src/kmp/bridge.ts`, never to
-  domain types directly.
+  so closing it returns to the live-updated ticket. Expense details can export its ticket as a
+  light-palette PNG through `html-to-image`, using Web Share, then clipboard copy, then download.
+  It talks only to `src/kmp/bridge.ts`, never to domain types directly.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
@@ -254,8 +257,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 |                           | and `FirestoreWrites` (writes that don't wait for the server)            |
 | `firebase/` (in `:data`)  | `initializeFirebase()` and the generated `firebaseOptions`               |
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
-| `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink` and    |
-|                           | `rememberShareText()` (`expect`: share sheet or clipboard)               |
+| `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink`,       |
+|                           | `rememberShareText()` and `rememberShareImage()` (`expect`: share sheet  |
+|                           | on Android/iOS; clipboard on desktop)                                    |
 | `signin/`                 | `SignInGate`: waits for this install's account before the app starts     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `expenseform/`            | Form model (`ExpenseForm`), amount parsing and composables for expenses  |
@@ -267,6 +271,16 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `MaterialTheme.colorScheme` roles; never hardcode them. The only fixed colors are participant
   avatars (`AvatarColor`). The React app mirrors `KokoLightColorScheme` in `reactApp/src/theme.ts`
   and uses the same fixed avatar colors in `reactApp/src/currencies.ts`.
+- **Ticket image sharing.** Expense details captures the ticket + Koko footer on a light palette
+  (`KokoLightColorScheme` in Compose, explicit light CSS variables in React), independent of the
+  active app theme. Compose records a hidden light `TicketShareContent` copy with `GraphicsLayer`
+  (`TicketRecorder`, at a fixed width, density and font scale so every device shares the same image)
+  and shares the PNG via the `rememberShareImage()` actuals: Android `FileProvider`
+  (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, iOS
+  `UIActivityViewController`, desktop clipboard. React uses `html-to-image` and
+  `reactApp/src/shareImage.ts` (Web Share, with clipboard/download fallbacks). `html-to-image` copies
+  the exported element's own position and drops CSS variables inside an `<svg>`: export an
+  unpositioned child of the off-screen wrapper, and set SVG colors on the `<svg>` itself.
 - **Domain → UI mapping.** Domain entities carry no UI types: `AvatarColor` holds ARGB `Long`s,
   `GroupIcon` is a plain enum, `Money` is minor units + currency code. `mapper/` converts them with
   extension functions (`AvatarColor.containerColor: Color`, `GroupIcon.drawable: DrawableResource`,
