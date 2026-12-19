@@ -9,23 +9,19 @@ import { useI18n } from '../i18n';
 export function JoinGroupScreen({ groupId, inviteToken }: { groupId: string; inviteToken: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [joining, setJoining] = useState(true);
   const [error, setError] = useState<'expired' | 'offline' | null>(null);
 
   const join = useCallback(async () => {
-    setJoining(true);
     setError(null);
     try {
       const result = await joinGroup(groupId, inviteToken);
       if (result === 'Joined') {
         navigate(`/groups/${groupId}`, { replace: true });
       } else {
-        setJoining(false);
         setError(result === 'InvalidInvite' ? 'expired' : 'offline');
       }
     } catch (e) {
       console.error('Join failed', errorMessage(e));
-      setJoining(false);
       setError('offline');
     }
   }, [groupId, inviteToken, navigate]);

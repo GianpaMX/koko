@@ -1,0 +1,169 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import App from '../App';
+import * as bridge from '../kmp/bridge';
+import type { Expense, Group, GroupBalances, GroupSummary } from '../types';
+
+const ana = { id: 'ana', name: 'Ana López', color: 'Pink' as const, initials: 'AL' };
+const luis = { id: 'luis', name: 'Luis Méndez', color: 'Blue' as const, initials: 'LM' };
+const mxn = (minorUnits: number) => ({ minorUnits, currency: 'MXN' });
+const group: Group = {
+  id: 'oaxaca',
+  name: 'Oaxaca trip',
+  description: '',
+  icon: 'Landscape',
+  currency: 'MXN',
+  participants: [ana, luis],
+  meParticipantId: 'ana',
+  syncStatus: 'Synced',
+  isOwner: false,
+  inviteToken: 'token',
+};
+const summary: GroupSummary = { group, totalSpent: mxn(1001), syncStatus: 'Synced' };
+const expense: Expense = {
+  id: 'mezcal',
+  groupId: 'oaxaca',
+  name: 'Mezcal',
+  icon: 'Drinks',
+  date: '2024-11-09',
+  payers: [{ participantId: 'ana', amount: mxn(1001) }],
+  beneficiaryIds: ['ana', 'luis'],
+  total: mxn(1001),
+  syncStatus: 'Synced',
+};
+const balances: GroupBalances = {
+  group,
+  balances: [],
+  settleUp: [{ fromId: 'luis', toId: 'ana', amount: mxn(500), settlementId: null, isSettled: false }],
+};
+
+// The bridge's rules are real; everything that needs Firebase is faked.
+vi.mock('../kmp/bridge', async (importActual) => ({
+  ...(await importActual<typeof bridge>()),
+  initializeBridge: vi.fn(),
+  isSignedIn: () => true,
+  getDefaultCurrency: () => 'MXN',
+  getThemePreference: () => 'Light',
+  buildJoinLink: () => 'https://koko.example/join/oaxaca/token',
+  getGroup: vi.fn(),
+  recordSettlement: vi.fn(),
+  observeGroupSummaries: vi.fn(),
+  observeGroupSummary: vi.fn(),
+  observeGroupExpenses: vi.fn(),
+  observeGroupBalances: vi.fn(),
+  observeExpenseDetails: vi.fn(),
+}));
+
+const subscription = { cancel: () => {} };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(bridge.getGroup).mockResolvedValue(group);
+  vi.mocked(bridge.observeGroupSummaries).mockImplementation((onValue) => (onValue([summary]), subscription));
+  vi.mocked(bridge.observeGroupSummary).mockImplementation((_, onValue) => (onValue(summary), subscription));
+  vi.mocked(bridge.observeGroupExpenses).mockImplementation((_, onValue) => (onValue([expense]), subscription));
+  vi.mocked(bridge.observeGroupBalances).mockImplementation((_, onValue) => (onValue(balances), subscription));
+  vi.mocked(bridge.observeExpenseDetails).mockImplementation(
+    (_, __, onValue) => (onValue({ group, expense }), subscription),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function open(path: string, width = 1280, height = 800) {
+  window.innerWidth = width;
+  window.innerHeight = height;
+  window.history.replaceState(null, '', path);
+  localStorage.setItem('koko.language', 'en');
+  render(<App />);
+  return userEvent.setup();
+}
+
+const tab = (name: string) => screen.getByRole('tab', { name, hidden: true });
+const backdrop = () => document.querySelector('.MuiDialog-container')!;
+function clickOutside() {
+  fireEvent.mouseDown(backdrop());
+  fireEvent.click(backdrop());
+}
+
+it('keeps the open group, its tab and its listeners behind Settings', async () => {
+  const user = open('/groups/oaxaca');
+  await user.click(await screen.findByRole('tab', { name: 'Balances' }));
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(window.location.pathname).toBe('/settings');
+  expect(tab('Balances').getAttribute('aria-selected')).toBe('true');
+
+  clickOutside();
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+  expect(tab('Balances').getAttribute('aria-selected')).toBe('true');
+  expect(bridge.observeGroupSummaries).toHaveBeenCalledTimes(1);
+  expect(bridge.observeGroupSummary).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a form open on a click outside, and closes it with Escape', async () => {
+  const user = open('/groups/oaxaca');
+  await user.click(await screen.findByRole('button', { name: 'Add expense' }));
+  const name = await screen.findByRole('textbox', { name: 'Expense name' });
+  await user.type(name, 'Tacos');
+  clickOutside();
+  // Closing goes back in history, which takes effect a moment later.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(window.location.pathname).toBe('/groups/oaxaca/expenses/new');
+  expect((name as HTMLInputElement).value).toBe('Tacos');
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+});
+
+it('changes the icon and opens the date picker from the keyboard', async () => {
+  const showPicker = vi.fn();
+  HTMLInputElement.prototype.showPicker = showPicker;
+  const user = open('/groups/oaxaca/expenses/new');
+  (await screen.findByRole('button', { name: 'Change expense icon' })).focus();
+  await user.keyboard('{Enter}');
+  await user.click(await screen.findByRole('menuitem', { name: 'Drinks' }));
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+  screen.getByRole('button', { name: /^Date: / }).focus();
+  await user.keyboard(' ');
+  expect(showPicker).toHaveBeenCalledTimes(1);
+});
+
+it('shows each share of an expense', async () => {
+  open('/groups/oaxaca/expenses/mezcal');
+  expect((await screen.findAllByText('$5.01')).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('$5.00').length).toBeGreaterThan(0);
+});
+
+it('offers a retry when a live query fails', async () => {
+  vi.mocked(bridge.observeGroupSummaries).mockImplementationOnce((_, onError) => (onError('boom'), subscription));
+  const user = open('/', 390, 844);
+  await user.click(await screen.findByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Oaxaca trip')).toBeTruthy();
+});
+
+it('says when a payment could not be recorded', async () => {
+  vi.mocked(bridge.recordSettlement).mockRejectedValue(new Error('boom'));
+  const user = open('/groups/oaxaca');
+  await user.click(await screen.findByRole('tab', { name: 'Balances' }));
+  await user.click(screen.getByRole('button', { name: 'Mark paid' }));
+  expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+});
+
+it('only says the link was copied when it was', async () => {
+  const user = open('/groups/oaxaca');
+  const share = await screen.findByRole('button', { name: /^Share/ });
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
+  await user.click(share);
+  expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+  expect(screen.queryByText(/copied/i)).toBeNull();
+
+  write.mockResolvedValueOnce();
+  await user.click(share);
+  expect(await screen.findByText(/copied/i)).toBeTruthy();
+});

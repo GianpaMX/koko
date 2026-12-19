@@ -12,6 +12,8 @@ plugins {
 kotlin {
   js {
     browser()
+    // Only to run the tests without a browser.
+    nodejs()
     binaries.library()
     compilerOptions {
       moduleKind.set(JsModuleKind.MODULE_ES)
