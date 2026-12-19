@@ -130,6 +130,10 @@ per-platform launchers that only call the shared `App()` composable:
   from `shared/src/iosMain`.
 - `reactApp/` is the only web app; its production build in `reactApp/dist` is what Firebase Hosting
   serves (see `firebase.json`).
+  The build is split by how often code changes (`codeSplitting` in `reactApp/vite.config.ts`: screens in
+  `index`, then `koko`, `kotlin`, `firebase`, `mui`, `react`), and `/assets` is cached for good, since
+  its names have a hash, so a release only makes browsers fetch what's new. Screens aren't loaded on
+  demand: they're a small part, and everything else is needed at start-up.
 
 So rules and entities go in `domain/src/commonMain`, data/Firebase/use-case wiring in
 `data/src/commonMain`, Compose screens in `shared/src/commonMain`, and React screens in
