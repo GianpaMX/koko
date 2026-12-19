@@ -46,7 +46,7 @@ object AndroidStringsCatalog {
       val node = resources.item(i)
       if (node !is Element) continue
       when (node.tagName) {
-        "string" -> catalog.strings[node.getAttribute("name")] = node.textContent.trim()
+        "string" -> catalog.strings[node.getAttribute("name")] = node.textContent
         "plurals" -> {
           val items = linkedMapOf<String, String>()
           val children = node.childNodes

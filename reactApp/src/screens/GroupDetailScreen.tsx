@@ -39,7 +39,6 @@ import {
   ExpenseIconGlyph,
   GroupIconGlyph,
   IconTile,
-  joinNames,
   LoadingState,
   ParticipantAvatar,
   SyncPendingIcon,
@@ -63,8 +62,15 @@ import { useLive } from '../hooks';
 import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
-import { useI18n } from '../i18n';
+import { useI18n, type Translate } from '../i18n';
 import { useFormatDate } from '../i18n/dates';
+
+/** "Ana", "Ana and Luis", "Ana, Luis and Sofía". */
+function joinNames(names: string[], t: Translate): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  return t('list_last_two', names.slice(0, -1).join(t('list_separator')), names[names.length - 1]);
+}
 
 function GroupHeader({ summary }: { summary: GroupSummary }) {
   const formatMoney = useFormatMoney();

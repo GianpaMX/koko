@@ -73,7 +73,6 @@ import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ParticipantChip
 import io.github.gianpamx.koko.designsystem.component.SyncPendingIcon
 import io.github.gianpamx.koko.designsystem.component.format
-import io.github.gianpamx.koko.designsystem.component.joinNames
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -88,6 +87,8 @@ import koko.shared.generated.resources.group_detail_no_expenses_body
 import koko.shared.generated.resources.history_open
 import koko.shared.generated.resources.ic_arrow_forward
 import koko.shared.generated.resources.ic_history
+import koko.shared.generated.resources.list_last_two
+import koko.shared.generated.resources.list_separator
 import koko.shared.generated.resources.ic_link
 import koko.shared.generated.resources.ic_more_vert
 import koko.shared.generated.resources.group_detail_more
@@ -647,6 +648,18 @@ private fun ExpenseLegend(expense: GroupDetailViewModel.ExpenseItem) {
 @Composable
 private fun LegendAvatars(people: List<GroupDetailViewModel.Person>) {
   AvatarStack(people.map { it.avatar }, size = 20.dp, borderWidth = 1.5.dp)
+}
+
+/** "Ana", "Ana and Luis", "Ana, Luis and Sofía". */
+@Composable
+private fun joinNames(names: List<String>): String = when (names.size) {
+  0 -> ""
+  1 -> names.single()
+  else -> stringResource(
+    Res.string.list_last_two,
+    names.dropLast(1).joinToString(stringResource(Res.string.list_separator)),
+    names.last(),
+  )
 }
 
 private val Tab.label

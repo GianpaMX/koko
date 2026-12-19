@@ -190,8 +190,10 @@
     <string name="balance_details_empty">No expenses or payments yet</string>
     <string name="group_receipt_title">Group receipt</string>
     <string name="group_receipt_share">Share receipt</string>
-    <!-- An expense's date and who paid it, e.g. "Fri, Nov 8, 2024 · Ana and Sofía" -->
-    <string name="group_receipt_expense">%1$s · %2$s</string>
+    <!-- An expense's date, and the initials of who paid and who it's for, e.g. "Fri, Nov 8, 2024 · AL, SR → LM" -->
+    <string name="group_receipt_expense">%1$s · %2$s → %3$s</string>
+    <!-- Instead of the initials when it's for everyone in the group: "AL → all" -->
+    <string name="group_receipt_for_all">all</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Tickets</string>
     <string name="expense_icon_drinks">Drinks</string>

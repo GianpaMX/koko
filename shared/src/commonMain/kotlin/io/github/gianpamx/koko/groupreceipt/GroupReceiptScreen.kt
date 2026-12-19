@@ -23,7 +23,6 @@ import io.github.gianpamx.koko.designsystem.component.ReceiptTotal
 import io.github.gianpamx.koko.designsystem.component.ReceiptTotalDivider
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
-import io.github.gianpamx.koko.designsystem.component.joinNames
 import io.github.gianpamx.koko.designsystem.component.rememberReceiptSharing
 import io.github.gianpamx.koko.domain.usecase.receipt
 import koko.shared.generated.resources.Res
@@ -31,8 +30,10 @@ import koko.shared.generated.resources.expense_details_total
 import koko.shared.generated.resources.group_detail_no_expenses
 import koko.shared.generated.resources.group_detail_tab_expenses
 import koko.shared.generated.resources.group_receipt_expense
+import koko.shared.generated.resources.group_receipt_for_all
 import koko.shared.generated.resources.group_receipt_share
 import koko.shared.generated.resources.group_receipt_title
+import koko.shared.generated.resources.list_separator
 import koko.shared.generated.resources.participants_count
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -93,12 +94,19 @@ private fun GroupReceipt(
   if (details.expenses.isEmpty()) {
     ReceiptNote(stringResource(Res.string.group_detail_no_expenses))
   } else {
+    val separator = stringResource(Res.string.list_separator)
+    val forAll = stringResource(Res.string.group_receipt_for_all)
     ReceiptSection(stringResource(Res.string.group_detail_tab_expenses)) {
       details.expenses.forEach { line ->
         ReceiptLine(
           label = line.name,
           amount = line.amount,
-          detail = stringResource(Res.string.group_receipt_expense, line.date.formatWeekdayDate(), joinNames(line.payers)),
+          detail = stringResource(
+            Res.string.group_receipt_expense,
+            line.date.formatWeekdayDate(),
+            line.payers.joinToString(separator),
+            if (line.isForEveryone) forAll else line.beneficiaries.joinToString(separator),
+          ),
           onClick = onExpenseClick?.let { { it(line.expenseId) } },
         )
       }

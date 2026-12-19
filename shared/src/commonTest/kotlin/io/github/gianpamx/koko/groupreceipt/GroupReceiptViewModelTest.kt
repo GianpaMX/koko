@@ -80,7 +80,12 @@ class GroupReceiptViewModelTest {
         name = "Oaxaca",
         description = "Long weekend",
         participantCount = 2,
-        expenses = listOf(ExpenseLine("dinner", "Dinner", LocalDate(2024, 11, 8), listOf("Ana"), mxn(40_000))),
+        expenses = listOf(
+          ExpenseLine(
+            "dinner", "Dinner", LocalDate(2024, 11, 8),
+            payers = listOf("AL"), beneficiaries = listOf("AL", "LM"), isForEveryone = true, mxn(40_000),
+          ),
+        ),
         total = mxn(40_000),
         isPending = false,
       ),
@@ -93,11 +98,13 @@ class GroupReceiptViewModelTest {
     val viewModel = viewModel()
     advanceUntilIdle()
     val payers = listOf(Payer("joining", Money(30_000, "MXN")), Payer(luis.id, Money(30_000, "MXN")))
-    expenses.expenses.value = listOf(dinner.copy(payers = payers, syncStatus = SyncStatus.Pending))
+    expenses.expenses.value = listOf(dinner.copy(payers = payers, beneficiaryIds = listOf("joining", luis.id), syncStatus = SyncStatus.Pending))
     advanceUntilIdle()
 
     val details = viewModel.state.value.details!!
-    assertEquals(listOf("Luis"), details.expenses.single().payers)
+    assertEquals(listOf("LM"), details.expenses.single().payers)
+    assertEquals(listOf("LM"), details.expenses.single().beneficiaries)
+    assertFalse(details.expenses.single().isForEveryone)
     assertEquals(mxn(60_000), details.total)
     assertTrue(details.isPending)
 

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { GroupIconGlyph, IconTile, joinNames, LoadingState } from '../components';
-import { firstNameOf } from '../currencies';
+import { GroupIconGlyph, IconTile, LoadingState } from '../components';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
 import { useFormatDate } from '../i18n/dates';
@@ -16,7 +15,7 @@ import {
   ReceiptTotalDivider,
 } from '../receipt';
 import { useFormatMoney } from '../settings';
-import type { GroupReceipt, Money } from '../types';
+import type { Expense, GroupReceipt, Money } from '../types';
 
 function Receipt({
   receipt,
@@ -32,7 +31,9 @@ function Receipt({
   const { group, expenses, total } = receipt;
   const money = (amount: Money) => formatMoney(amount.minorUnits, amount.currency);
   // An expense can arrive before a participant who just joined, so one may be missing for a moment.
-  const firstNames = new Map(group.participants.map(({ id, name }) => [id, firstNameOf(name)]));
+  const initials = new Map(group.participants.map((participant) => [participant.id, participant.initials]));
+  const initialsOf = (ids: string[]) => ids.flatMap((id) => initials.get(id) ?? []).join(t('list_separator'));
+  const isForEveryone = ({ beneficiaryIds }: Expense) => group.participants.every(({ id }) => beneficiaryIds.includes(id));
 
   return (
     <>
@@ -58,7 +59,8 @@ function Receipt({
               detail={t(
                 'group_receipt_expense',
                 weekdayDate(expense.date),
-                joinNames(expense.payers.flatMap(({ participantId }) => firstNames.get(participantId) ?? []), t),
+                initialsOf(expense.payers.map(({ participantId }) => participantId)),
+                isForEveryone(expense) ? t('group_receipt_for_all') : initialsOf(expense.beneficiaryIds),
               )}
               amount={money(expense.total)}
               onClick={onExpenseClick && (() => onExpenseClick(expense.id))}

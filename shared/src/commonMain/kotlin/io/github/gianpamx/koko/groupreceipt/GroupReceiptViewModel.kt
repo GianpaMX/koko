@@ -9,7 +9,6 @@ import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
 import io.github.gianpamx.koko.domain.usecase.GroupReceipt
 import io.github.gianpamx.koko.mapper.drawable
-import io.github.gianpamx.koko.mapper.firstName
 import io.github.gianpamx.koko.mapper.toMoneyAmount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,13 +42,17 @@ class GroupReceiptViewModel(
     val isPending: Boolean,
   )
 
-  /** The date and the names are put together by the composable. */
+  /** The date and the initials are put together by the composable. */
   data class ExpenseLine(
     val expenseId: String,
     val name: String,
     val date: LocalDate,
-    /** First names. */
+    /** Initials. */
     val payers: List<String>,
+    /** Initials. */
+    val beneficiaries: List<String>,
+    /** Split between every participant, so it just says "all". */
+    val isForEveryone: Boolean,
     val amount: MoneyAmount,
   )
 
@@ -70,7 +73,7 @@ class GroupReceiptViewModel(
 internal fun GroupReceipt.toDetails(currencies: CurrencyRepository): GroupReceiptViewModel.Details {
   val symbol = currencies.symbolOf(group.currency)
   // An expense can arrive before a participant who just joined, so one may be missing for a moment.
-  val firstNames = group.participants.associate { it.id to it.firstName }
+  val initials = group.participants.associate { it.id to it.initials }
   return GroupReceiptViewModel.Details(
     icon = group.icon.drawable,
     name = group.name,
@@ -81,7 +84,9 @@ internal fun GroupReceipt.toDetails(currencies: CurrencyRepository): GroupReceip
         expenseId = expense.id,
         name = expense.name,
         date = expense.date,
-        payers = expense.payers.mapNotNull { firstNames[it.participantId] },
+        payers = expense.payers.mapNotNull { initials[it.participantId] },
+        beneficiaries = expense.beneficiaryIds.mapNotNull { initials[it] },
+        isForEveryone = expense.beneficiaryIds.containsAll(initials.keys),
         amount = expense.total.toMoneyAmount(symbol),
       )
     },

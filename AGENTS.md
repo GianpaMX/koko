@@ -427,7 +427,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   Balance details (`BalanceDetailsRoute`, `GetBalanceDetails`) lists what someone paid, their share
   of each expense and their recorded payments, which add up to the net on the Balances tab; its
   expense lines open Expense details. Group receipt (`GroupReceiptRoute`, `GetGroupReceipt`) shows the
-  description, every expense with who paid it, and the total; its lines open Expense details too.
+  description, every expense with who paid it and for whom (initials), and the total; its lines open Expense details too.
   The group list is one column on phones and two in phone landscape (no large title) and on
   tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a
   `SceneStrategy` that, when the back stack ends in `GroupsRoute` or `GroupsRoute, GroupDetailRoute`,

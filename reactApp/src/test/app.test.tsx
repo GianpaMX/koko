@@ -53,7 +53,7 @@ const receipt: GroupReceipt = {
   group: { ...group, description: 'Long weekend' },
   expenses: [
     { ...expense, payers: [...expense.payers, { participantId: 'luis', amount: mxn(0) }] },
-    { ...expense, id: 'taxi', name: 'Taxi', date: '2024-11-10', total: mxn(500) },
+    { ...expense, id: 'taxi', name: 'Taxi', date: '2024-11-10', beneficiaryIds: ['luis'], total: mxn(500) },
   ],
   total: mxn(1501),
   syncStatus: 'Synced',
@@ -400,8 +400,8 @@ it('shows everything a group spent as a receipt', async () => {
   await user.click(await screen.findByRole('button', { name: 'Group receipt' }));
   expect(window.location.pathname).toBe('/groups/oaxaca/receipt');
   const text = screen.getByRole('dialog').textContent;
-  expect(text).toContain('Oaxaca tripLong weekend2 participantsExpensesMezcalSat, Nov 9, 2024 · Ana and Luis$10.01');
-  expect(text).toContain('TaxiSun, Nov 10, 2024 · Ana$5.00Total$15.01');
+  expect(text).toContain('Oaxaca tripLong weekend2 participantsExpensesMezcalSat, Nov 9, 2024 · AL, LM → all$10.01');
+  expect(text).toContain('TaxiSun, Nov 10, 2024 · AL → LM$5.00Total$15.01');
   expect(screen.getByRole('button', { name: 'Share receipt' })).toBeTruthy();
   // Once on screen, and once in the shared image, where it isn't a button.
   expect(screen.getAllByText('Taxi').length).toBe(2);
