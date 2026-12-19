@@ -94,7 +94,7 @@ jobs:
           previous="$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)"
           range="${previous:+$previous..}$TAG"
           echo "Commits in $range"
-          git log --no-merges --pretty='- %s' "$range" > notes.md
+          git log --reverse --no-merges --pretty='- %s' "$range" > notes.md
           cat notes.md
 
       - name: Publish the GitHub Release
