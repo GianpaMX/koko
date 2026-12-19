@@ -22,15 +22,15 @@ fun MoneyAmount.format(): String =
   formatMoney(minorUnits, symbol?.let { stringResource(it) } ?: currencyCode)
 
 /**
- * Groups thousands, keeps two decimals and marks negatives with a minus sign. A symbol that ends in
- * a letter ("CHF", "kr") is separated from the digits by a space; "$" or "€" isn't.
+ * [minorUnits] as the device's region writes money ("$1,400.50", "1.400,50 $"), with [symbol] instead
+ * of the system's own, which would be "MX$" for pesos outside Mexico. Always shows two decimals.
  */
-internal fun formatMoney(minorUnits: Long, symbol: String): String {
-  val negative = minorUnits < 0
-  // Work on the string so Long.MIN_VALUE doesn't overflow when negated.
-  val digits = minorUnits.toString().removePrefix("-").padStart(3, '0')
-  val major = digits.dropLast(2).reversed().chunked(3).joinToString(",").reversed()
-  val minor = digits.takeLast(2)
-  val separator = if (symbol.lastOrNull()?.isLetter() == true) " " else ""
-  return "${if (negative) "−" else ""}$symbol$separator$major.$minor"
+internal expect fun formatMoney(minorUnits: Long, symbol: String): String
+
+/** Puts a space between a symbol that ends in a letter ("CHF", "kr") and the digits right after it. */
+internal fun separateSymbol(formatted: String): String = buildString {
+  formatted.forEachIndexed { index, char ->
+    if (char.isDigit() && index > 0 && formatted[index - 1].isLetter()) append('\u00A0')
+    append(char)
+  }
 }

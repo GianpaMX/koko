@@ -28,10 +28,23 @@ describe('rules from the bridge', () => {
 });
 
 describe('formatting', () => {
-  it('formats money', () => {
-    expect(formatMoney(123456789, 'MXN')).toBe('$1,234,567.89');
-    expect(formatMoney(-5, 'SEK')).toBe('−kr 0.05');
-    expect(formatMoney(100, 'XYZ')).toBe('XYZ 1.00');
+  // With plain spaces instead of the no-break ones that keep an amount on one line.
+  const money = (minorUnits: number, code: string, locale: string) =>
+    formatMoney(minorUnits, code, locale).replace(/[\u00a0\u202f]/g, ' ');
+
+  it('writes money as the region does, with our symbols', () => {
+    expect(money(123456789, 'MXN', 'en-US')).toBe('$1,234,567.89');
+    expect(money(123456789, 'MXN', 'es-MX')).toBe('$1,234,567.89');
+    expect(money(123456789, 'MXN', 'de-DE')).toBe('1.234.567,89 $');
+    expect(money(123456789, 'EUR', 'pt-BR')).toBe('€ 1.234.567,89');
+    expect(money(1050, 'JPY', 'ja-JP')).toBe('¥10.50');
+  });
+
+  it('handles negatives, letter symbols, unknown currencies and large amounts', () => {
+    expect(money(-5, 'EUR', 'de-DE')).toBe('-0,05 €');
+    expect(money(-5, 'SEK', 'en-US')).toBe('-kr 0.05');
+    expect(money(100, 'XYZ', 'en-US')).toBe('XYZ 1.00');
+    expect(money(99999999999999, 'MXN', 'en-US')).toBe('$999,999,999,999.99');
   });
 
   it('formats dates without shifting them by time zone', () => {

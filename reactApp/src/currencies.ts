@@ -66,22 +66,29 @@ export function currencyNameKey(code: string): MessageKey | undefined {
   return CURRENCY_NAME_KEYS[code];
 }
 
-export function formatMoney(minorUnits: number, currencyCode: string): string {
+/**
+ * [minorUnits] as the browser's region writes money ("$1,400.50", "1.400,50 $"), with Koko's symbol
+ * for the currency. Always shows two decimals. The app's language setting doesn't change it.
+ */
+export function formatMoney(minorUnits: number, currencyCode: string, locale: string = navigator.language): string {
   const symbol = currencySymbol(currencyCode);
-  const negative = minorUnits < 0;
+  // Any currency with a plain symbol does: only its place in the pattern is used.
+  const format = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  // A decimal string, so a large amount isn't rounded by dividing it. TypeScript's ES2022 types only
+  // know numbers here; a browser that doesn't read strings exactly converts them to one.
   const digits = Math.abs(minorUnits).toString().padStart(3, '0');
-  const major = digits
-    .slice(0, -2)
-    .split('')
-    .reverse()
+  const amount = `${minorUnits < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}` as unknown as number;
+  return format
+    .formatToParts(amount)
+    .map((part) => (part.type === 'currency' ? symbol : part.value))
     .join('')
-    .replace(/(\d{3})(?=\d)/g, '$1,')
-    .split('')
-    .reverse()
-    .join('');
-  const minor = digits.slice(-2);
-  const separator = /[A-Za-z]$/.test(symbol) ? ' ' : '';
-  return `${negative ? '−' : ''}${symbol}${separator}${major}.${minor}`;
+    .replace(/(\p{L})(?=\p{Nd})/gu, '$1\u00a0');
 }
 
 export function todayIso(): string {

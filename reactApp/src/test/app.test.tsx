@@ -59,6 +59,7 @@ const subscription = { cancel: () => {} };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.mocked(bridge.getGroup).mockResolvedValue(group);
   vi.mocked(bridge.observeGroupSummaries).mockImplementation((onValue) => (onValue([summary]), subscription));

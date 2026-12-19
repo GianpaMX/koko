@@ -286,7 +286,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **Ticket image sharing.** Expense details captures the ticket + Koko footer on a light palette
   (`KokoLightColorScheme` in Compose, explicit light CSS variables in React), independent of the
   active app theme. Compose records a hidden light `TicketShareContent` copy with `GraphicsLayer`
-  (`TicketRecorder`, at a fixed width, density and font scale so every device shares the same image)
+  (`TicketRecorder`, at a fixed width, density and font scale so every device shares the same image,
+  except for amounts, which follow the sender's region)
   and shares the PNG via the `rememberShareImage()` actuals: Android `FileProvider`
   (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, iOS
   `UIActivityViewController`, desktop clipboard. React uses `html-to-image` and
@@ -300,6 +301,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   values, so composables never import `domain`. Text that needs a string resource is formatted in
   the composable, not the ViewModel: money is a `MoneyAmount` (minor units, code, symbol
   `StringResource` from `CurrencyRepository`) shown with `MoneyAmount.format()`.
+  `formatMoney` (`expect`/`actual`; `reactApp/src/currencies.ts` in React, with `Intl`) writes it as the
+  device's region does ("$1,400.50", "1.400,50 $"), with Koko's symbol and always two decimals. Amount
+  fields don't follow the region yet: they only take a decimal point.
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
   are plain functions on the ViewModel. It takes its use cases as constructor parameters.
