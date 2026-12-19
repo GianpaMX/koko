@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
+  ButtonBase,
   Chip,
   CircularProgress,
   Dialog,
@@ -198,14 +199,10 @@ function ExpensesTab({
   return (
     <Box ref={scrollRef} className="scroll" sx={{ height: '100%', overflowY: 'auto', pt: 1, pb: 12 }}>
       {expenses.map((expense) => (
-        <Box
+        <ButtonBase
+          component="div"
           key={expense.id}
-          role="button"
-          tabIndex={0}
           onClick={() => onExpenseClick(expense.id)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') onExpenseClick(expense.id);
-          }}
           sx={{
             minHeight: 76,
             display: 'flex',
@@ -253,7 +250,7 @@ function ExpensesTab({
           >
             {formatMoney(expense.total.minorUnits, expense.total.currency)}
           </Typography>
-        </Box>
+        </ButtonBase>
       ))}
     </Box>
   );

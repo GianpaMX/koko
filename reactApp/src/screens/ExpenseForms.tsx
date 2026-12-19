@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Button,
+  ButtonBase,
   Checkbox,
   CircularProgress,
   Divider,
@@ -98,6 +99,7 @@ function toDraft(values: ExpenseFormValues): ExpenseDraftInput {
 function DateField({ date, onChange }: { date: string; onChange: (date: string) => void }) {
   const { t, ta } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const monthDay = formatMonthDay(date, ta('months_short'));
   const openPicker = () => {
     const input = inputRef.current;
     if (!input) return;
@@ -113,11 +115,17 @@ function DateField({ date, onChange }: { date: string; onChange: (date: string) 
     input.click();
   };
   return (
-    <Box position="relative" flex={1} onClick={openPicker} sx={{ cursor: 'pointer' }}>
+    <ButtonBase
+      component="div"
+      aria-label={`${t('expense_form_date')}: ${monthDay}`}
+      onClick={openPicker}
+      sx={{ position: 'relative', flex: 1, borderRadius: '16px' }}
+    >
       <TextField
         fullWidth
         label={t('expense_form_date')}
-        value={formatMonthDay(date, ta('months_short'))}
+        value={monthDay}
+        inputProps={{ tabIndex: -1 }}
         InputProps={{
           readOnly: true,
           startAdornment: (
@@ -137,8 +145,10 @@ function DateField({ date, onChange }: { date: string; onChange: (date: string) 
         }}
         style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: 0, height: 0 }}
         tabIndex={-1}
+        aria-hidden="true"
+        onClick={(event) => event.stopPropagation()}
       />
-    </Box>
+    </ButtonBase>
   );
 }
 
@@ -207,14 +217,10 @@ function ExpenseFormContent({
       >
         <Box display="flex" gap={1.5} alignItems="flex-start">
           <Box position="relative">
-            <Box
-              role="button"
-              tabIndex={0}
+            <ButtonBase
+              component="div"
               aria-label={t('expense_form_change_icon')}
               onClick={(event) => setIconMenu(event.currentTarget)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') openIconMenuFromKeyboard(event.currentTarget);
-              }}
               sx={{ cursor: 'pointer', display: 'inline-flex' }}
             >
               <IconTile
@@ -225,7 +231,7 @@ function ExpenseFormContent({
               >
                 <ExpenseIconGlyph icon={values.icon} />
               </IconTile>
-            </Box>
+            </ButtonBase>
             <Menu anchorEl={iconMenu} open={iconMenu != null} onClose={() => setIconMenu(null)}>
               {EXPENSE_ICON_OPTIONS.map((option) => (
                 <MenuItem
@@ -403,15 +409,12 @@ function ExpenseFormContent({
             const checked = values.checkedIds.includes(participant.id);
             const share = shares.get(participant.id);
             return (
-              <Box
+              <ButtonBase
+                component="div"
                 key={participant.id}
                 role="checkbox"
                 aria-checked={checked}
-                tabIndex={0}
                 onClick={() => toggleBeneficiary(participant.id)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') toggleBeneficiary(participant.id);
-                }}
                 sx={{
                   height: 56,
                   display: 'flex',
@@ -442,7 +445,7 @@ function ExpenseFormContent({
                 >
                   {share != null ? formatMoney(share, group.currency) : t('expense_form_no_share')}
                 </Typography>
-              </Box>
+              </ButtonBase>
             );
           })}
           <Typography
@@ -462,10 +465,6 @@ function ExpenseFormContent({
       </Box>
     </Box>
   );
-}
-
-function openIconMenuFromKeyboard(_element: Element) {
-  // Triggered by the menu button; the click handler opens the popover.
 }
 
 function initialValues(group: Group): ExpenseFormValues {

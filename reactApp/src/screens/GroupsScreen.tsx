@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
+  ButtonBase,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -165,16 +166,13 @@ function GroupCard({
   const [tileBg, tileFg] = tileColors(index);
   const cardBg = C.surfaceContainerLow;
   return (
-    <Box
-      role="button"
-      tabIndex={0}
+    <ButtonBase
+      component="div"
       onClick={onClick}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') onClick();
-      }}
       sx={{
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'stretch',
         gap: 2,
         padding: 2,
         borderRadius: '16px',
@@ -213,7 +211,7 @@ function GroupCard({
           </Typography>
         </Box>
       </Box>
-    </Box>
+    </ButtonBase>
   );
 }
 
@@ -234,13 +232,9 @@ function GroupRow({
   const bg = selected ? C.secondaryContainer : 'transparent';
   const fg = selected ? C.onSecondaryContainer : C.onSurface;
   return (
-    <Box
-      role="button"
-      tabIndex={0}
+    <ButtonBase
+      component="div"
       onClick={onClick}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') onClick();
-      }}
       sx={{
         minHeight: 76,
         display: 'flex',
@@ -277,7 +271,7 @@ function GroupRow({
       >
         {formatMoney(summary.totalSpent.minorUnits, summary.totalSpent.currency)}
       </Typography>
-    </Box>
+    </ButtonBase>
   );
 }
 

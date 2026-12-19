@@ -135,6 +135,8 @@ function buildTheme(mode: ColorMode): Theme {
     },
     shape: { borderRadius: 16 },
     components: {
+      // ButtonBase removes the browser's focus outline; this shows keyboard focus instead.
+      MuiButtonBase: { defaultProps: { focusRipple: true } },
       MuiButton: {
         styleOverrides: {
           root: { borderRadius: 20, textTransform: 'none', fontWeight: 600, boxShadow: 'none' },

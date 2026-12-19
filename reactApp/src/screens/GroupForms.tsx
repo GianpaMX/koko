@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Box,
   Button,
+  ButtonBase,
   Chip,
   CircularProgress,
   IconButton,
@@ -157,20 +158,17 @@ function GroupFormContent({
           <IconTile size={96} iconSize={48} cornerRadius={28}>
             <GroupIconGlyph icon={values.icon} />
           </IconTile>
-          <Box display="flex" width="100%" gap="6px">
+          <Box role="radiogroup" display="flex" width="100%" gap="6px">
             {GROUP_ICON_OPTIONS.map((option) => {
               const selected = option.key === values.icon;
               return (
-                <Box
+                <ButtonBase
+                  component="div"
                   key={option.key}
                   role="radio"
                   aria-checked={selected}
                   aria-label={t(option.labelKey)}
-                  tabIndex={0}
                   onClick={() => update({ icon: option.key })}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') update({ icon: option.key });
-                  }}
                   sx={{
                     flex: 1,
                     height: 40,
@@ -185,7 +183,7 @@ function GroupFormContent({
                   }}
                 >
                   <GroupIconGlyph icon={option.key} fontSize={22} />
-                </Box>
+                </ButtonBase>
               );
             })}
           </Box>
@@ -243,14 +241,10 @@ function GroupFormContent({
           </Box>
           {values.members.map((member) => (
             <Box key={member.key} minHeight={56} display="flex" alignItems="center" gap={2}>
-              <Box
-                role="button"
-                tabIndex={0}
+              <ButtonBase
+                component="div"
                 aria-label={t('group_form_change_color', member.name)}
                 onClick={() => cycleMemberColor(member.key)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') cycleMemberColor(member.key);
-                }}
                 sx={{ cursor: 'pointer', display: 'flex', borderRadius: '50%' }}
               >
                 <ParticipantAvatar
@@ -259,7 +253,7 @@ function GroupFormContent({
                   size={40}
                   borderWidth={0}
                 />
-              </Box>
+              </ButtonBase>
               <Box flex={1} minWidth={0} display="flex" alignItems="center" gap={1}>
                 <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
                   {member.name}
