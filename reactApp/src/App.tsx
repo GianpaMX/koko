@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { Box, Button, CircularProgress, CssBaseline, Dialog, Typography } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { C, themeFor, useResolvedColorMode } from './theme';
@@ -23,7 +33,7 @@ import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
 import type { LanguageSetting, ThemePreference } from './types';
-import { useCloseForm } from './navigation';
+import { useCloseForm, type RouteState } from './navigation';
 import {
   AppSettingsContext,
   readStoredLanguage,
@@ -149,19 +159,23 @@ function Overlay({
   );
 }
 
-function GroupsPage() {
-  return <GroupsScreen />;
-}
-
-/** Shared background for a group and its nested form routes: it stays mounted across resizes. */
-function GroupDetailLayout() {
-  const { groupId = '' } = useParams();
+/**
+ * The group list, with the open group beside or over it, behind every other screen. It's one
+ * layout route so that opening a form or Settings doesn't remount it, which would drop its
+ * listeners, scroll position and selected tab.
+ */
+function GroupsLayout() {
   const layout = useWindowLayout();
+  const location = useLocation();
+  const match = useMatch('/groups/:groupId/*');
+  // New group and Settings have their own path; they say which group was open behind them.
+  const groupId = match?.params.groupId ?? (location.state as RouteState | null)?.groupId ?? null;
   return (
     <>
       <GroupsScreen
         selectedGroupId={groupId}
-        detail={<GroupDetailScreen groupId={groupId} inPane={layout === 'wide'} />}
+        detail={groupId ? <GroupDetailScreen groupId={groupId} inPane={layout === 'wide'} /> : null}
+        autoSelectFirst={location.pathname === '/'}
       />
       <Outlet />
     </>
@@ -171,12 +185,9 @@ function GroupDetailLayout() {
 function NewGroupRoute() {
   const close = useCloseForm('/');
   return (
-    <>
-      <GroupsScreen autoSelectFirst={false} />
-      <Overlay width={440} onClose={close}>
-        <NewGroupScreen onClose={close} onCreated={close} />
-      </Overlay>
-    </>
+    <Overlay width={440} onClose={close}>
+      <NewGroupScreen onClose={close} onCreated={close} />
+    </Overlay>
   );
 }
 
@@ -247,22 +258,12 @@ function JoinGroupRoute() {
   return <JoinGroupScreen groupId={groupId} inviteToken={inviteToken} />;
 }
 
-function SettingsPage() {
+function SettingsRoute() {
   const close = useCloseForm('/');
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '';
-  const groupId = from.match(/^\/groups\/([^/]+)$/)?.[1] ?? null;
   return (
-    <>
-      {groupId ? (
-        <GroupsScreen selectedGroupId={groupId} detail={<GroupDetailScreen groupId={groupId} inPane />} />
-      ) : (
-        <GroupsScreen autoSelectFirst={false} />
-      )}
-      <Overlay width={440} onClose={close} closeOnClickOutside>
-        <SettingsScreen onClose={close} />
-      </Overlay>
-    </>
+    <Overlay width={440} onClose={close} closeOnClickOutside>
+      <SettingsScreen onClose={close} />
+    </Overlay>
   );
 }
 
@@ -301,15 +302,17 @@ export default function App() {
             <BrowserRouter>
               <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.background }}>
                 <Routes>
-                  <Route path="/" element={<GroupsPage />} />
-                  <Route path="/new-group" element={<NewGroupRoute />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/groups/:groupId" element={<GroupDetailLayout />}>
-                    <Route index element={null} />
-                    <Route path="edit" element={<EditGroupRoute />} />
-                    <Route path="expenses/new" element={<NewExpenseRoute />} />
-                    <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
-                      <Route path="edit" element={<EditExpenseRoute />} />
+                  <Route element={<GroupsLayout />}>
+                    <Route path="/" element={null} />
+                    <Route path="/new-group" element={<NewGroupRoute />} />
+                    <Route path="/settings" element={<SettingsRoute />} />
+                    <Route path="/groups/:groupId">
+                      <Route index element={null} />
+                      <Route path="edit" element={<EditGroupRoute />} />
+                      <Route path="expenses/new" element={<NewExpenseRoute />} />
+                      <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
+                        <Route path="edit" element={<EditExpenseRoute />} />
+                      </Route>
                     </Route>
                   </Route>
                   <Route path="/join/:groupId/:inviteToken" element={<JoinGroupRoute />} />

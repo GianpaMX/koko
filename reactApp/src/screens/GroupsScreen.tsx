@@ -23,6 +23,7 @@ import { inviteIn, joinGroup, observeGroupSummaries } from '../kmp/bridge';
 import { C } from '../theme';
 import type { GroupSummary } from '../types';
 import { useI18n } from '../i18n';
+import type { RouteState } from '../navigation';
 import { WelcomeContent, type GroupTemplate } from './WelcomeContent';
 
 function tileColors(index: number): [string, string] {
@@ -437,13 +438,14 @@ export function GroupsScreen({
     />
   );
 
+  const overlayState: RouteState = { from: location.pathname, groupId: selectedGroupId };
   const openNewGroup = (template?: GroupTemplate) => {
     const path = template ? `/new-group?template=${template}` : '/new-group';
-    navigate(path, { state: { from: location.pathname } });
+    navigate(path, { state: overlayState });
   };
   const onTemplate = (template: GroupTemplate) => openNewGroup(template);
   const onBlankGroup = () => openNewGroup();
-  const openSettings = () => navigate('/settings', { state: { from: location.pathname } });
+  const openSettings = () => navigate('/settings', { state: overlayState });
   const onGroupClick = (groupId: string) => {
     if (layout === 'wide' || detail != null) {
       // Picking another group in list-detail swaps the pane instead of stacking history.

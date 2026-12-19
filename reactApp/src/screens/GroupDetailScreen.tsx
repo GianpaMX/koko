@@ -53,6 +53,7 @@ import {
   recordSettlement,
   setMeParticipant,
 } from '../kmp/bridge';
+import type { RouteState } from '../navigation';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
 import { useI18n, type Translate } from '../i18n';
@@ -581,6 +582,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
+  const isOwnRoute = location.pathname.startsWith(`/groups/${groupId}`);
   const [summary, setSummary] = useState<GroupSummary | null | undefined>(undefined);
   const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
   const [balances, setBalances] = useState<GroupBalances | null | undefined>(undefined);
@@ -606,10 +608,9 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
   }, [groupId]);
 
   useEffect(() => {
-    if (summary === null) {
-      navigate('/', { replace: true });
-    }
-  }, [summary, navigate]);
+    // Behind New group or Settings it waits: leaving now would close what's open over it.
+    if (summary === null && isOwnRoute) navigate('/', { replace: true });
+  }, [summary, isOwnRoute, navigate]);
 
   if (summary === undefined || balances === undefined || expenses === undefined) {
     return (
@@ -678,7 +679,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
   };
 
   const goBack = () => {
-    const from = (location.state as { from?: string } | null)?.from;
+    const from = (location.state as RouteState | null)?.from;
     if (from === '/') navigate(-1);
     else navigate('/', { replace: true });
   };
