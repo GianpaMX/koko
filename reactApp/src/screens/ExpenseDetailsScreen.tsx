@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { ExpenseIconGlyph, IconTile, LoadingState } from '../components';
-import { formatWeekdayMonthDay } from '../currencies';
 import { HistoryEntryRow } from '../history';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
+import { useFormatDate } from '../i18n/dates';
 import { observeExpenseDetails, observeExpenseHistory, splitEqually } from '../kmp/bridge';
 import {
   ReceiptDivider,
@@ -22,7 +22,8 @@ import type { ExpenseDetails, HistoryItem } from '../types';
 
 function ExpenseReceipt({ details }: { details: ExpenseDetails }) {
   const formatMoney = useFormatMoney();
-  const { t, tn, ta } = useI18n();
+  const { weekdayDate } = useFormatDate();
+  const { t, tn } = useI18n();
   const { group, expense } = details;
   const { currency } = expense.total;
   const participantsById = new Map(group.participants.map((participant) => [participant.id, participant]));
@@ -50,7 +51,7 @@ function ExpenseReceipt({ details }: { details: ExpenseDetails }) {
           </IconTile>
         }
         title={expense.name}
-        subtitle={formatWeekdayMonthDay(expense.date, ta('weekdays_short'), ta('months_short'))}
+        subtitle={weekdayDate(expense.date)}
       />
       <ReceiptDivider />
       <ReceiptSection title={t('expense_form_paid_by')}>

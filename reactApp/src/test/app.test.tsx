@@ -163,11 +163,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open(path: string, width = 1280, height = 800) {
+function open(path: string, width = 1280, height = 800, language = 'en') {
   window.innerWidth = width;
   window.innerHeight = height;
   window.history.replaceState(null, '', path);
-  localStorage.setItem('koko.language', 'en');
+  localStorage.setItem('koko.language', language);
   render(<App />);
   return userEvent.setup();
 }
@@ -342,7 +342,7 @@ it.each(['click', 'keyboard'])('shows what a balance is made of, by %s', async (
   const receipt = screen.getByRole('dialog').textContent;
   expect(receipt).toContain('Total paid$10.01');
   expect(receipt).toContain('Total share$5.01');
-  expect(receipt).toContain('1 of 2 · Sat, Nov 9');
+  expect(receipt).toContain('1 of 2 · Sat, Nov 9, 2024');
   expect(receipt).toContain('Received from Luis Méndez-$2.00');
   expect(receipt).toContain('gets back+$3.00');
 
@@ -416,6 +416,35 @@ it('opens an expense over the history and returns to it, also after deleting it'
   await user.click(await screen.findByRole('button', { name: 'Delete expense' }));
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/history'));
+});
+
+it('writes dates with their year, in the order of the language', async () => {
+  const moved = historyItem({
+    id: 'moved',
+    type: 'ExpenseChanged',
+    at: new Date(2023, 10, 8, 12).getTime(),
+    ...aboutMezcal,
+    changes: [
+      { ...change, kind: 'Date', from: '2023-11-09', to: '2024-11-09' },
+      { ...change, kind: 'Date', from: 'someday', to: null },
+    ],
+  });
+  serveHistory([moved]);
+  open('/groups/oaxaca/history');
+  const english = screen.getByRole('dialog').textContent;
+  expect(english).toContain('Wed, Nov 8, 2023');
+  expect(english).toContain('Date: Thu, Nov 9, 2023 → Sat, Nov 9, 2024');
+  expect(english).toContain('Date: someday → ');
+  expect(screen.getAllByText('Sat, Nov 9, 2024').length).toBeGreaterThan(0);
+  cleanup();
+
+  open('/groups/oaxaca/history', 1280, 800, 'es');
+  expect(screen.getByRole('dialog').textContent).toContain('Jue, 9 Nov 2023 → Sáb, 9 Nov 2024');
+  cleanup();
+
+  vi.mocked(bridge.getExpenseForEdit).mockResolvedValue({ group, expense });
+  open('/groups/oaxaca/expenses/mezcal/edit');
+  expect(await screen.findByRole('button', { name: 'Date: Nov 9, 2024' })).toBeTruthy();
 });
 
 it('shows older history on demand', async () => {

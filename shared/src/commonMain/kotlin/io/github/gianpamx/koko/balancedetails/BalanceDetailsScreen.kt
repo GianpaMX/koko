@@ -25,7 +25,7 @@ import io.github.gianpamx.koko.designsystem.component.ReceiptSharing
 import io.github.gianpamx.koko.designsystem.component.ReceiptTotal
 import io.github.gianpamx.koko.designsystem.component.ReceiptTotalDivider
 import io.github.gianpamx.koko.designsystem.component.format
-import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
+import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.designsystem.component.rememberReceiptSharing
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Settlement
@@ -102,7 +102,7 @@ private fun BalanceReceipt(
         ReceiptLine(
           label = line.name,
           amount = line.amount,
-          detail = line.date.formatWeekdayMonthDay(),
+          detail = line.date.formatWeekdayDate(),
           onClick = onExpenseClick?.let { { it(line.expenseId) } },
         )
       }
@@ -116,7 +116,7 @@ private fun BalanceReceipt(
         ReceiptLine(
           label = line.name,
           amount = line.amount,
-          detail = stringResource(Res.string.balance_details_one_of, line.splitCount, line.date.formatWeekdayMonthDay()),
+          detail = stringResource(Res.string.balance_details_one_of, line.splitCount, line.date.formatWeekdayDate()),
           onClick = onExpenseClick?.let { { it(line.expenseId) } },
         )
       }

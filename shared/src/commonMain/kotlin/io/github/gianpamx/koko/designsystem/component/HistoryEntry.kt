@@ -76,7 +76,7 @@ fun HistoryText.format(): String {
       is HistoryArg.Text -> arg.text
       is HistoryArg.Resource -> stringResource(arg.resource)
       is HistoryArg.Amount -> arg.amount.format()
-      is HistoryArg.Date -> arg.date.formatWeekdayMonthDay()
+      is HistoryArg.Date -> arg.date.formatWeekdayDate()
     }
   }
   return stringResource(resource, *texts.toTypedArray())
@@ -86,7 +86,7 @@ fun HistoryText.format(): String {
 fun HistoryDay.format(): String = when {
   isToday -> stringResource(Res.string.history_today)
   isYesterday -> stringResource(Res.string.history_yesterday)
-  else -> date.formatWeekdayMonthDay()
+  else -> date.formatWeekdayDate()
 }
 
 /** Just the time when it's listed [under] its own day. */

@@ -204,10 +204,10 @@
     <string name="expense_icon_music">Music</string>
     <string name="expense_icon_party">Party</string>
     <string name="expense_icon_sports">Sports</string>
-    <!-- Short weekday, short month and day of month, e.g. "Sat, Nov 9" -->
-    <string name="date_weekday_month_day">%1$s, %2$s %3$d</string>
-    <!-- Short month and day of month, e.g. "Nov 11" -->
-    <string name="date_month_day">%1$s %2$d</string>
+    <!-- Short weekday, short month, day of month and year, e.g. "Sat, Nov 9, 2024" -->
+    <string name="date_weekday_month_day_year">%1$s, %2$s %3$d, %4$d</string>
+    <!-- Short month, day of month and year, e.g. "Nov 11, 2024" -->
+    <string name="date_month_day_year">%1$s %2$d, %3$d</string>
     <!-- Monday first, as kotlinx-datetime's DayOfWeek -->
     <string-array name="weekdays_short">
         <item>Mon</item>

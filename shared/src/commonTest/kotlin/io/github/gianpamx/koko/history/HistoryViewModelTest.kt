@@ -135,6 +135,7 @@ class HistoryViewModelTest {
       changes = listOf(
         ActivityChange(ActivityChangeKind.Date, from = "2024-11-08", to = "2024-11-09"),
         ActivityChange(ActivityChangeKind.Date, from = "2023-11-09", to = "2024-11-09"),
+        ActivityChange(ActivityChangeKind.Date, from = "someday", to = "2024-11-09"),
       ),
     )
     activity.entries.value = listOf(
@@ -163,8 +164,14 @@ class HistoryViewModelTest {
           Res.string.history_change_date,
           listOf(HistoryArg.Date(LocalDate(2024, 11, 8)), HistoryArg.Date(LocalDate(2024, 11, 9))),
         ),
-        // Dates are shown without the year, which is all that changed here.
-        HistoryText(Res.string.history_change_date, listOf(HistoryArg.Text("2023-11-09"), HistoryArg.Text("2024-11-09"))),
+        HistoryText(
+          Res.string.history_change_date,
+          listOf(HistoryArg.Date(LocalDate(2023, 11, 9)), HistoryArg.Date(LocalDate(2024, 11, 9))),
+        ),
+        HistoryText(
+          Res.string.history_change_date,
+          listOf(HistoryArg.Text("someday"), HistoryArg.Date(LocalDate(2024, 11, 9))),
+        ),
       ),
       edited.details,
     )

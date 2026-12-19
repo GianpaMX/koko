@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalMark, formatMoney, formatWeekdayMonthDay } from '../currencies';
+import { decimalMark, formatMoney } from '../currencies';
 import { initialsOf, parseMinorUnits, splitEqually } from '../kmp/bridge';
 import { imageFileName } from '../shareImage';
 
@@ -51,10 +51,6 @@ describe('formatting', () => {
     expect(money(-5, 'SEK', 'en-US')).toBe('-kr 0.05');
     expect(money(100, 'XYZ', 'en-US')).toBe('XYZ 1.00');
     expect(money(99999999999999, 'MXN', 'en-US')).toBe('$999,999,999,999.99');
-  });
-
-  it('formats dates without shifting them by time zone', () => {
-    expect(formatWeekdayMonthDay('2024-11-09')).toBe('Sat, Nov 9');
   });
 
   it('names shared images after the expense', () => {

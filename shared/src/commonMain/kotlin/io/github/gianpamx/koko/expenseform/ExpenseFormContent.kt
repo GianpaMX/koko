@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,7 +83,7 @@ import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
 import io.github.gianpamx.koko.designsystem.component.format
-import io.github.gianpamx.koko.designsystem.component.formatMonthDay
+import io.github.gianpamx.koko.designsystem.component.formatDate
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.currency_symbol_mxn
 import koko.shared.generated.resources.expense_form_add_payer
@@ -173,13 +176,7 @@ internal fun ExpenseFormContent(
         ExpenseIconButton(state.selectedIcon, state.icons, callbacks.onIconSelect)
         ExpenseNameField(state.name, callbacks.onNameChange, Modifier.weight(1f).focusRequester(nameFocus))
       }
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Bottom,
-      ) {
-        DateField(state.date, callbacks.onDateSelect, Modifier.weight(1f))
-        TotalBox(state.total, state.currencyCode, Modifier.weight(1f))
-      }
+      DateAndTotal(state, callbacks.onDateSelect)
       PayerSection(state, callbacks) { key -> amountFocus.getOrPut(key) { FocusRequester() } }
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
       ForWhomSection(state, callbacks)
@@ -244,26 +241,63 @@ private fun ExpenseNameField(name: String, onNameChange: (String) -> Unit, modif
   )
 }
 
-/** A read-only field showing "Nov 11"; tapping it opens a date picker. */
+/**
+ * The date and the total, half the width each. So the date is never cut off, its icon goes if there's
+ * no room for both, and with large text it takes a line of its own.
+ */
+@Composable
+private fun DateAndTotal(state: ExpenseFormState, onDateSelect: (LocalDate) -> Unit) {
+  val dateWidth = rememberTextMeasurer().measure(state.date.formatDate(), MaterialTheme.typography.bodyLarge).size.width
+  BoxWithConstraints {
+    val gap = 12.dp
+    val room = (maxWidth - gap) / 2 - with(LocalDensity.current) { dateWidth.toDp() }
+    if (room >= DateFieldPadding) {
+      Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Bottom) {
+        DateField(state.date, onDateSelect, Modifier.weight(1f), showIcon = room >= DateFieldPaddingWithIcon)
+        TotalBox(state.total, state.currencyCode, Modifier.weight(1f))
+      }
+    } else {
+      Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        DateField(state.date, onDateSelect, Modifier.fillMaxWidth())
+        TotalBox(state.total, state.currencyCode, Modifier.fillMaxWidth())
+      }
+    }
+  }
+}
+
+/** What [DateField] needs besides its text: an outlined field's padding, and a leading icon's space. */
+private val DateFieldPadding = 34.dp
+private val DateFieldPaddingWithIcon = 70.dp
+
+/** A read-only field showing "Nov 11, 2024"; tapping it opens a date picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateField(date: LocalDate, onDateSelect: (LocalDate) -> Unit, modifier: Modifier) {
+private fun DateField(
+  date: LocalDate,
+  onDateSelect: (LocalDate) -> Unit,
+  modifier: Modifier,
+  showIcon: Boolean = true,
+) {
   var picking by rememberSaveable { mutableStateOf(false) }
   val label = stringResource(Res.string.expense_form_date)
   Box(modifier) {
     OutlinedTextField(
-      value = date.formatMonthDay(),
+      value = date.formatDate(),
       onValueChange = {},
       modifier = Modifier.fillMaxWidth(),
       readOnly = true,
       singleLine = true,
       label = { Text(label) },
-      leadingIcon = {
-        Icon(
-          painter = painterResource(Res.drawable.ic_calendar_today),
-          contentDescription = null,
-          modifier = Modifier.size(20.dp),
-        )
+      leadingIcon = if (showIcon) {
+        {
+          Icon(
+            painter = painterResource(Res.drawable.ic_calendar_today),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+      } else {
+        null
       },
     )
     // A read-only text field swallows taps, so a transparent layer on top opens the picker. It

@@ -1,7 +1,7 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { ParticipantAvatar, SyncPendingIcon } from './components';
-import { formatWeekdayMonthDay } from './currencies';
 import { useI18n } from './i18n';
+import { useFormatDate } from './i18n/dates';
 import { useFormatMoney } from './settings';
 import { C } from './theme';
 import type { HistoryChange, HistoryItem, Money } from './types';
@@ -25,27 +25,30 @@ export function dayOf(item: HistoryItem): string {
   return isoDay(new Date(syncedAt(item) ?? item.at));
 }
 
-/** Writes a YYYY-MM-DD day as "Today", "Yesterday" or "Fri, Nov 8". */
+/** Writes a YYYY-MM-DD day as "Today", "Yesterday" or "Fri, Nov 8, 2024". */
 export function useFormatDay(): (day: string) => string {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
+  const { weekdayDate } = useFormatDate();
   const now = new Date();
   const today = isoDay(now);
   const yesterday = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   return (day) => {
     if (day === today) return t('history_today');
     if (day === yesterday) return t('history_yesterday');
-    return formatWeekdayMonthDay(day, ta('weekdays_short'), ta('months_short'));
+    return weekdayDate(day);
   };
 }
 
 /** Who did what, and what changed, a line each. */
 function useDescribe(): (item: HistoryItem, ofExpense: boolean) => { title: string; details: string[] } {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
+  const { weekdayDate } = useFormatDate();
   const formatMoney = useFormatMoney();
   const text = (value: string | null) => value || t('history_nothing');
   const person = (name: string | null | undefined) => name ?? t('history_someone');
   const money = (value: Money | null) => (value ? formatMoney(value.minorUnits, value.currency) : text(null));
-  const day = (iso: string) => formatWeekdayMonthDay(iso, ta('weekdays_short'), ta('months_short'));
+  // As it's stored if it can't be read.
+  const day = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? weekdayDate(value) : text(value));
 
   const describeChange = (change: HistoryChange): string => {
     const { from, to } = change;
@@ -59,10 +62,7 @@ function useDescribe(): (item: HistoryItem, ofExpense: boolean) => { title: stri
       case 'Currency':
         return t('history_change_currency', text(from), text(to));
       case 'Date':
-        // Dates are written without the year, so they're left as they're stored when that's what changed.
-        return from && to && from.slice(0, 4) === to.slice(0, 4)
-          ? t('history_change_date', day(from), day(to))
-          : t('history_change_date', text(from), text(to));
+        return t('history_change_date', day(from), day(to));
       case 'Total':
         return t('history_change_total', money(change.fromAmount), money(change.toAmount));
       case 'Payer':

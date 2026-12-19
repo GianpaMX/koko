@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -70,7 +71,7 @@ import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ParticipantChip
 import io.github.gianpamx.koko.designsystem.component.SyncPendingIcon
 import io.github.gianpamx.koko.designsystem.component.format
-import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
+import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel.Tab
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.sharing.ShareResult
@@ -535,12 +536,9 @@ private fun ExpenseRow(expense: GroupDetailViewModel.ExpenseItem, onClick: () ->
         )
         if (expense.isPending) SyncPendingIcon()
       }
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      DateAndLegend {
         Text(
-          text = expense.date.formatWeekdayMonthDay(),
+          text = expense.date.formatWeekdayDate(),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -556,6 +554,31 @@ private fun ExpenseRow(expense: GroupDetailViewModel.ExpenseItem, onClick: () ->
       ),
       color = MaterialTheme.colorScheme.onSurface,
     )
+  }
+}
+
+/** A date, a dot and a legend in a line, or the legend below the date, without the dot, if it doesn't fit. */
+@Composable
+private fun DateAndLegend(content: @Composable () -> Unit) {
+  Layout(content) { measurables, constraints ->
+    val (date, dot, legend) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+    val gap = 8.dp.roundToPx()
+    val dotX = date.width + gap
+    val legendX = dotX + dot.width + gap
+    if (legendX + legend.width <= constraints.maxWidth) {
+      val height = maxOf(date.height, legend.height)
+      layout(legendX + legend.width, height) {
+        date.placeRelative(0, (height - date.height) / 2)
+        dot.placeRelative(dotX, (height - dot.height) / 2)
+        legend.placeRelative(legendX, (height - legend.height) / 2)
+      }
+    } else {
+      val legendY = date.height + 4.dp.roundToPx()
+      layout(maxOf(date.width, legend.width), legendY + legend.height) {
+        date.placeRelative(0, 0)
+        legend.placeRelative(0, legendY)
+      }
+    }
   }
 }
 

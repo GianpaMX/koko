@@ -457,7 +457,7 @@ private fun TextStyle.printed(weight: FontWeight = FontWeight.Normal) =
 private fun ReceiptPreviewContent() {
   Surface {
     ReceiptPage {
-      ReceiptHeader("Taxi", "Fri, Nov 8") {
+      ReceiptHeader("Taxi", "Fri, Nov 8, 2024") {
         ReceiptAvatar(Avatar("AL", Color(0xFFFFD8E4), Color(0xFF3E001D)), size = 52.dp)
       }
       ReceiptDivider()

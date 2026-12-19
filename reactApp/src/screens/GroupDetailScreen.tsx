@@ -42,7 +42,6 @@ import {
 import {
   currencyNameKey,
   firstNameOf,
-  formatWeekdayMonthDay,
 } from '../currencies';
 import {
   addMeParticipant,
@@ -60,6 +59,7 @@ import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
 import { useI18n, type Translate } from '../i18n';
+import { useFormatDate } from '../i18n/dates';
 
 function joinNames(names: string[], t: Translate): string {
   if (names.length === 0) return '';
@@ -153,6 +153,9 @@ function ExpenseLegend({
   );
 }
 
+/** The dot between an expense's date and its legend, with 8px on each side. */
+const DOT_GUTTER = 19;
+
 function ExpensesTab({
   expenses,
   participants,
@@ -165,7 +168,8 @@ function ExpensesTab({
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const formatMoney = useFormatMoney();
-  const { t, ta } = useI18n();
+  const { weekdayDate } = useFormatDate();
+  const { t } = useI18n();
   const lastId = expenses.at(-1)?.id;
   const previousLast = useRef<string | undefined>(lastId);
 
@@ -234,12 +238,18 @@ function ExpensesTab({
               </Typography>
               {expense.syncStatus === 'Pending' && <SyncPendingIcon />}
             </Box>
-            <Box display="flex" alignItems="center" gap={1} minWidth={0}>
-              <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, flexShrink: 0 }}>
-                {formatWeekdayMonthDay(expense.date, ta('weekdays_short'), ta('months_short'))}
-              </Typography>
-              <Box sx={{ width: 3, height: 3, borderRadius: '50%', backgroundColor: C.onSurfaceVariant, flexShrink: 0 }} />
-              <ExpenseLegend expense={expense} participants={participants} />
+            {/* If the legend doesn't fit beside the date it goes below. The dot is in a gutter before
+                it, which is cut off at the start of a line. */}
+            <Box overflow="hidden">
+              <Box display="flex" flexWrap="wrap" alignItems="center" rowGap="4px" ml={`-${DOT_GUTTER}px`}>
+                <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, pl: `${DOT_GUTTER}px` }}>
+                  {weekdayDate(expense.date)}
+                </Typography>
+                <Box display="flex" alignItems="center">
+                  <Box sx={{ width: 3, height: 3, mx: 1, borderRadius: '50%', backgroundColor: C.onSurfaceVariant }} />
+                  <ExpenseLegend expense={expense} participants={participants} />
+                </Box>
+              </Box>
             </Box>
           </Box>
           <Typography

@@ -29,7 +29,6 @@ import {
 } from '../components';
 import {
   currencySymbol,
-  formatMonthDay,
   todayIso,
 } from '../currencies';
 import {
@@ -47,6 +46,7 @@ import { useDecimalMark, useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { DecimalMark, Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
 import { useI18n } from '../i18n';
+import { useFormatDate } from '../i18n/dates';
 
 interface FormPayer {
   key: number;
@@ -96,9 +96,9 @@ function toDraft(values: ExpenseFormValues): ExpenseDraftInput {
 }
 
 function DateField({ date, onChange }: { date: string; onChange: (date: string) => void }) {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const monthDay = formatMonthDay(date, ta('months_short'));
+  const dateText = useFormatDate().date(date);
   const openPicker = () => {
     const input = inputRef.current;
     if (!input) return;
@@ -116,19 +116,20 @@ function DateField({ date, onChange }: { date: string; onChange: (date: string) 
   return (
     <ButtonBase
       component="div"
-      aria-label={`${t('expense_form_date')}: ${monthDay}`}
+      aria-label={`${t('expense_form_date')}: ${dateText}`}
       onClick={openPicker}
-      sx={{ position: 'relative', flex: 1, borderRadius: '16px' }}
+      // Never too narrow for the date, which the icon makes room for.
+      sx={{ position: 'relative', flex: 1, minWidth: 136, containerType: 'inline-size', borderRadius: '16px' }}
     >
       <TextField
         fullWidth
         label={t('expense_form_date')}
-        value={monthDay}
+        value={dateText}
         inputProps={{ tabIndex: -1 }}
         InputProps={{
           readOnly: true,
           startAdornment: (
-            <InputAdornment position="start">
+            <InputAdornment position="start" sx={{ '@container (max-width: 155px)': { display: 'none' } }}>
               <CalendarTodayOutlinedIcon sx={{ fontSize: 20 }} />
             </InputAdornment>
           ),

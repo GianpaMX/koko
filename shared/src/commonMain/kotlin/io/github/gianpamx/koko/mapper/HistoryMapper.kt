@@ -136,16 +136,7 @@ class HistoryMapper(
       ActivityChangeKind.Description -> text(Res.string.history_change_description, from, to)
       ActivityChangeKind.Icon -> text(Res.string.history_change_icon)
       ActivityChangeKind.Currency -> text(Res.string.history_change_currency, from, to)
-      ActivityChangeKind.Date -> {
-        val before = change.from?.let(LocalDate::parseOrNull)
-        val after = change.to?.let(LocalDate::parseOrNull)
-        // Dates are written without the year, so they're left as they're stored when that's what changed.
-        if (before == null || after == null || before.year != after.year) {
-          text(Res.string.history_change_date, from, to)
-        } else {
-          text(Res.string.history_change_date, HistoryArg.Date(before), HistoryArg.Date(after))
-        }
-      }
+      ActivityChangeKind.Date -> text(Res.string.history_change_date, date(change.from), date(change.to))
       ActivityChangeKind.Total ->
         text(Res.string.history_change_total, amount(change.fromAmount), amount(change.toAmount))
       ActivityChangeKind.Payer ->
@@ -160,6 +151,9 @@ class HistoryMapper(
   }
 
   private fun text(resource: StringResource, vararg args: HistoryArg) = HistoryText(resource, args.toList())
+
+  /** As it's stored if it can't be read. */
+  private fun date(date: String?): HistoryArg = date?.let(LocalDate::parseOrNull)?.let(HistoryArg::Date) ?: text(date)
 
   private fun text(text: String?): HistoryArg =
     if (text.isNullOrEmpty()) HistoryArg.Resource(Res.string.history_nothing) else HistoryArg.Text(text)

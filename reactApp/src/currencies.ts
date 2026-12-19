@@ -106,30 +106,6 @@ export function todayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function dateParts(iso: string): { y: number; m: number; d: number } {
-  const [y, m, d] = iso.split('-').map(Number);
-  return { y, m, d };
-}
-
-export function formatWeekdayMonthDay(
-  iso: string,
-  weekdays: readonly string[] = WEEKDAYS,
-  months: readonly string[] = MONTHS,
-): string {
-  const { y, m, d } = dateParts(iso);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  const weekday = weekdays[(date.getUTCDay() + 6) % 7] ?? '';
-  return `${weekday}, ${months[m - 1] ?? ''} ${d}`;
-}
-
-export function formatMonthDay(iso: string, months: readonly string[] = MONTHS): string {
-  const { m, d } = dateParts(iso);
-  return `${months[m - 1] ?? ''} ${d}`;
-}
-
 export const AVATAR_COLORS: Record<AvatarColorName, { container: string; content: string }> = {
   Pink: { container: '#FFD8E4', content: '#3E001D' },
   Blue: { container: '#D3E3FD', content: '#041E49' },

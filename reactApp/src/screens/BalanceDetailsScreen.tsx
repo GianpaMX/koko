@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { Box } from '@mui/material';
 import { LoadingState, ParticipantAvatar } from '../components';
-import { formatWeekdayMonthDay } from '../currencies';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
+import { useFormatDate } from '../i18n/dates';
 import { observeBalanceDetails } from '../kmp/bridge';
 import {
   ReceiptDivider,
@@ -28,7 +28,8 @@ function BalanceReceipt({
   onExpenseClick?: (expenseId: string) => void;
 }) {
   const formatMoney = useFormatMoney();
-  const { t, ta } = useI18n();
+  const { weekdayDate } = useFormatDate();
+  const { t } = useI18n();
   const { group, participant, balance, paid, shares, settled } = details;
   const money = (minorUnits: number) => formatMoney(minorUnits, group.currency);
   const net = balance.net.minorUnits;
@@ -46,8 +47,7 @@ function BalanceReceipt({
       onClick={onExpenseClick && (() => onExpenseClick(expense.id))}
     />
   );
-  const dateOf = ({ expense }: BalanceExpense) =>
-    formatWeekdayMonthDay(expense.date, ta('weekdays_short'), ta('months_short'));
+  const dateOf = ({ expense }: BalanceExpense) => weekdayDate(expense.date);
 
   return (
     <>

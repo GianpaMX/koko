@@ -51,6 +51,7 @@ Rules behind it:
 - **Behavior and data** are in the `<script type="text/x-dc">` block, in `renderVals()`: state, sample data (`groupsData()`), derived values (`balances()` computes totals, shares, net and the settle-up moves) and event handlers.
 - `<sc-for>` is a list, and `<sc-if>` is conditional content (dialogs, enabled/disabled buttons, compact vs full layout).
 - `<dc-import name="X" prop="…">` embeds screen X with those options: treat it as "show screen X here, with these arguments" (for example a dialog, or the detail pane).
+- Dates include the year, everywhere: "Sat, Nov 9, 2024", and "Nov 9, 2024" in the date field. The mockups leave it out.
 - Icons are Material Symbols Outlined, referenced by name. UI font: Roboto Flex. Use the M3 type scale where the px values match a role.
 
 ### Navigation

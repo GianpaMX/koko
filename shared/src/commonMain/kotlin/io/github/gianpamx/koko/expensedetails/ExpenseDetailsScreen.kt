@@ -32,7 +32,7 @@ import io.github.gianpamx.koko.designsystem.component.ReceiptSharing
 import io.github.gianpamx.koko.designsystem.component.ReceiptTotal
 import io.github.gianpamx.koko.designsystem.component.ReceiptTotalDivider
 import io.github.gianpamx.koko.designsystem.component.format
-import io.github.gianpamx.koko.designsystem.component.formatWeekdayMonthDay
+import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.designsystem.component.rememberReceiptSharing
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Expense
@@ -119,7 +119,7 @@ private fun ExpenseHistory(history: List<HistoryEntry>) {
 
 @Composable
 private fun ExpenseReceipt(details: ExpenseDetailsViewModel.Details) {
-  ReceiptHeader(title = details.name, subtitle = details.date.formatWeekdayMonthDay()) {
+  ReceiptHeader(title = details.name, subtitle = details.date.formatWeekdayDate()) {
     IconTile(
       icon = painterResource(details.icon),
       size = 52.dp,
