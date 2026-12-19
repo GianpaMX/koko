@@ -84,40 +84,6 @@ export function formatMoney(minorUnits: number, currencyCode: string): string {
   return `${negative ? '−' : ''}${symbol}${separator}${major}.${minor}`;
 }
 
-const MAX_WHOLE_DIGITS = 12;
-const AMOUNT_PATTERN = /^(\d{1,12}(\.\d{0,2})?|\.\d{1,2})$/;
-
-export function filterAmountInput(text: string): string | null {
-  const kept = text.replace(/[^0-9.]/g, '');
-  if ((kept.match(/\./g)?.length ?? 0) > 1) return null;
-  if (kept.slice(kept.indexOf('.') + 1).length > 2 && kept.includes('.')) return null;
-  if (kept.split('.')[0].length > MAX_WHOLE_DIGITS) return null;
-  return kept;
-}
-
-export function parseMinorUnits(text: string): number | null {
-  const plain = text.replace(/,/g, '');
-  if (!AMOUNT_PATTERN.test(plain)) return null;
-  const whole = plain.includes('.') ? plain.slice(0, plain.indexOf('.')).trim() || '0' : plain;
-  const decimals = (plain.split('.')[1] ?? '').padEnd(2, '0');
-  return Number(whole) * 100 + Number(decimals);
-}
-
-export function formatAmountInput(minorUnits: number): string {
-  return `${Math.floor(minorUnits / 100)}.${String(minorUnits % 100).padStart(2, '0')}`;
-}
-
-export function groupAmount(text: string): string {
-  const dot = text.indexOf('.');
-  const wholeLength = dot < 0 ? text.length : dot;
-  let result = '';
-  for (let i = 0; i < text.length; i++) {
-    if (i > 0 && i < wholeLength && (wholeLength - i) % 3 === 0) result += ',';
-    result += text[i];
-  }
-  return result;
-}
-
 export function todayIso(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -171,13 +137,6 @@ export const AVATAR_COLOR_ORDER: AvatarColorName[] = [
   'Red',
   'Gray',
 ];
-
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '';
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
 
 export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? '';

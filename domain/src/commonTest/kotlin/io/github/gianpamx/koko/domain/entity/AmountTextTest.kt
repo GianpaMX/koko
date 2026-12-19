@@ -1,4 +1,4 @@
-package io.github.gianpamx.koko.expenseform
+package io.github.gianpamx.koko.domain.entity
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

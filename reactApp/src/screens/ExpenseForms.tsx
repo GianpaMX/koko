@@ -29,22 +29,21 @@ import {
 } from '../components';
 import {
   currencySymbol,
-  filterAmountInput,
-  firstNameOf,
-  formatAmountInput,
   formatMoney,
   formatMonthDay,
-  groupAmount,
-  initialsOf,
-  parseMinorUnits,
   todayIso,
 } from '../currencies';
 import {
   createExpense,
   deleteExpense,
   errorMessage,
+  filterAmountInput,
+  formatAmountInput,
   getExpenseForEdit,
   getGroup,
+  groupAmount,
+  parseMinorUnits,
+  splitEqually,
   updateExpense,
 } from '../kmp/bridge';
 import { C } from '../theme';
@@ -72,14 +71,9 @@ function totalOf(values: ExpenseFormValues): number {
 
 function sharesOf(values: ExpenseFormValues, total: number): Map<string, number> {
   const checked = values.group.participants.filter((p) => values.checkedIds.includes(p.id));
-  const shares = new Map<string, number>();
-  if (checked.length === 0) return shares;
-  const base = Math.floor(total / checked.length);
-  const leftover = total % checked.length;
-  checked.forEach((participant, index) => {
-    shares.set(participant.id, base + (index < leftover ? 1 : 0));
-  });
-  return shares;
+  if (checked.length === 0) return new Map();
+  const shares = splitEqually(total, checked.length);
+  return new Map(checked.map((participant, index) => [participant.id, shares[index]]));
 }
 
 function toDraft(values: ExpenseFormValues): ExpenseDraftInput {

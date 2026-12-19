@@ -7,9 +7,9 @@ import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.GetGroup
+import io.github.gianpamx.koko.domain.entity.filterAmountInput
 import io.github.gianpamx.koko.expenseform.ExpenseForm
 import io.github.gianpamx.koko.expenseform.ExpenseFormState
-import io.github.gianpamx.koko.expenseform.filterAmountInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

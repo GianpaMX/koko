@@ -47,6 +47,12 @@ interface RawBridge {
   resetInviteLink(groupId: string): Promise<void>;
   buildJoinLink(groupId: string, inviteToken: string): string;
   inviteIn(text: string): string;
+  splitEqually(minorUnits: number, parts: number): number[];
+  initialsOf(name: string): string;
+  filterAmountInput(text: string): string | null | undefined;
+  parseMinorUnits(text: string): number | null | undefined;
+  formatAmountInput(minorUnits: number): string;
+  groupAmount(text: string): string;
   getDefaultCurrency(): string;
   setDefaultCurrency(code: string): Promise<void>;
   getThemePreference(): string;
@@ -185,6 +191,34 @@ export function getThemePreference(): ThemePreference {
 
 export function setThemePreference(preference: ThemePreference): Promise<void> {
   return raw.setThemePreference(preference);
+}
+
+/** Equal shares of [minorUnits] in order; cents left over go one each to the first shares. */
+export function splitEqually(minorUnits: number, parts: number): number[] {
+  return raw.splitEqually(minorUnits, parts);
+}
+
+export function initialsOf(name: string): string {
+  return raw.initialsOf(name);
+}
+
+/** What an amount field keeps of [text], or null to refuse the edit. */
+export function filterAmountInput(text: string): string | null {
+  return raw.filterAmountInput(text) ?? null;
+}
+
+/** Null if [text] isn't an amount. */
+export function parseMinorUnits(text: string): number | null {
+  return raw.parseMinorUnits(text) ?? null;
+}
+
+export function formatAmountInput(minorUnits: number): string {
+  return raw.formatAmountInput(minorUnits);
+}
+
+/** [text] with commas between its thousands. */
+export function groupAmount(text: string): string {
+  return raw.groupAmount(text);
 }
 
 /** [onError] means the subscription is over; subscribe again to retry. */

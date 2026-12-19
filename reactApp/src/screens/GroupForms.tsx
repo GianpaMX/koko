@@ -35,18 +35,18 @@ import {
   DEFAULT_CURRENCY,
   currencyNameKey,
   firstNameOf,
-  initialsOf,
 } from '../currencies';
 import {
+  createGroup,
   deleteGroup,
   errorMessage,
   getGroupForEdit,
+  initialsOf,
   observeGroupMembers,
   removeMember,
   resetInviteLink,
   updateGroup,
 } from '../kmp/bridge';
-import { createGroup } from '../kmp/bridge';
 import { C } from '../theme';
 import type { AvatarColorName, GroupIcon, GroupMember } from '../types';
 import { useI18n, type MessageKey } from '../i18n';

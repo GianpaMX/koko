@@ -5,6 +5,11 @@ package io.github.gianpamx.koko.bridge
 import io.github.gianpamx.koko.di.dataModule
 import io.github.gianpamx.koko.di.domainModule
 import io.github.gianpamx.koko.domain.entity.ThemePreference
+import io.github.gianpamx.koko.domain.entity.filterAmountInput as filterAmountInputRule
+import io.github.gianpamx.koko.domain.entity.formatAmountInput as formatAmountInputRule
+import io.github.gianpamx.koko.domain.entity.groupAmount as groupAmountRule
+import io.github.gianpamx.koko.domain.entity.initialsOf as initialsOfRule
+import io.github.gianpamx.koko.domain.entity.parseMinorUnits as parseMinorUnitsRule
 import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
@@ -198,6 +203,28 @@ fun getThemePreference(): String = koin().get<GetThemePreference>()().name
 suspend fun setThemePreference(preference: String) {
   koin().get<SetThemePreference>()(ThemePreference.valueOf(preference))
 }
+
+// ---- Rules the forms apply as the user types ----
+
+/** Equal shares of [minorUnits], in order; see [Money.splitEqually]. */
+@JsExport
+fun splitEqually(minorUnits: Double, parts: Int): Array<Double> =
+  Money(minorUnits.toLong(), "").splitEqually(parts).map { it.minorUnits.toDouble() }.toTypedArray()
+
+@JsExport
+fun initialsOf(name: String): String = initialsOfRule(name)
+
+@JsExport
+fun filterAmountInput(text: String): String? = filterAmountInputRule(text)
+
+@JsExport
+fun parseMinorUnits(text: String): Double? = parseMinorUnitsRule(text)?.toDouble()
+
+@JsExport
+fun formatAmountInput(minorUnits: Double): String = formatAmountInputRule(minorUnits.toLong())
+
+@JsExport
+fun groupAmount(text: String): String = groupAmountRule(text)
 
 // ---- Links ----
 

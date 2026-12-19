@@ -8,10 +8,10 @@ import { ExpenseIconGlyph, IconTile, KokoLogo, LoadingState, ParticipantAvatar, 
 import { formatMoney, formatWeekdayMonthDay } from '../currencies';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
-import { observeExpenseDetails } from '../kmp/bridge';
+import { observeExpenseDetails, splitEqually } from '../kmp/bridge';
 import { imageFileName, shareImage } from '../shareImage';
 import { C, themeCssVariables } from '../theme';
-import type { ExpenseDetails, Group, Participant } from '../types';
+import type { ExpenseDetails, Participant } from '../types';
 
 const LIGHT_THEME_STYLE = themeCssVariables('light') as CSSProperties;
 
@@ -19,18 +19,6 @@ async function renderTicket(node: HTMLElement): Promise<Blob> {
   const blob = await toBlob(node, { pixelRatio: 3 });
   if (!blob) throw new Error('Could not render ticket image');
   return blob;
-}
-
-function sharesOf(group: Group, beneficiaryIds: string[], total: number): Map<string, number> {
-  const beneficiaries = group.participants.filter((participant) => beneficiaryIds.includes(participant.id));
-  const shares = new Map<string, number>();
-  if (beneficiaries.length === 0) return shares;
-  const base = Math.floor(total / beneficiaries.length);
-  const leftover = total % beneficiaries.length;
-  beneficiaries.forEach((participant, index) => {
-    shares.set(participant.id, base + (index < leftover ? 1 : 0));
-  });
-  return shares;
 }
 
 function PersonLine({
@@ -113,8 +101,11 @@ function TicketCard({ details }: { details: ExpenseDetails }) {
     const participant = participantsById.get(payer.participantId);
     return participant ? [{ participant, amount: payer.amount }] : [];
   });
-  const beneficiaries = group.participants.filter((participant) => expense.beneficiaryIds.includes(participant.id));
-  const shares = sharesOf(group, expense.beneficiaryIds, expense.total.minorUnits);
+  const shares = splitEqually(expense.total.minorUnits, expense.beneficiaryIds.length);
+  const beneficiaries = expense.beneficiaryIds.flatMap((id, index) => {
+    const participant = participantsById.get(id);
+    return participant ? [{ participant, amount: shares[index] }] : [];
+  });
   const currency = expense.total.currency;
 
   return (
@@ -190,14 +181,14 @@ function TicketCard({ details }: { details: ExpenseDetails }) {
               {t('expense_details_split_between')}
             </Typography>
             <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              {tn('expense_form_split_between', beneficiaries.length, beneficiaries.length)}
+              {tn('expense_form_split_between', shares.length, shares.length)}
             </Typography>
           </Box>
-          {beneficiaries.map((participant) => (
+          {beneficiaries.map(({ participant, amount }) => (
             <PersonLine
               key={participant.id}
               participant={participant}
-              amount={formatMoney(shares.get(participant.id) ?? 0, currency)}
+              amount={formatMoney(amount, currency)}
             />
           ))}
         </Box>
