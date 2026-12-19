@@ -5,13 +5,22 @@ import kotlinx.datetime.LocalDate
 /** Icons an expense can use. The UI layer maps each one to an actual drawable. */
 enum class ExpenseIcon {
   Receipt,
-  Ticket,
-  Drinks,
-  Gas,
   Restaurant,
-  Lodging,
+  Coffee,
+  Drinks,
   Groceries,
+  Lodging,
   Travel,
+  Transit,
+  Taxi,
+  Car,
+  Gas,
+  Parking,
+  Ticket,
+  Movies,
+  Music,
+  Party,
+  Sports,
 }
 
 /** Someone who paid [amount] towards an expense. */

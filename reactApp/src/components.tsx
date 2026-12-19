@@ -29,6 +29,12 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import LocalBarOutlinedIcon from '@mui/icons-material/LocalBarOutlined';
 import LocalGasStationOutlinedIcon from '@mui/icons-material/LocalGasStationOutlined';
 import BedOutlinedIcon from '@mui/icons-material/BedOutlined';
+import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined';
+import TrainOutlinedIcon from '@mui/icons-material/TrainOutlined';
+import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
+import LocalParkingOutlinedIcon from '@mui/icons-material/LocalParkingOutlined';
+import MovieOutlinedIcon from '@mui/icons-material/MovieOutlined';
+import MusicNoteOutlinedIcon from '@mui/icons-material/MusicNoteOutlined';
 import { AVATAR_COLORS } from './currencies';
 import type { AvatarColorName, ExpenseIcon, GroupIcon, Participant } from './types';
 import { C } from './theme';
@@ -134,13 +140,22 @@ const GROUP_ICONS: Record<GroupIcon, SvgIconComponent> = {
 
 const EXPENSE_ICONS: Record<ExpenseIcon, SvgIconComponent> = {
   Receipt: ReceiptLongOutlinedIcon,
-  Ticket: ConfirmationNumberOutlinedIcon,
-  Drinks: LocalBarOutlinedIcon,
-  Gas: LocalGasStationOutlinedIcon,
   Restaurant: RestaurantOutlinedIcon,
-  Lodging: BedOutlinedIcon,
+  Coffee: LocalCafeOutlinedIcon,
+  Drinks: LocalBarOutlinedIcon,
   Groceries: ShoppingCartOutlinedIcon,
+  Lodging: BedOutlinedIcon,
   Travel: FlightOutlinedIcon,
+  Transit: TrainOutlinedIcon,
+  Taxi: LocalTaxiOutlinedIcon,
+  Car: DirectionsCarOutlinedIcon,
+  Gas: LocalGasStationOutlinedIcon,
+  Parking: LocalParkingOutlinedIcon,
+  Ticket: ConfirmationNumberOutlinedIcon,
+  Movies: MovieOutlinedIcon,
+  Music: MusicNoteOutlinedIcon,
+  Party: CelebrationOutlinedIcon,
+  Sports: SportsTennisOutlinedIcon,
 };
 
 export function GroupIconGlyph({ icon, fontSize = 28 }: { icon: GroupIcon; fontSize?: number }) {
@@ -166,13 +181,22 @@ export const GROUP_ICON_OPTIONS: { key: GroupIcon; labelKey: MessageKey }[] = [
 
 export const EXPENSE_ICON_OPTIONS: { key: ExpenseIcon; labelKey: MessageKey }[] = [
   { key: 'Receipt', labelKey: 'expense_icon_general' },
-  { key: 'Ticket', labelKey: 'expense_icon_tickets' },
-  { key: 'Drinks', labelKey: 'expense_icon_drinks' },
-  { key: 'Gas', labelKey: 'expense_icon_gas' },
   { key: 'Restaurant', labelKey: 'expense_icon_food' },
-  { key: 'Lodging', labelKey: 'expense_icon_lodging' },
+  { key: 'Coffee', labelKey: 'expense_icon_coffee' },
+  { key: 'Drinks', labelKey: 'expense_icon_drinks' },
   { key: 'Groceries', labelKey: 'expense_icon_groceries' },
+  { key: 'Lodging', labelKey: 'expense_icon_lodging' },
   { key: 'Travel', labelKey: 'expense_icon_travel' },
+  { key: 'Transit', labelKey: 'expense_icon_transit' },
+  { key: 'Taxi', labelKey: 'expense_icon_taxi' },
+  { key: 'Car', labelKey: 'expense_icon_car' },
+  { key: 'Gas', labelKey: 'expense_icon_gas' },
+  { key: 'Parking', labelKey: 'expense_icon_parking' },
+  { key: 'Ticket', labelKey: 'expense_icon_tickets' },
+  { key: 'Movies', labelKey: 'expense_icon_movies' },
+  { key: 'Music', labelKey: 'expense_icon_music' },
+  { key: 'Party', labelKey: 'expense_icon_party' },
+  { key: 'Sports', labelKey: 'expense_icon_sports' },
 ];
 
 export function IconTile({

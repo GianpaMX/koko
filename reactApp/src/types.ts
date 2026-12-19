@@ -16,13 +16,22 @@ export type GroupIcon =
 
 export type ExpenseIcon =
   | 'Receipt'
-  | 'Ticket'
-  | 'Drinks'
-  | 'Gas'
   | 'Restaurant'
-  | 'Lodging'
+  | 'Coffee'
+  | 'Drinks'
   | 'Groceries'
-  | 'Travel';
+  | 'Lodging'
+  | 'Travel'
+  | 'Transit'
+  | 'Taxi'
+  | 'Car'
+  | 'Gas'
+  | 'Parking'
+  | 'Ticket'
+  | 'Movies'
+  | 'Music'
+  | 'Party'
+  | 'Sports';
 
 export type AvatarColorName =
   | 'Pink'

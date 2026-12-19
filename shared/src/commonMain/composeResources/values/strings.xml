@@ -195,6 +195,15 @@
     <string name="expense_icon_lodging">Lodging</string>
     <string name="expense_icon_groceries">Groceries</string>
     <string name="expense_icon_travel">Travel</string>
+    <string name="expense_icon_coffee">Coffee</string>
+    <string name="expense_icon_transit">Train and bus</string>
+    <string name="expense_icon_taxi">Taxi</string>
+    <string name="expense_icon_car">Car</string>
+    <string name="expense_icon_parking">Parking</string>
+    <string name="expense_icon_movies">Movies</string>
+    <string name="expense_icon_music">Music</string>
+    <string name="expense_icon_party">Party</string>
+    <string name="expense_icon_sports">Sports</string>
     <!-- Short weekday, short month and day of month, e.g. "Sat, Nov 9" -->
     <string name="date_weekday_month_day">%1$s, %2$s %3$d</string>
     <!-- Short month and day of month, e.g. "Nov 11" -->

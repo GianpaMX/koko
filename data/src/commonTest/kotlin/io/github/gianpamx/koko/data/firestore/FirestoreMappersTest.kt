@@ -143,6 +143,13 @@ class FirestoreMappersTest {
   }
 
   @Test
+  fun everyExpenseIconIsReadAsItWasStored() {
+    ExpenseIcon.entries.forEach { icon ->
+      assertEquals(icon, mezcal.copy(icon = icon).toDocument().toExpense("mezcal").icon)
+    }
+  }
+
+  @Test
   fun unknownIconsAndColorsFallBackToADefault() {
     assertEquals(GroupIcon.Landscape, oaxaca.toDocument(0, ownerUid = "owner", inviteToken = "token").copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
     assertEquals(AvatarColor.Pink, ParticipantDocument("Ana", "Teal").toParticipant("ana").color)

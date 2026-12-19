@@ -250,6 +250,17 @@ it('reads a decimal comma and saves it', async () => {
   expect(vi.mocked(bridge.createExpense).mock.calls[0][0].payers).toEqual([{ participantId: 'ana', minorUnits: 1250 }]);
 });
 
+it('saves the icon picked from the menu', async () => {
+  const user = open('/groups/oaxaca/expenses/new');
+  await user.type(await amountField(), '80');
+  await user.type(screen.getByRole('textbox', { name: 'Expense name' }), 'Ride home');
+  await user.click(screen.getByRole('button', { name: 'Change expense icon' }));
+  expect(screen.getAllByRole('menuitem').length).toBe(17);
+  await user.click(screen.getByRole('menuitem', { name: 'Taxi' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(vi.mocked(bridge.createExpense).mock.calls.at(-1)?.[0].icon).toBe('Taxi');
+});
+
 it('marks an amount it cannot read and blocks saving until it is fixed', async () => {
   vi.mocked(bridge.getNumberLocale).mockReturnValue('German');
   const user = open('/groups/oaxaca/expenses/new');
