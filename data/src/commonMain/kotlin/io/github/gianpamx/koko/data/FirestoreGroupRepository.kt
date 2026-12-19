@@ -15,6 +15,7 @@ import io.github.gianpamx.koko.data.firestore.ParticipantDocument
 import io.github.gianpamx.koko.data.firestore.combineAll
 import io.github.gianpamx.koko.data.firestore.groupCollection
 import io.github.gianpamx.koko.data.firestore.groupsFrom
+import io.github.gianpamx.koko.data.firestore.isGoneFromServer
 import io.github.gianpamx.koko.data.firestore.isPermissionDenied
 import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
@@ -37,13 +38,18 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /**
  * Groups in [FirestoreCollections.Groups], each with its participants in its own
@@ -220,24 +226,51 @@ class FirestoreGroupRepository(
 
   /**
    * Group [id] and its participants, again whenever any of them changes (pending → synced
-   * included); null while the group doesn't exist.
+   * included); null while the group doesn't exist. Once the server says it's gone for this device,
+   * [forget]s it.
    */
-  private fun observeGroupParts(id: String): Flow<GroupParts?> =
-    groups.document(id).snapshots(includeMetadataChanges = true)
-      .map { snapshot -> snapshot.takeIf { it.exists }?.let { it.data<GroupDocument>() to it.syncStatus } }
-      // Metadata-only changes (e.g. leaving the cache) don't restart the participants' listener.
-      .distinctUntilChanged()
-      .flatMapLatest { found ->
-        val (document, groupStatus) = found ?: return@flatMapLatest flowOf(null)
-        participantsOf(id).snapshotsWithSyncStatus.map { snapshot ->
-          val participants = snapshot.documents
-          val pending = groupStatus == SyncStatus.Pending || participants.any { it.syncStatus == SyncStatus.Pending }
-          GroupParts(id, document, participants.toParticipants(), if (pending) SyncStatus.Pending else SyncStatus.Synced)
+  private fun observeGroupParts(id: String): Flow<GroupParts?> = flow {
+    var wasRefused = false
+    emitAll(
+      groups.document(id).snapshots(includeMetadataChanges = true)
+        // Each retry after a refusal starts with what's in the cache, which would bring back a group
+        // that's gone. From then on only the server counts, and what this device just wrote.
+        .filterNot { wasRefused && it.metadata.isFromCache && !it.metadata.hasPendingWrites }
+        .onEach { if (it.isGoneFromServer) forget(id) }
+        .map { snapshot -> snapshot.takeIf { it.exists }?.let { it.data<GroupDocument>() to it.syncStatus } }
+        // Metadata-only changes (e.g. leaving the cache) don't restart the participants' listener.
+        .distinctUntilChanged()
+        .flatMapLatest { found ->
+          val (document, groupStatus) = found ?: return@flatMapLatest flowOf(null)
+          participantsOf(id).snapshotsWithSyncStatus.map { snapshot ->
+            val participants = snapshot.documents
+            val pending = groupStatus == SyncStatus.Pending || participants.any { it.syncStatus == SyncStatus.Pending }
+            GroupParts(id, document, participants.toParticipants(), if (pending) SyncStatus.Pending else SyncStatus.Synced)
+          }
         }
-      }
-      // A group this device isn't a member of (any more) is as good as gone.
-      .whileDenied(null)
-      .distinctUntilChanged()
+        // A group this device isn't a member of (any more) is as good as gone.
+        .whileDenied(null) {
+          wasRefused = true
+          hasLostMembership(id).also { if (it) forget(id) }
+        },
+    )
+  }.distinctUntilChanged()
+
+  /**
+   * Whether the server says this device is no longer a member of group [groupId]. Being refused the
+   * group isn't enough to tell (the rules could be at fault), and forgetting it can't be undone
+   * without a new link. False if the server can't be asked, or won't say.
+   */
+  private suspend fun hasLostMembership(groupId: String): Boolean = try {
+    val uid = authRepository.signIn()
+    withTimeoutOrNull(MembershipTimeout) { membersOf(groupId).document(uid).get(Source.SERVER) }
+      ?.isGoneFromServer == true
+  } catch (e: FirebaseFirestoreException) {
+    false
+  }
+
+  /** Takes a group that's gone off this device's list, so the cache doesn't bring it back next time. */
+  private suspend fun forget(groupId: String) = meParticipantRepository.deleteMeParticipantId(groupId)
 
   private fun syncStatusOf(group: DocumentSnapshot, participants: List<DocumentSnapshot>): SyncStatus =
     if ((participants + group).any { it.syncStatus == SyncStatus.Pending }) SyncStatus.Pending else SyncStatus.Synced
@@ -248,6 +281,9 @@ class FirestoreGroupRepository(
   private companion object {
     /** How long joining waits for the server before saying it's offline. */
     val JoinTimeout = 15.seconds
+
+    /** How long a refused group waits to hear whether this device is still a member. */
+    val MembershipTimeout = 5.seconds
 
     /** The [GroupDocument] fields [updateGroup] writes. */
     val EditableGroupFields = arrayOf("name", "description", "icon", "currency", "participantIds")

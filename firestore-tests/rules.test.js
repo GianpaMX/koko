@@ -1,5 +1,6 @@
 // Tests for ../firestore.rules, run against the Firestore emulator by `npm test` (needs Java 21).
 // The writes here are the batches the Firestore*Repository classes in :data send.
+import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
@@ -181,4 +182,18 @@ test('apps from before the history still work', async () => {
   await assertSucceeds(deleteDoc(doc(db, 'groups/g/settlements/s1')));
   await assertSucceeds(updateDoc(doc(db, 'groups/g/members/member'), { participantId: 'ana' }));
   await assertSucceeds(deleteDoc(doc(db, 'groups/g/members/member')));
+});
+
+test('anyone can check whether they are still a member, and nothing else', async () => {
+  const outsider = as('outsider');
+  const own = await assertSucceeds(getDoc(doc(outsider, 'groups/g/members/outsider')));
+  assert.equal(own.exists(), false);
+  await assertSucceeds(getDoc(doc(outsider, 'groups/nowhere/members/outsider')));
+  await assertFails(getDoc(doc(outsider, 'groups/g/members/owner')));
+  await assertFails(getDocs(collection(outsider, 'groups/g/members')));
+  await assertFails(getDoc(doc(outsider, 'groups/g')));
+
+  const member = await assertSucceeds(getDoc(doc(as('member'), 'groups/g/members/member')));
+  assert.equal(member.exists(), true);
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'groups/g/members/member')));
 });

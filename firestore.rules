@@ -59,6 +59,9 @@ service cloud.firestore {
       // groups/{groupId}/members/{uid}: who has access.
       match /members/{uid} {
         allow read: if isMember(groupId);
+        // Your own even once it's gone: that's how a device knows to forget the group, rather than
+        // just having been refused it.
+        allow get: if signedIn() && uid == request.auth.uid;
         // Only yourself, and only with the group's current invite token (the owner's own
         // membership, made with the group, carries it too). get() ignores read rules, so this
         // works before you can read the group.

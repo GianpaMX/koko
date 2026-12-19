@@ -187,6 +187,10 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   more (removed, left) reads as missing: listeners go through `whileDenied` (`FirestoreQueries.kt`),
   which retries a few refusals quietly first, since a listener can reach the server before the
   batch that creates a group does.
+- Forgetting groups: once the server says a group is gone for this device (its document doesn't exist,
+  or it refuses it and this device's own membership doesn't exist), `FirestoreGroupRepository` deletes
+  its "me", so the cache doesn't show it again on the next launch. A refusal alone never does: the
+  rules let anyone `get` their own membership, missing or not, to tell the two apart.
 - A group's "me" (`Group.meParticipantId`) is per device: it isn't in `GroupDocument`.
   `MeParticipantRepository` keeps it in device storage (`SettingsMeParticipantRepository`, on
   multiplatform-settings' no-arg `Settings`: SharedPreferences, NSUserDefaults, java.util.prefs,
