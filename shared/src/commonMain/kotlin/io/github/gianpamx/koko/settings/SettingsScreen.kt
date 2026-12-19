@@ -44,7 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.designsystem.WindowLayout
 import io.github.gianpamx.koko.designsystem.windowLayout
-import io.github.gianpamx.koko.domain.entity.ThemePreference
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
@@ -55,9 +54,6 @@ import koko.shared.generated.resources.settings_back
 import koko.shared.generated.resources.settings_default_currency
 import koko.shared.generated.resources.settings_default_currency_body
 import koko.shared.generated.resources.settings_theme
-import koko.shared.generated.resources.settings_theme_dark
-import koko.shared.generated.resources.settings_theme_light
-import koko.shared.generated.resources.settings_theme_system
 import koko.shared.generated.resources.settings_title
 import koko.shared.generated.resources.ic_arrow_drop_down
 import org.jetbrains.compose.resources.painterResource
@@ -81,7 +77,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 fun SettingsScreen(
   state: SettingsViewModel.State,
   onBack: () -> Unit = {},
-  onThemeSelect: (ThemePreference) -> Unit = {},
+  onThemeSelect: (ThemeOption) -> Unit = {},
   onDefaultCurrencySelect: (String) -> Unit = {},
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -184,24 +180,18 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeField(
-  selected: ThemePreference,
-  onSelect: (ThemePreference) -> Unit,
+  selected: ThemeOption,
+  onSelect: (ThemeOption) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  val options = listOf(
-    ThemePreference.System to Res.string.settings_theme_system,
-    ThemePreference.Light to Res.string.settings_theme_light,
-    ThemePreference.Dark to Res.string.settings_theme_dark,
-  )
-  val selectedLabel = options.first { it.first == selected }.second
   ExposedDropdownMenuBox(
     expanded = expanded,
     onExpandedChange = { expanded = it },
     modifier = modifier,
   ) {
     OutlinedTextField(
-      value = stringResource(selectedLabel),
+      value = stringResource(selected.label),
       onValueChange = {},
       modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
       readOnly = true,
@@ -216,11 +206,11 @@ private fun ThemeField(
       },
     )
     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      options.forEach { (preference, label) ->
+      ThemeOption.entries.forEach { option ->
         DropdownMenuItem(
-          text = { Text(stringResource(label)) },
+          text = { Text(stringResource(option.label)) },
           onClick = {
-            onSelect(preference)
+            onSelect(option)
             expanded = false
           },
         )
@@ -231,7 +221,7 @@ private fun ThemeField(
 
 private fun previewState() = CurrencyRepository().let { currencies ->
   SettingsViewModel.State(
-    theme = ThemePreference.System,
+    theme = ThemeOption.System,
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
   )

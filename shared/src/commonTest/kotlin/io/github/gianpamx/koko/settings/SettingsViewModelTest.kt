@@ -61,11 +61,11 @@ class SettingsViewModelTest {
     val viewModel = viewModel()
 
     viewModel.onDefaultCurrencySelect("USD")
-    viewModel.onThemeSelect(ThemePreference.Dark)
+    viewModel.onThemeSelect(ThemeOption.Dark)
     advanceUntilIdle()
 
     assertEquals("USD", viewModel.state.value.defaultCurrency.code)
-    assertEquals(ThemePreference.Dark, viewModel.state.value.theme)
+    assertEquals(ThemeOption.Dark, viewModel.state.value.theme)
     assertEquals("USD", repository.currency)
     assertEquals(ThemePreference.Dark, repository.theme)
   }

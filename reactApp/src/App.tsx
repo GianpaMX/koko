@@ -39,7 +39,6 @@ import {
   readStoredLanguage,
   readStoredTheme,
   writeStoredLanguage,
-  writeStoredTheme,
 } from './settings';
 
 function SignInGate({
@@ -282,13 +281,11 @@ export default function App() {
     setLanguage(next);
   }, []);
   const updateTheme = useCallback(async (next: ThemePreference) => {
-    writeStoredTheme(next);
     await setThemePreference(next);
     setThemePreferenceState(next);
   }, []);
   const onSettingsLoaded = useCallback((currency: string, storedTheme: ThemePreference) => {
     setDefaultCurrencyState(currency);
-    writeStoredTheme(storedTheme);
     setThemePreferenceState(storedTheme);
   }, []);
   return (
