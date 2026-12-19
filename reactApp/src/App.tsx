@@ -93,13 +93,19 @@ function SignInGate({
   );
 }
 
-function FormOverlay({
+/**
+ * A screen over the groups: full screen, or a dialog on wide windows. Escape closes it; a click
+ * outside only does with [closeOnClickOutside], since it would throw away a filled-in form.
+ */
+function Overlay({
   width,
   onClose,
+  closeOnClickOutside = false,
   children,
 }: {
   width: number;
   onClose: () => void;
+  closeOnClickOutside?: boolean;
   children: ReactNode;
 }) {
   const layout = useWindowLayout();
@@ -109,7 +115,9 @@ function FormOverlay({
       open
       fullScreen={!wide}
       maxWidth={false}
-      onClose={onClose}
+      onClose={(_, reason) => {
+        if (reason !== 'backdropClick' || closeOnClickOutside) onClose();
+      }}
       slotProps={{
         paper: {
           sx: wide
@@ -165,9 +173,9 @@ function NewGroupRoute() {
   return (
     <>
       <GroupsScreen autoSelectFirst={false} />
-      <FormOverlay width={440} onClose={close}>
+      <Overlay width={440} onClose={close}>
         <NewGroupScreen onClose={close} onCreated={close} />
-      </FormOverlay>
+      </Overlay>
     </>
   );
 }
@@ -177,14 +185,14 @@ function EditGroupRoute() {
   const navigate = useNavigate();
   const close = useCloseForm(`/groups/${groupId}`);
   return (
-    <FormOverlay width={440} onClose={close}>
+    <Overlay width={440} onClose={close}>
       <EditGroupScreen
         groupId={groupId}
         onClose={close}
         onSaved={close}
         onDeleted={() => navigate('/', { replace: true })}
       />
-    </FormOverlay>
+    </Overlay>
   );
 }
 
@@ -192,9 +200,9 @@ function NewExpenseRoute() {
   const { groupId = '' } = useParams();
   const close = useCloseForm(`/groups/${groupId}`);
   return (
-    <FormOverlay width={480} onClose={close}>
+    <Overlay width={480} onClose={close}>
       <NewExpenseScreen groupId={groupId} onClose={close} onSaved={close} />
-    </FormOverlay>
+    </Overlay>
   );
 }
 
@@ -209,9 +217,9 @@ function ExpenseDetailsRoute() {
   }, [expenseId, groupId, navigate]);
   return (
     <>
-      <FormOverlay width={480} onClose={close}>
+      <Overlay width={480} onClose={close} closeOnClickOutside>
         <ExpenseDetailsScreen groupId={groupId} expenseId={expenseId} onBack={close} onEdit={edit} />
-      </FormOverlay>
+      </Overlay>
       <Outlet />
     </>
   );
@@ -222,7 +230,7 @@ function EditExpenseRoute() {
   const navigate = useNavigate();
   const close = useCloseForm(`/groups/${groupId}/expenses/${expenseId}`);
   return (
-    <FormOverlay width={480} onClose={close}>
+    <Overlay width={480} onClose={close}>
       <EditExpenseScreen
         groupId={groupId}
         expenseId={expenseId}
@@ -230,7 +238,7 @@ function EditExpenseRoute() {
         onSaved={close}
         onDeleted={() => navigate(`/groups/${groupId}`, { replace: true })}
       />
-    </FormOverlay>
+    </Overlay>
   );
 }
 
@@ -251,9 +259,9 @@ function SettingsPage() {
       ) : (
         <GroupsScreen autoSelectFirst={false} />
       )}
-      <FormOverlay width={440} onClose={close}>
+      <Overlay width={440} onClose={close} closeOnClickOutside>
         <SettingsScreen onClose={close} />
-      </FormOverlay>
+      </Overlay>
     </>
   );
 }
