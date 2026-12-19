@@ -162,6 +162,7 @@ export function ReceiptLine({
   detail,
   participant,
   isSubtotal = false,
+  amountColor = C.onSurface,
   onClick,
 }: {
   label: string;
@@ -169,6 +170,7 @@ export function ReceiptLine({
   detail?: string;
   participant?: Participant;
   isSubtotal?: boolean;
+  amountColor?: string;
   onClick?: () => void;
 }) {
   const text = {
@@ -194,7 +196,7 @@ export function ReceiptLine({
         <Typography sx={text}>{label}</Typography>
         {detail && <ReceiptNote>{detail}</ReceiptNote>}
       </Box>
-      <Typography sx={{ ...text, whiteSpace: 'nowrap' }}>{amount}</Typography>
+      <Typography sx={{ ...text, color: amountColor, whiteSpace: 'nowrap' }}>{amount}</Typography>
     </>
   );
   if (!onClick) return <Box sx={layout}>{content}</Box>;

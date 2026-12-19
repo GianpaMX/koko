@@ -79,6 +79,7 @@ import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.sharing.ShareResult
 import io.github.gianpamx.koko.sharing.rememberShareText
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.balances_receipt
 import koko.shared.generated.resources.expense_legend
 import koko.shared.generated.resources.expense_legend_everyone
 import koko.shared.generated.resources.group_detail_add_expense
@@ -130,6 +131,7 @@ fun GroupDetailScreen(
   inPane: Boolean = false,
   onBack: () -> Unit = {},
   onReceiptClick: () -> Unit = {},
+  onBalancesReceiptClick: () -> Unit = {},
   onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
@@ -152,6 +154,7 @@ fun GroupDetailScreen(
     inPane = inPane,
     onBack = onBack,
     onReceiptClick = onReceiptClick,
+    onBalancesReceiptClick = onBalancesReceiptClick,
     onHistoryClick = onHistoryClick,
     onEditClick = onEditClick,
     onShareClick = { text ->
@@ -178,6 +181,7 @@ fun GroupDetailScreen(
   inPane: Boolean = false,
   onBack: () -> Unit = {},
   onReceiptClick: () -> Unit = {},
+  onBalancesReceiptClick: () -> Unit = {},
   onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   /** Shares [text], which invites someone to the group with its link. */
@@ -213,12 +217,16 @@ fun GroupDetailScreen(
       )
     },
     floatingActionButton = {
-      // Only on Expenses: the Balances tab has none.
-      if (state.selectedTab == Tab.Expenses) {
-        ExtendedFloatingActionButton(
+      when (state.selectedTab) {
+        Tab.Expenses -> ExtendedFloatingActionButton(
           onClick = onAddExpenseClick,
           icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
           text = { Text(stringResource(Res.string.group_detail_add_expense)) },
+        )
+        Tab.Balances -> ExtendedFloatingActionButton(
+          onClick = onBalancesReceiptClick,
+          icon = { Icon(painterResource(Res.drawable.ic_receipt_long), contentDescription = null) },
+          text = { Text(stringResource(Res.string.balances_receipt)) },
         )
       }
     },

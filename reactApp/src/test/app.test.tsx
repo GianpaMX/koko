@@ -36,6 +36,8 @@ const balances: GroupBalances = {
   group,
   balances: [{ participantId: 'ana', paid: mxn(1001), spent: mxn(501), net: mxn(300) }],
   settleUp: [{ fromId: 'luis', toId: 'ana', amount: mxn(500), settlementId: null, isSettled: false }],
+  total: mxn(1001),
+  syncStatus: 'Synced',
 };
 
 const balanceDetails: BalanceDetails = {
@@ -431,6 +433,45 @@ it('shows the receipt of a group without a description or expenses', () => {
   );
   open('/groups/oaxaca/receipt');
   expect(screen.getByRole('dialog').textContent).toContain('Oaxaca trip2 participantsNo expenses yetTotal$0.00');
+});
+
+it('shows the balances as a receipt, from the Balances tab', async () => {
+  vi.mocked(bridge.observeGroupBalances).mockImplementation((_, onValue) => {
+    onValue({
+      ...balances,
+      balances: [...balances.balances, { participantId: 'luis', paid: mxn(0), spent: mxn(500), net: mxn(-300) }],
+      settleUp: [
+        { fromId: 'luis', toId: 'ana', amount: mxn(200), settlementId: 's1', isSettled: true },
+        { fromId: 'luis', toId: 'ana', amount: mxn(300), settlementId: null, isSettled: false },
+      ],
+    });
+    return subscription;
+  });
+  const user = open('/groups/oaxaca');
+  await screen.findByRole('button', { name: 'Add expense' });
+  expect(screen.queryByRole('button', { name: 'Receipt' })).toBeNull();
+  await user.click(tab('Balances'));
+  expect(screen.queryByRole('button', { name: 'Add expense' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Receipt' }));
+
+  expect(window.location.pathname).toBe('/groups/oaxaca/balances/receipt');
+  const text = screen.getByRole('dialog').textContent;
+  expect(text).toContain('Oaxaca trip2 participantsWho paid whatALAna LópezPaid $10.01 · Spent $5.01+$3.00');
+  expect(text).toContain('LMLuis MéndezPaid $0.00 · Spent $5.00-$3.00How to settle up1 of 2 settled');
+  expect(text).toContain('Luis pays AnaSettled$2.00Luis pays Ana$3.00Total spent$10.01');
+  expect(screen.getByRole('button', { name: 'Share balances' })).toBeTruthy();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+  await waitFor(() => expect(tab('Balances').getAttribute('aria-selected')).toBe('true'));
+});
+
+it('says on the receipt that everyone is settled up', () => {
+  vi.mocked(bridge.observeGroupBalances).mockImplementation(
+    (_, onValue) => (onValue({ ...balances, settleUp: [] }), subscription),
+  );
+  open('/groups/oaxaca/balances/receipt');
+  expect(screen.getByRole('dialog').textContent).toContain('How to settle upEveryone is settled up.Total spent');
 });
 
 it('lists who did what, by day', async () => {

@@ -2,7 +2,9 @@ package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.entity.Balance
 import io.github.gianpamx.koko.domain.entity.Group
+import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.entity.balances
 import io.github.gianpamx.koko.domain.entity.settleUp
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
@@ -22,6 +24,10 @@ data class GroupBalances(
    * pays and then who's paid (both in the group's order), so a row keeps its place once settled.
    */
   val settleUp: List<SettleUpItem>,
+  /** What the group has spent. */
+  val total: Money,
+  /** Pending while anything in the group is. */
+  val syncStatus: SyncStatus,
 )
 
 /** A payment in the settle-up list. [settlementId] is null while it's only a suggestion. */
@@ -60,7 +66,8 @@ class GetGroupBalances(
       val settleUp = (recorded + suggested).sortedWith(
         compareBy({ order[it.fromId] ?: Int.MAX_VALUE }, { order[it.toId] ?: Int.MAX_VALUE }),
       )
-      GroupBalances(found, balances, settleUp)
+      val summary = GroupSummary.of(found, expenses, settlements)
+      GroupBalances(found, balances, settleUp, summary.totalSpent, summary.syncStatus)
     }.distinctUntilChanged()
   }
 }

@@ -105,6 +105,8 @@ data class GroupBalancesDto(
   val group: GroupDto,
   val balances: List<BalanceDto>,
   val settleUp: List<SettleUpItemDto>,
+  val total: MoneyDto,
+  val syncStatus: String,
 )
 
 @Serializable
@@ -278,6 +280,8 @@ fun GroupBalances.toDto() = GroupBalancesDto(
   group = group.toDto(),
   balances = balances.map { it.toDto() },
   settleUp = settleUp.map { it.toDto() },
+  total = total.toDto(),
+  syncStatus = syncStatus.toDto(),
 )
 
 fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(), amount.toDto())

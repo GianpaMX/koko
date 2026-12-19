@@ -5,6 +5,7 @@ import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.oaxaca
 import io.github.gianpamx.koko.domain.oaxacaExpenses
 import io.github.gianpamx.koko.domain.testExpense
@@ -53,6 +54,18 @@ class GetGroupBalancesTest {
       ),
       getGroupBalances(oaxaca.id).first()!!.settleUp,
     )
+  }
+
+  @Test
+  fun hasTheTotalAndIsPendingWhileAPaymentIs() = runTest {
+    val before = getGroupBalances(oaxaca.id).first()!!
+    assertEquals(mxn(1_174_000), before.total)
+    assertEquals(SyncStatus.Synced, before.syncStatus)
+
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500), SyncStatus.Pending)
+    val after = getGroupBalances(oaxaca.id).first()!!
+    assertEquals(mxn(1_174_000), after.total)
+    assertEquals(SyncStatus.Pending, after.syncStatus)
   }
 
   @Test

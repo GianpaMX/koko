@@ -74,6 +74,7 @@ import io.github.gianpamx.koko.designsystem.KokoTheme
 import io.github.gianpamx.koko.sharing.ShareResult
 import io.github.gianpamx.koko.sharing.rememberShareImage
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.balances_net_positive
 import koko.shared.generated.resources.error_generic
 import koko.shared.generated.resources.group_detail_back
 import koko.shared.generated.resources.ic_arrow_back
@@ -389,6 +390,7 @@ fun ReceiptNote(text: String) {
  * does.
  *
  * @param detail smaller text under the label.
+ * @param isNet the amount is a balance: "+" when it's money to get back, red when it's owed.
  * @param onClick makes the line a button.
  */
 @Composable
@@ -398,6 +400,7 @@ fun ReceiptLine(
   detail: String? = null,
   avatar: Avatar? = null,
   isSubtotal: Boolean = false,
+  isNet: Boolean = false,
   onClick: (() -> Unit)? = null,
 ) {
   val weight = if (isSubtotal) FontWeight.Bold else FontWeight.Normal
@@ -420,9 +423,11 @@ fun ReceiptLine(
       }
     }
     Text(
-      text = amount.format(),
+      text = amount.format().let {
+        if (isNet && amount.minorUnits > 0) stringResource(Res.string.balances_net_positive, it) else it
+      },
       style = MaterialTheme.typography.bodyMedium.printed(weight),
-      color = MaterialTheme.colorScheme.onSurface,
+      color = if (isNet && amount.minorUnits < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
       maxLines = 1,
       softWrap = false,
     )

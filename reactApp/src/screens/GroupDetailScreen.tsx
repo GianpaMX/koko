@@ -294,7 +294,7 @@ function BalancesTab({
   const currency = balances.group.currency;
 
   return (
-    <Box className="scroll" sx={{ height: '100%', overflowY: 'auto', px: 2, pt: 2, pb: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box className="scroll" sx={{ height: '100%', overflowY: 'auto', px: 2, pt: 2, pb: 12, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box display="flex" flexDirection="column" gap={1}>
         <Typography sx={{ px: 0.5, fontSize: 14, fontWeight: 500, color: C.primary }}>
           {t('balances_who_paid_what')}
@@ -600,6 +600,21 @@ function WhoAreYouDialog({
   );
 }
 
+/** The floating button of each tab. */
+const FAB_SX = {
+  position: 'absolute',
+  right: 16,
+  bottom: 16,
+  height: 56,
+  pl: 2,
+  pr: 2.5,
+  gap: 1.5,
+  backgroundColor: C.primaryContainer,
+  color: C.onPrimaryContainer,
+  boxShadow: '0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)',
+  '&:hover': { backgroundColor: C.primaryContainer },
+} as const;
+
 export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string; inPane?: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -793,26 +808,15 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         )}
       </Box>
 
-      {selectedTab === 0 && (
-        <Fab
-          variant="extended"
-          onClick={() => openForm(`/groups/${groupId}/expenses/new`)}
-          sx={{
-            position: 'absolute',
-            right: 16,
-            bottom: 16,
-            height: 56,
-            pl: 2,
-            pr: 2.5,
-            gap: 1.5,
-            backgroundColor: C.primaryContainer,
-            color: C.onPrimaryContainer,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)',
-            '&:hover': { backgroundColor: C.primaryContainer },
-          }}
-        >
+      {selectedTab === 0 ? (
+        <Fab variant="extended" onClick={() => openForm(`/groups/${groupId}/expenses/new`)} sx={FAB_SX}>
           <AddIcon />
           {t('group_detail_add_expense')}
+        </Fab>
+      ) : (
+        <Fab variant="extended" onClick={() => openForm(`/groups/${groupId}/balances/receipt`)} sx={FAB_SX}>
+          <ReceiptLongOutlinedIcon />
+          {t('balances_receipt')}
         </Fab>
       )}
 

@@ -110,6 +110,9 @@ export interface GroupBalances {
   group: Group;
   balances: Balance[];
   settleUp: SettleUpItem[];
+  /** What the group has spent. */
+  total: Money;
+  syncStatus: SyncStatus;
 }
 
 /** The amount of an expense that counts towards someone's balance. */

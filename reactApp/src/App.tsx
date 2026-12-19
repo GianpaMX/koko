@@ -33,6 +33,7 @@ import { NewGroupScreen, EditGroupScreen } from './screens/GroupForms';
 import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
 import { BalanceDetailsScreen } from './screens/BalanceDetailsScreen';
 import { ExpenseDetailsScreen } from './screens/ExpenseDetailsScreen';
+import { BalancesReceiptScreen } from './screens/BalancesReceiptScreen';
 import { GroupReceiptScreen } from './screens/GroupReceiptScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
@@ -292,6 +293,16 @@ function GroupReceiptRoute() {
   );
 }
 
+function BalancesReceiptRoute() {
+  const { groupId = '' } = useParams();
+  const close = useCloseForm(`/groups/${groupId}`);
+  return (
+    <Overlay width={480} onClose={close} closeOnClickOutside>
+      <BalancesReceiptScreen groupId={groupId} onBack={close} />
+    </Overlay>
+  );
+}
+
 /** What an expense was opened from: someone's balance details, the group's history or receipt, or the group itself. */
 function useExpenseParent(): string {
   const { groupId = '', participantId } = useParams();
@@ -423,6 +434,7 @@ export default function App() {
                           <Route path="edit" element={<EditExpenseRoute />} />
                         </Route>
                       </Route>
+                      <Route path="balances/receipt" element={<BalancesReceiptRoute />} />
                       <Route path="balances/:participantId" element={<BalanceDetailsRoute />}>
                         <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
                           <Route path="edit" element={<EditExpenseRoute />} />

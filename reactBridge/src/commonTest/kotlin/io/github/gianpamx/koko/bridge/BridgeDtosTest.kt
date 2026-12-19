@@ -16,7 +16,9 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.BalanceDetails
+import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.GroupReceipt
+import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import io.github.gianpamx.koko.domain.usecase.BalanceExpense
 import io.github.gianpamx.koko.domain.usecase.BalancePayment
 import io.github.gianpamx.koko.domain.usecase.DraftPayer
@@ -97,6 +99,23 @@ class BridgeDtosTest {
       json.getValue("payments").jsonArray.single().toString(),
     )
     assertEquals("-500", json.getValue("settled").jsonObject.getValue("minorUnits").jsonPrimitive.content)
+    assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
+  }
+
+  @Test
+  fun writesTheGroupBalances() {
+    val balances = GroupBalances(
+      group = group,
+      balances = listOf(Balance("ana", Money(900, "MXN"), Money(300, "MXN"), Money(600, "MXN"))),
+      settleUp = listOf(SettleUpItem("luis", "ana", Money(600, "MXN"), settlementId = "s1")),
+      total = Money(900, "MXN"),
+      syncStatus = SyncStatus.Pending,
+    )
+    val dto = balances.toDto()
+    assertEquals(dto, Json.decodeFromString<GroupBalancesDto>(Json.encodeToString(dto)))
+
+    val json = Json.encodeToJsonElement(GroupBalancesDto.serializer(), dto).jsonObject
+    assertEquals("""{"minorUnits":900,"currency":"MXN"}""", json.getValue("total").toString())
     assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
   }
 

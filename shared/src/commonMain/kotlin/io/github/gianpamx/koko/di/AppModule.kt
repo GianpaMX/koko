@@ -4,6 +4,7 @@ import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.decimalMark
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.balancedetails.BalanceDetailsViewModel
+import io.github.gianpamx.koko.balancesreceipt.BalancesReceiptViewModel
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
 import io.github.gianpamx.koko.expensedetails.ExpenseDetailsViewModel
@@ -31,12 +32,13 @@ val appModule = module {
   viewModelOf(::GroupsViewModel)
   viewModelOf(::NewGroupViewModel)
   // Their groupId comes from parametersOf in GroupDetailScreen, NewExpenseScreen, EditGroupScreen,
-  // HistoryScreen and GroupReceiptScreen.
+  // HistoryScreen, GroupReceiptScreen and BalancesReceiptScreen.
   viewModelOf(::GroupDetailViewModel)
   viewModelOf(::NewExpenseViewModel)
   viewModelOf(::EditGroupViewModel)
   viewModelOf(::HistoryViewModel)
   viewModelOf(::GroupReceiptViewModel)
+  viewModelOf(::BalancesReceiptViewModel)
   // Its groupId and inviteToken come from parametersOf in JoinGroupScreen, by position.
   viewModel { (groupId: String, inviteToken: String) -> JoinGroupViewModel(groupId, inviteToken, get(), get()) }
   // Likewise for BalanceDetailsScreen's groupId and participantId.

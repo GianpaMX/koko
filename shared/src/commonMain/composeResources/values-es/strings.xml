@@ -127,6 +127,10 @@
     <string name="balances_undo_settled">Deshacer: marcar el pago de %1$s como no saldado</string>
     <string name="balances_fewest_payments">Sugerido con el menor número de pagos posible.</string>
     <string name="balances_all_settled">Todos están al día.</string>
+    <!-- The button on the Balances tab that opens them as a receipt -->
+    <string name="balances_receipt">Recibo</string>
+    <string name="balances_receipt_title">Recibo de saldos</string>
+    <string name="balances_receipt_share">Compartir saldos</string>
     <string name="expense_legend">Pagado por %1$s, para %2$s</string>
     <string name="expense_legend_everyone">todos</string>
     <string name="list_last_two">%1$s y %2$s</string>

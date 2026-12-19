@@ -46,8 +46,10 @@ import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.ParticipantAvatar
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.domain.entity.Settlement
+import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.entity.balances
 import io.github.gianpamx.koko.domain.entity.settleUp
+import io.github.gianpamx.koko.domain.entity.sum
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import koko.shared.generated.resources.Res
@@ -85,7 +87,7 @@ internal fun BalancesTab(
   Column(
     modifier = modifier
       .verticalScroll(rememberScrollState())
-      .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
+      .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
     verticalArrangement = Arrangement.spacedBy(24.dp),
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,6 +339,8 @@ internal val PreviewBalances: GroupBalances = SampleGroups.first().let { oaxaca 
     balances = balances,
     settleUp = listOf(SettleUpItem(settled.fromId, settled.toId, settled.amount, settlement.id)) +
       balances.settleUp().map { SettleUpItem(it.fromId, it.toId, it.amount, null) },
+    total = expenses.map { it.total }.sum(oaxaca.currency),
+    syncStatus = SyncStatus.Synced,
   )
 }
 

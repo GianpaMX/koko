@@ -128,6 +128,10 @@
     <string name="balances_undo_settled">Undo: mark %1$s’s payment as not settled</string>
     <string name="balances_fewest_payments">Suggested with the fewest possible payments.</string>
     <string name="balances_all_settled">Everyone is settled up.</string>
+    <!-- The button on the Balances tab that opens them as a receipt -->
+    <string name="balances_receipt">Receipt</string>
+    <string name="balances_receipt_title">Balances receipt</string>
+    <string name="balances_receipt_share">Share balances</string>
     <!-- What a screen reader says for an expense's avatars, e.g. "Paid by Ana and Sofía, for everyone" -->
     <string name="expense_legend">Paid by %1$s, for %2$s</string>
     <string name="expense_legend_everyone">everyone</string>

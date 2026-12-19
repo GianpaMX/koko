@@ -20,7 +20,8 @@ the New expense screen (`newexpense/`, from Group detail's FAB), the Expense det
 (`expensedetails/`, a receipt opened by tapping an expense row), the Balance details screen
 (`balancedetails/`, a receipt of what someone's balance is made of, opened by tapping them on the
 Balances tab), the Group receipt screen (`groupreceipt/`, from Group detail's top bar: every expense
-and the total; all three receipts can be shared as a PNG), the History screen
+and the total), the Balances receipt screen (`balancesreceipt/`, from the Balances tab's FAB: where
+everyone stands and the payments, made and left; all four receipts can be shared as a PNG), the History screen
 (`history/`, from the top bar's ⋮ menu, with Edit group: who did what in the group, and when) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
 are implemented, and groups can be
 shared between devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs
@@ -110,7 +111,7 @@ per-platform launchers that only call the shared `App()` composable:
 - `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
   theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
   components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
-  `GroupDetailScreen`, `ExpenseDetailsScreen`, `BalanceDetailsScreen`, `GroupReceiptScreen`, `HistoryScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
+  `GroupDetailScreen`, `ExpenseDetailsScreen`, `BalanceDetailsScreen`, `GroupReceiptScreen`, `BalancesReceiptScreen`, `HistoryScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
   Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and receipts
   open as dialogs on `wide` windows, and editing from details nests `/edit` under the details route
   so closing it returns to the live-updated receipt. The expense routes are also nested under
@@ -305,7 +306,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `MaterialTheme.colorScheme` roles; never hardcode them. The only fixed colors are participant
   avatars (`AvatarColor`). The React app mirrors both schemes in `reactApp/src/theme.ts`
   and uses the same fixed avatar colors in `reactApp/src/currencies.ts`.
-- **Receipts.** Expense details, Balance details and Group receipt are printed on the same paper (torn zigzag
+- **Receipts.** Expense details, Balance details, Group receipt and Balances receipt are printed on the same paper (torn zigzag
   edges, monospaced text, dashed lines, double line above the total, Koko logo at the foot) from
   `designsystem/component/Receipt.kt` (`ReceiptScaffold` and the `Receipt…` composables) and
   `reactApp/src/receipt.tsx`: change both together. "Ticket" only means the expense category.
@@ -428,6 +429,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   of each expense and their recorded payments, which add up to the net on the Balances tab; its
   expense lines open Expense details. Group receipt (`GroupReceiptRoute`, `GetGroupReceipt`) shows the
   description, every expense with who paid it and for whom (initials), and the total; its lines open Expense details too.
+  Balances receipt (`BalancesReceiptRoute`, on `GetGroupBalances`) prints the Balances tab; nothing on it opens.
   The group list is one column on phones and two in phone landscape (no large title) and on
   tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a
   `SceneStrategy` that, when the back stack ends in `GroupsRoute` or `GroupsRoute, GroupDetailRoute`,
