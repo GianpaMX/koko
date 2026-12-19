@@ -1,7 +1,19 @@
 package io.github.gianpamx.koko.domain.repository
 
+import io.github.gianpamx.koko.domain.entity.ThemePreference
+import kotlinx.coroutines.flow.Flow
+
 /** App-wide preferences kept on this device. */
 interface AppSettingsRepository {
+  /** Emits the current color-theme preference now and whenever it changes. */
+  fun observeThemePreference(): Flow<ThemePreference>
+
+  /** The current color-theme preference. */
+  fun getThemePreference(): ThemePreference
+
+  /** Stores the color-theme preference. */
+  suspend fun setThemePreference(preference: ThemePreference)
+
   /** The ISO 4217 code new groups start with. */
   fun getDefaultCurrency(): String
 

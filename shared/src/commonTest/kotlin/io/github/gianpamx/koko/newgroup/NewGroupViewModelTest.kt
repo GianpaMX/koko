@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
 import io.github.gianpamx.koko.domain.entity.Participant
@@ -15,6 +16,8 @@ import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.mapper.containerColor
 import io.github.gianpamx.koko.mapper.drawable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -44,6 +47,9 @@ class NewGroupViewModelTest {
   private class FakeAppSettingsRepository(private val currency: String = "MXN") : AppSettingsRepository {
     override fun getDefaultCurrency() = currency
     override suspend fun setDefaultCurrency(code: String) = Unit
+    override fun observeThemePreference(): Flow<ThemePreference> = flowOf(ThemePreference.System)
+    override fun getThemePreference() = ThemePreference.System
+    override suspend fun setThemePreference(preference: ThemePreference) = Unit
   }
 
   private fun viewModel(

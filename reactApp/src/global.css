@@ -22,9 +22,10 @@ body,
 }
 
 body {
-  background: #ffffff;
-  color: #252b35;
+  background: var(--koko-background, #f3f0ea);
+  color: var(--koko-on-background, #252b35);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 * {

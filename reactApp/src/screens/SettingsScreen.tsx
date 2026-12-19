@@ -7,7 +7,13 @@ import { useI18n, type MessageKey } from '../i18n';
 import { errorMessage } from '../kmp/bridge';
 import { useAppSettings } from '../settings';
 import { useWindowLayout } from '../hooks';
-import type { LanguageSetting } from '../types';
+import type { LanguageSetting, ThemePreference } from '../types';
+
+const THEME_OPTIONS: { value: ThemePreference; labelKey: MessageKey }[] = [
+  { value: 'System', labelKey: 'settings_theme_system' },
+  { value: 'Light', labelKey: 'settings_theme_light' },
+  { value: 'Dark', labelKey: 'settings_theme_dark' },
+];
 
 const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: MessageKey }[] = [
   { value: 'system', labelKey: 'settings_language_system' },
@@ -17,7 +23,7 @@ const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: MessageKey }[] = [
 
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
-  const { language, updateLanguage, defaultCurrency, updateDefaultCurrency } = useAppSettings();
+  const { language, updateLanguage, theme, updateTheme, defaultCurrency, updateDefaultCurrency } = useAppSettings();
   const layout = useWindowLayout();
   const compact = layout === 'landscape';
   const [busy, setBusy] = useState(false);
@@ -60,6 +66,25 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
             gap: compact ? 1.5 : 3,
           }}
         >
+          <Box>
+            <Typography sx={{ px: 0.5, pb: 1, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
+              {t('settings_theme')}
+            </Typography>
+            <TextField
+              select
+              fullWidth
+              label={t('settings_theme')}
+              value={theme}
+              onChange={(event) => void updateTheme(event.target.value as ThemePreference)}
+            >
+              {THEME_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {t(option.labelKey)}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+
           <Box>
             <Typography sx={{ px: 0.5, pb: 1, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
               {t('settings_language')}

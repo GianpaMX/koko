@@ -17,10 +17,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,13 +33,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.designsystem.WindowLayout
 import io.github.gianpamx.koko.designsystem.windowLayout
+import io.github.gianpamx.koko.domain.entity.ThemePreference
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
@@ -44,7 +54,12 @@ import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.settings_back
 import koko.shared.generated.resources.settings_default_currency
 import koko.shared.generated.resources.settings_default_currency_body
+import koko.shared.generated.resources.settings_theme
+import koko.shared.generated.resources.settings_theme_dark
+import koko.shared.generated.resources.settings_theme_light
+import koko.shared.generated.resources.settings_theme_system
 import koko.shared.generated.resources.settings_title
+import koko.shared.generated.resources.ic_arrow_drop_down
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,6 +71,7 @@ fun SettingsScreen(onBack: () -> Unit) {
   SettingsScreen(
     state = state,
     onBack = onBack,
+    onThemeSelect = viewModel::onThemeSelect,
     onDefaultCurrencySelect = viewModel::onDefaultCurrencySelect,
   )
 }
@@ -65,6 +81,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 fun SettingsScreen(
   state: SettingsViewModel.State,
   onBack: () -> Unit = {},
+  onThemeSelect: (ThemePreference) -> Unit = {},
   onDefaultCurrencySelect: (String) -> Unit = {},
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -127,6 +144,19 @@ fun SettingsScreen(
             ),
           verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         ) {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+              text = stringResource(Res.string.settings_theme),
+              modifier = Modifier.padding(horizontal = 4.dp),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            ThemeField(
+              selected = state.theme,
+              onSelect = onThemeSelect,
+              modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+          }
           Text(
             text = stringResource(Res.string.settings_default_currency),
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -151,8 +181,57 @@ fun SettingsScreen(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeField(
+  selected: ThemePreference,
+  onSelect: (ThemePreference) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  var expanded by remember { mutableStateOf(false) }
+  val options = listOf(
+    ThemePreference.System to Res.string.settings_theme_system,
+    ThemePreference.Light to Res.string.settings_theme_light,
+    ThemePreference.Dark to Res.string.settings_theme_dark,
+  )
+  val selectedLabel = options.first { it.first == selected }.second
+  ExposedDropdownMenuBox(
+    expanded = expanded,
+    onExpandedChange = { expanded = it },
+    modifier = modifier,
+  ) {
+    OutlinedTextField(
+      value = stringResource(selectedLabel),
+      onValueChange = {},
+      modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+      readOnly = true,
+      singleLine = true,
+      label = { Text(stringResource(Res.string.settings_theme)) },
+      trailingIcon = {
+        Icon(
+          painterResource(Res.drawable.ic_arrow_drop_down),
+          contentDescription = null,
+          modifier = Modifier.rotate(if (expanded) 180f else 0f),
+        )
+      },
+    )
+    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      options.forEach { (preference, label) ->
+        DropdownMenuItem(
+          text = { Text(stringResource(label)) },
+          onClick = {
+            onSelect(preference)
+            expanded = false
+          },
+        )
+      }
+    }
+  }
+}
+
 private fun previewState() = CurrencyRepository().let { currencies ->
   SettingsViewModel.State(
+    theme = ThemePreference.System,
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
   )

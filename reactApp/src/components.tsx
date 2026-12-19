@@ -33,16 +33,16 @@ import type { AvatarColorName, ExpenseIcon, GroupIcon, Participant } from './typ
 import { C } from './theme';
 import { useI18n, type MessageKey } from './i18n';
 
-export function KokoSymbol({ width, height, left = C.kokoCharcoal }: { width: number; height: number; left?: string }) {
+export function KokoSymbol({ width, height, left = C.onBackground }: { width: number; height: number; left?: string }) {
   return (
     <svg width={width} height={height} viewBox="0 0 138 84" aria-hidden="true" style={{ display: 'block' }}>
-      <circle cx="42" cy="42" r="42" fill={left} />
-      <circle cx="96" cy="42" r="42" fill={C.kokoLavender} />
+      <circle cx="42" cy="42" r="42" style={{ fill: left }} />
+      <circle cx="96" cy="42" r="42" style={{ fill: C.kokoLavender }} />
     </svg>
   );
 }
 
-export function KokoWordmark({ fontSize = 26, color = C.kokoCharcoal }: { fontSize?: number; color?: string }) {
+export function KokoWordmark({ fontSize = 26, color = C.onBackground }: { fontSize?: number; color?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -104,7 +104,7 @@ export function KokoLockup({ size = 'phone' }: { size?: LockupSize }) {
           fontWeight: 500,
           fontSize: s.taglineSize,
           lineHeight: `${s.taglineSize + 8}px`,
-          color: C.kokoCharcoal,
+          color: C.onBackground,
         }}
       >
         {t('koko_tagline')}

@@ -15,6 +15,7 @@ import type {
   NewGroupInput,
   Participant,
   Settlement,
+  ThemePreference,
 } from '../types';
 
 interface RawSubscription {
@@ -45,6 +46,8 @@ interface RawBridge {
   inviteIn(text: string): string;
   getDefaultCurrency(): string;
   setDefaultCurrency(code: string): Promise<void>;
+  getThemePreference(): string;
+  setThemePreference(preference: string): Promise<void>;
   observeGroupSummaries(onData: (json: string) => void): RawSubscription;
   observeGroupSummary(groupId: string, onData: (json: string) => void): RawSubscription;
   observeGroupExpenses(groupId: string, onData: (json: string) => void): RawSubscription;
@@ -170,6 +173,14 @@ export function getDefaultCurrency(): string {
 
 export function setDefaultCurrency(code: string): Promise<void> {
   return raw.setDefaultCurrency(code);
+}
+
+export function getThemePreference(): ThemePreference {
+  return raw.getThemePreference() as ThemePreference;
+}
+
+export function setThemePreference(preference: ThemePreference): Promise<void> {
+  return raw.setThemePreference(preference);
 }
 
 function observe<T>(start: (onData: (json: string) => void) => RawSubscription, onValue: (value: T) => void): Subscription {

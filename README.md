@@ -32,7 +32,7 @@ including offline.
 - **Offline first**: everything is cached on the device and syncs when it's back online, with a
   marker on what hasn't reached the server yet.
 - **Runs everywhere**: Android, iOS, desktop (macOS, Windows, Linux) and the browser (React app).
-- **Settings**: choose the default currency new groups start with; the React web app also lets you pick System/English/Español immediately.
+- **Settings**: choose the default currency new groups start with; the React web app also lets you pick System/English/Español immediately. Both apps offer a System/Light/Dark theme setting.
 
 ## Tech stack
 

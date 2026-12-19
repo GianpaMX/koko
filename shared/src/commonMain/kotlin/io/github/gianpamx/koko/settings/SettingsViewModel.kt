@@ -5,20 +5,26 @@ import androidx.lifecycle.viewModelScope
 import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.data.Currency
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
+  getThemePreference: GetThemePreference,
   getDefaultCurrency: GetDefaultCurrency,
+  private val setThemePreference: SetThemePreference,
   private val setDefaultCurrency: SetDefaultCurrency,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
+    val theme: ThemePreference,
     val defaultCurrency: Currency,
     val currencies: List<Currency>,
   )
@@ -26,6 +32,7 @@ class SettingsViewModel(
   private val currencies = currencyRepository.currencies
   private val stateFlow = MutableStateFlow(
     State(
+      theme = getThemePreference(),
       defaultCurrency = currency(getDefaultCurrency()),
       currencies = currencies,
     ),
@@ -34,6 +41,12 @@ class SettingsViewModel(
 
   private fun currency(code: String): Currency =
     currencies.firstOrNull { it.code == code } ?: currencyRepository.default
+
+  fun onThemeSelect(theme: ThemePreference) {
+    if (stateFlow.value.theme == theme) return
+    stateFlow.update { it.copy(theme = theme) }
+    viewModelScope.launch(dispatchers.io) { setThemePreference(theme) }
+  }
 
   fun onDefaultCurrencySelect(code: String) {
     val selected = currency(code)

@@ -324,7 +324,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **App settings** (`AppSettingsRepository` in `:domain`, `SettingsAppSettingsRepository` in `:data`)
   store the default currency under `koko.defaultCurrency` (default `MXN`). Use cases are
   `GetDefaultCurrency` / `SetDefaultCurrency`; new groups start with it, falling back to MXN if the
-  stored code is unsupported. The Settings screens are `settings/` in `:shared` and
+  stored code is unsupported. `ThemePreference` (`System`/`Light`/`Dark`) is stored under
+  `koko.theme` with `GetThemePreference`/`ObserveThemePreference`/`SetThemePreference`; Compose
+  observes the flow at `App()` and passes `darkTheme` to `KokoTheme`, while React sets CSS theme
+  variables plus MUI light/dark themes. The Settings screens are `settings/` in `:shared` and
   `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is
   React-only, stored in browser `localStorage` under `koko.language`, and applied immediately by
   `I18nProvider`; Compose follows the device/browser language via `values-es`.

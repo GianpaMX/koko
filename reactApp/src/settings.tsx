@@ -1,7 +1,29 @@
 import { createContext, useContext } from 'react';
-import type { LanguageSetting } from './types';
+import type { LanguageSetting, ThemePreference } from './types';
 
 const LANGUAGE_KEY = 'koko.language';
+const THEME_KEY = 'koko.theme';
+
+export function readStoredTheme(): ThemePreference {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === 'System' || stored === 'Light' || stored === 'Dark') return stored;
+    if (stored === 'system') return 'System';
+    if (stored === 'light') return 'Light';
+    if (stored === 'dark') return 'Dark';
+  } catch {
+    // Storage unavailable.
+  }
+  return 'System';
+}
+
+export function writeStoredTheme(theme: ThemePreference): void {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Storage unavailable.
+  }
+}
 
 export function readStoredLanguage(): LanguageSetting {
   try {
@@ -27,6 +49,8 @@ export function writeStoredLanguage(language: LanguageSetting): void {
 export interface AppSettingsContextValue {
   language: LanguageSetting;
   updateLanguage: (language: LanguageSetting) => void;
+  theme: ThemePreference;
+  updateTheme: (theme: ThemePreference) => Promise<void>;
   defaultCurrency: string;
   updateDefaultCurrency: (code: string) => Promise<void>;
 }

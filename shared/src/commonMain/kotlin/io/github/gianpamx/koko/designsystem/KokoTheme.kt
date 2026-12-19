@@ -212,9 +212,10 @@ private val KokoShapes = Shapes()
  * Koko Material 3 theme.
  *
  * Uses the system's dynamic colors where the platform has them (Android 12+). Everywhere else,
- * and when [dynamicColor] is false, it falls back to [KokoLightColorScheme].
+ * and when [dynamicColor] is false, it falls back to [KokoLightColorScheme] or
+ * [KokoDarkColorScheme] for [darkTheme].
  *
- * @param darkTheme Picks the dark dynamic scheme. Uses system dark mode by default.
+ * @param darkTheme Picks the dark scheme. Uses system dark mode by default.
  * @param dynamicColor Set to false to force the Koko brand palette.
  */
 @Composable
@@ -224,7 +225,8 @@ fun KokoTheme(
   content: @Composable () -> Unit
 ) {
   val colorScheme =
-    (if (dynamicColor) dynamicColorScheme(darkTheme) else null) ?: KokoLightColorScheme
+    (if (dynamicColor) dynamicColorScheme(darkTheme) else null)
+      ?: if (darkTheme) KokoDarkColorScheme else KokoLightColorScheme
 
   MaterialTheme(
     colorScheme = colorScheme,

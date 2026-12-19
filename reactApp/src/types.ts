@@ -1,5 +1,7 @@
 export type LanguageSetting = 'system' | 'en' | 'es';
 
+export type ThemePreference = 'System' | 'Light' | 'Dark';
+
 export type SyncStatus = 'Synced' | 'Pending';
 
 export type GroupIcon =

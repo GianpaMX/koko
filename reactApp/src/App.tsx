@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Box, Button, CircularProgress, CssBaseline, Dialog, Typography } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
-import { C, theme } from './theme';
+import { C, themeFor, useResolvedColorMode } from './theme';
 import { useWindowLayout } from './hooks';
 import {
   errorMessage,
   getDefaultCurrency,
+  getThemePreference,
   initializeBridge,
   isSignedIn,
   setDefaultCurrency,
+  setThemePreference,
   signIn,
 } from './kmp/bridge';
 import { GroupsScreen } from './screens/GroupsScreen';
@@ -19,16 +21,22 @@ import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
-import type { LanguageSetting } from './types';
+import type { LanguageSetting, ThemePreference } from './types';
 import { useCloseForm } from './navigation';
-import { AppSettingsContext, readStoredLanguage, writeStoredLanguage } from './settings';
+import {
+  AppSettingsContext,
+  readStoredLanguage,
+  readStoredTheme,
+  writeStoredLanguage,
+  writeStoredTheme,
+} from './settings';
 
 function SignInGate({
   children,
   onSettingsLoaded,
 }: {
   children: ReactNode;
-  onSettingsLoaded: (currency: string) => void;
+  onSettingsLoaded: (currency: string, theme: ThemePreference) => void;
 }) {
   const { t } = useI18n();
   const [status, setStatus] = useState<'connecting' | 'failed' | 'ready'>('connecting');
@@ -37,7 +45,7 @@ function SignInGate({
     setStatus('connecting');
     try {
       initializeBridge();
-      onSettingsLoaded(getDefaultCurrency());
+      onSettingsLoaded(getDefaultCurrency(), getThemePreference());
       if (!isSignedIn()) await signIn();
       setStatus('ready');
     } catch (error) {
@@ -232,6 +240,9 @@ function SettingsPage() {
 export default function App() {
   const [defaultCurrency, setDefaultCurrencyState] = useState('MXN');
   const [language, setLanguage] = useState<LanguageSetting>(() => readStoredLanguage());
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() => readStoredTheme());
+  const mode = useResolvedColorMode(themePreference);
+  const activeTheme = themeFor(mode);
   const updateDefaultCurrency = useCallback(async (code: string) => {
     await setDefaultCurrency(code);
     setDefaultCurrencyState(code);
@@ -240,14 +251,26 @@ export default function App() {
     writeStoredLanguage(next);
     setLanguage(next);
   }, []);
+  const updateTheme = useCallback(async (next: ThemePreference) => {
+    writeStoredTheme(next);
+    await setThemePreference(next);
+    setThemePreferenceState(next);
+  }, []);
+  const onSettingsLoaded = useCallback((currency: string, storedTheme: ThemePreference) => {
+    setDefaultCurrencyState(currency);
+    writeStoredTheme(storedTheme);
+    setThemePreferenceState(storedTheme);
+  }, []);
   return (
     <I18nProvider languageSetting={language}>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={activeTheme}>
         <CssBaseline />
-        <SignInGate onSettingsLoaded={setDefaultCurrencyState}>
-          <AppSettingsContext.Provider value={{ language, updateLanguage, defaultCurrency, updateDefaultCurrency }}>
+        <SignInGate onSettingsLoaded={onSettingsLoaded}>
+          <AppSettingsContext.Provider
+            value={{ language, updateLanguage, theme: themePreference, updateTheme, defaultCurrency, updateDefaultCurrency }}
+          >
             <BrowserRouter>
-              <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.surface }}>
+              <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.background }}>
                 <Routes>
                   <Route path="/" element={<GroupsPage />} />
                   <Route path="/new-group" element={<NewGroupRoute />} />
