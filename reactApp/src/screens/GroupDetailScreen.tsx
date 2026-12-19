@@ -5,7 +5,6 @@ import {
   Button,
   ButtonBase,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -35,6 +34,7 @@ import {
   ExpenseIconGlyph,
   GroupIconGlyph,
   IconTile,
+  LoadingState,
   ParticipantAvatar,
   SyncPendingIcon,
 } from '../components';
@@ -55,6 +55,7 @@ import {
   setMeParticipant,
 } from '../kmp/bridge';
 import type { RouteState } from '../navigation';
+import { useLive } from '../hooks';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
 import { useI18n, type Translate } from '../i18n';
@@ -580,29 +581,17 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
   const navigate = useNavigate();
   const location = useLocation();
   const isOwnRoute = location.pathname.startsWith(`/groups/${groupId}`);
-  const [summary, setSummary] = useState<GroupSummary | null | undefined>(undefined);
-  const [expenses, setExpenses] = useState<Expense[] | undefined>(undefined);
-  const [balances, setBalances] = useState<GroupBalances | null | undefined>(undefined);
+  const summaryLive = useLive<GroupSummary | null>((...on) => observeGroupSummary(groupId, ...on), [groupId]);
+  const expensesLive = useLive<Expense[]>((...on) => observeGroupExpenses(groupId, ...on), [groupId]);
+  const balancesLive = useLive<GroupBalances | null>((...on) => observeGroupBalances(groupId, ...on), [groupId]);
+  const queries = [summaryLive, expensesLive, balancesLive];
+  const summary = summaryLive.value;
+  const expenses = expensesLive.value;
+  const balances = balancesLive.value;
   const [selectedTab, setSelectedTab] = useState(0);
   const [meAnswered, setMeAnswered] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setSummary(undefined);
-    setExpenses(undefined);
-    setBalances(undefined);
-    setMeAnswered(false);
-    setSelectedTab(0);
-    const s1 = observeGroupSummary(groupId, setSummary);
-    const s2 = observeGroupExpenses(groupId, setExpenses);
-    const s3 = observeGroupBalances(groupId, setBalances);
-    return () => {
-      s1.cancel();
-      s2.cancel();
-      s3.cancel();
-    };
-  }, [groupId]);
 
   useEffect(() => {
     // Behind New group or Settings it waits: leaving now would close what's open over it.
@@ -611,9 +600,10 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
 
   if (summary === undefined || balances === undefined || expenses === undefined) {
     return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-        <CircularProgress />
-      </Box>
+      <LoadingState
+        failed={queries.some((query) => query.failed)}
+        onRetry={() => queries.filter((query) => query.failed).forEach((query) => query.retry())}
+      />
     );
   }
 
@@ -626,19 +616,20 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
     !meAnswered && !group.participants.some((participant) => participant.id === group.meParticipantId);
 
   const share = async () => {
-    if (typeof navigator !== 'undefined' && 'share' in navigator && navigator.share) {
+    if (navigator.share) {
       try {
         await navigator.share({ text: shareText });
-      } catch {
-        // Share sheet dismissed or unavailable.
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
       }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareText);
-      } catch {
-        // Clipboard unavailable.
-      }
-      setCopied(true);
+    }
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setMessage(t('group_detail_link_copied'));
+    } catch (error) {
+      console.error('Could not share the link', error);
+      setMessage(t('error_generic'));
     }
   };
 
@@ -649,6 +640,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
       await recordSettlement(groupId, item.fromId, item.toId, item.amount.minorUnits, item.amount.currency);
     } catch (error) {
       console.error('Could not record settlement', error);
+      setMessage(t('error_generic'));
     }
   };
 
@@ -659,6 +651,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
       await deleteSettlement(groupId, item.settlementId);
     } catch (error) {
       console.error('Could not delete settlement', error);
+      setMessage(t('error_generic'));
     }
   };
 
@@ -672,6 +665,8 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
       }
     } catch (error) {
       console.error('Could not save who you are', error);
+      setMeAnswered(false);
+      setMessage(t('error_generic'));
     }
   };
 
@@ -773,10 +768,10 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         onDismiss={() => setMeAnswered(true)}
       />
       <Snackbar
-        open={copied}
+        open={message !== null}
         autoHideDuration={2500}
-        onClose={() => setCopied(false)}
-        message={t('group_detail_link_copied')}
+        onClose={() => setMessage(null)}
+        message={message}
       />
     </Box>
   );

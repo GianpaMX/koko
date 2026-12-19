@@ -539,14 +539,18 @@ export function EditGroupScreen({
   useEffect(() => {
     if (!isOwner) return;
     let alive = true;
-    const sub = observeGroupMembers(groupId, (next) => {
-      if (alive) setMembers(next);
-    });
+    const sub = observeGroupMembers(
+      groupId,
+      (next) => {
+        if (alive) setMembers(next);
+      },
+      () => setError(t('error_generic')),
+    );
     return () => {
       alive = false;
       sub.cancel();
     };
-  }, [groupId, isOwner]);
+  }, [groupId, isOwner, t]);
 
   const meIndex = values ? values.members.findIndex((m) => m.key === values.meKey) : -1;
   const canSave = values != null && values.name.trim().length > 0 && meIndex >= 0 && !busy;

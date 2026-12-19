@@ -19,6 +19,8 @@ import type {
   ThemePreference,
 } from '../types';
 
+type OnError = (message: string) => void;
+
 interface RawSubscription {
   cancel(): void;
 }
@@ -49,12 +51,12 @@ interface RawBridge {
   setDefaultCurrency(code: string): Promise<void>;
   getThemePreference(): string;
   setThemePreference(preference: string): Promise<void>;
-  observeGroupSummaries(onData: (json: string) => void): RawSubscription;
-  observeGroupSummary(groupId: string, onData: (json: string) => void): RawSubscription;
-  observeGroupExpenses(groupId: string, onData: (json: string) => void): RawSubscription;
-  observeGroupBalances(groupId: string, onData: (json: string) => void): RawSubscription;
-  observeExpenseDetails(groupId: string, expenseId: string, onData: (json: string) => void): RawSubscription;
-  observeGroupMembers(groupId: string, onData: (json: string) => void): RawSubscription;
+  observeGroupSummaries(onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupSummary(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupExpenses(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupBalances(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeExpenseDetails(groupId: string, expenseId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupMembers(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
 }
 
 const raw = kmp as unknown as RawBridge;
@@ -185,16 +187,22 @@ export function setThemePreference(preference: ThemePreference): Promise<void> {
   return raw.setThemePreference(preference);
 }
 
-function observe<T>(start: (onData: (json: string) => void) => RawSubscription, onValue: (value: T) => void): Subscription {
+/** [onError] means the subscription is over; subscribe again to retry. */
+function observe<T>(
+  start: (onData: (json: string) => void, onError: OnError) => RawSubscription,
+  onValue: (value: T) => void,
+  onError: OnError,
+): Subscription {
   let alive = true;
-  const sub = start((json) => {
-    if (!alive) return;
-    try {
-      onValue(JSON.parse(json) as T);
-    } catch (error) {
-      console.error('Koko bridge: bad JSON', error);
-    }
-  });
+  const sub = start(
+    (json) => {
+      if (alive) onValue(JSON.parse(json) as T);
+    },
+    (message) => {
+      console.error('Koko bridge: a live query failed', message);
+      if (alive) onError(message);
+    },
+  );
   return {
     cancel() {
       alive = false;
@@ -203,30 +211,31 @@ function observe<T>(start: (onData: (json: string) => void) => RawSubscription, 
   };
 }
 
-export function observeGroupSummaries(onValue: (value: GroupSummary[]) => void): Subscription {
-  return observe<GroupSummary[]>((cb) => raw.observeGroupSummaries(cb), onValue);
+export function observeGroupSummaries(onValue: (value: GroupSummary[]) => void, onError: OnError): Subscription {
+  return observe<GroupSummary[]>((...listener) => raw.observeGroupSummaries(...listener), onValue, onError);
 }
 
-export function observeGroupSummary(groupId: string, onValue: (value: GroupSummary | null) => void): Subscription {
-  return observe<GroupSummary | null>((cb) => raw.observeGroupSummary(groupId, cb), onValue);
+export function observeGroupSummary(groupId: string, onValue: (value: GroupSummary | null) => void, onError: OnError): Subscription {
+  return observe<GroupSummary | null>((...listener) => raw.observeGroupSummary(groupId, ...listener), onValue, onError);
 }
 
-export function observeGroupExpenses(groupId: string, onValue: (value: Expense[]) => void): Subscription {
-  return observe<Expense[]>((cb) => raw.observeGroupExpenses(groupId, cb), onValue);
+export function observeGroupExpenses(groupId: string, onValue: (value: Expense[]) => void, onError: OnError): Subscription {
+  return observe<Expense[]>((...listener) => raw.observeGroupExpenses(groupId, ...listener), onValue, onError);
 }
 
-export function observeGroupBalances(groupId: string, onValue: (value: GroupBalances | null) => void): Subscription {
-  return observe<GroupBalances | null>((cb) => raw.observeGroupBalances(groupId, cb), onValue);
+export function observeGroupBalances(groupId: string, onValue: (value: GroupBalances | null) => void, onError: OnError): Subscription {
+  return observe<GroupBalances | null>((...listener) => raw.observeGroupBalances(groupId, ...listener), onValue, onError);
 }
 
 export function observeExpenseDetails(
   groupId: string,
   expenseId: string,
   onValue: (value: ExpenseDetails | null) => void,
+  onError: OnError,
 ): Subscription {
-  return observe<ExpenseDetails | null>((cb) => raw.observeExpenseDetails(groupId, expenseId, cb), onValue);
+  return observe<ExpenseDetails | null>((...listener) => raw.observeExpenseDetails(groupId, expenseId, ...listener), onValue, onError);
 }
 
-export function observeGroupMembers(groupId: string, onValue: (value: GroupMember[]) => void): Subscription {
-  return observe<GroupMember[]>((cb) => raw.observeGroupMembers(groupId, cb), onValue);
+export function observeGroupMembers(groupId: string, onValue: (value: GroupMember[]) => void, onError: OnError): Subscription {
+  return observe<GroupMember[]>((...listener) => raw.observeGroupMembers(groupId, ...listener), onValue, onError);
 }

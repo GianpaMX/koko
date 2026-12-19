@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Box, CircularProgress, IconButton, Snackbar, Typography } from '@mui/material';
+import { Box, IconButton, Snackbar, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import { toBlob } from 'html-to-image';
-import { ExpenseIconGlyph, IconTile, KokoLogo, ParticipantAvatar, SyncPendingIcon } from '../components';
+import { ExpenseIconGlyph, IconTile, KokoLogo, LoadingState, ParticipantAvatar, SyncPendingIcon } from '../components';
 import { formatMoney, formatWeekdayMonthDay } from '../currencies';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
@@ -237,8 +237,8 @@ export function ExpenseDetailsScreen({
   onEdit: () => void;
 }) {
   const { t } = useI18n();
-  const details = useLive<ExpenseDetails | null>(
-    (cb) => observeExpenseDetails(groupId, expenseId, cb),
+  const { value: details, failed, retry } = useLive<ExpenseDetails | null>(
+    (onValue, onError) => observeExpenseDetails(groupId, expenseId, onValue, onError),
     [groupId, expenseId],
   );
   const exportRef = useRef<HTMLDivElement | null>(null);
@@ -266,13 +266,7 @@ export function ExpenseDetailsScreen({
     }
   }, [details, sharing, t]);
 
-  if (details === undefined) {
-    return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-        <CircularProgress />
-      </Box>
-    );
-  }
+  if (details === undefined) return <LoadingState failed={failed} onRetry={retry} />;
   if (details === null) return null;
 
   return (

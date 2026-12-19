@@ -1,4 +1,4 @@
-import { useEffect, useState, type DependencyList } from 'react';
+import { useCallback, useEffect, useState, type DependencyList } from 'react';
 import type { Subscription } from './kmp/bridge';
 
 export type WindowLayout = 'phone' | 'landscape' | 'tablet' | 'wide';
@@ -22,20 +22,32 @@ export function useWindowLayout(): WindowLayout {
   return layout;
 }
 
+/** A live query: [value] is undefined until it first answers, or once it has failed. */
+export interface Live<T> {
+  value: T | undefined;
+  failed: boolean;
+  /** Starts it again after it failed. */
+  retry: () => void;
+}
+
 /** Subscribes to a bridge Flow while the component is mounted (and the deps stay the same). */
 export function useLive<T>(
-  start: ((onValue: (value: T) => void) => Subscription) | null,
+  start: (onValue: (value: T) => void, onError: () => void) => Subscription,
   deps: DependencyList,
-): T | undefined {
+): Live<T> {
   const [value, setValue] = useState<T | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!start) {
+    setValue(undefined);
+    setFailed(false);
+    const sub = start(setValue, () => {
       setValue(undefined);
-      return;
-    }
-    const sub = start((next) => setValue(next));
+      setFailed(true);
+    });
     return () => sub.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return value;
+  }, [...deps, attempt]);
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  return { value, failed, retry };
 }

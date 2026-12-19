@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   ButtonBase,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,9 +16,9 @@ import {
 import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import { AvatarStack, CurrencyBadge, GroupIconGlyph, IconTile, KokoLogo, SyncPendingIcon } from '../components';
+import { AvatarStack, CurrencyBadge, GroupIconGlyph, IconTile, KokoLogo, LoadingState, SyncPendingIcon } from '../components';
 import { formatMoney } from '../currencies';
-import { useWindowLayout, type WindowLayout } from '../hooks';
+import { useLive, useWindowLayout, type WindowLayout } from '../hooks';
 import { inviteIn, joinGroup, observeGroupSummaries } from '../kmp/bridge';
 import { C } from '../theme';
 import type { GroupSummary } from '../types';
@@ -382,19 +381,8 @@ export function GroupsScreen({
   const navigate = useNavigate();
   const location = useLocation();
   const layout = useWindowLayout();
-  const [summaries, setSummaries] = useState<GroupSummary[] | null>(null);
+  const { value: summaries, failed, retry } = useLive<GroupSummary[]>(observeGroupSummaries, []);
   const [joinOpen, setJoinOpen] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const sub = observeGroupSummaries((next) => {
-      if (alive) setSummaries(next);
-    });
-    return () => {
-      alive = false;
-      sub.cancel();
-    };
-  }, []);
 
   // List-detail always has a group selected in the design: the first one, the first time there's
   // none. On wider screens the phone route "/" opens the first group automatically.
@@ -411,15 +399,11 @@ export function GroupsScreen({
     }
   }, [autoSelectFirst, layout, detail, summaries, selectedGroupId, navigate]);
 
-  if (summaries == null) {
-    return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-        <CircularProgress />
-      </Box>
-    );
-  }
+  // An open group fills a narrow window, so it doesn't wait for the list it hides.
+  const hidesList = detail != null && layout !== 'wide';
+  if (!summaries && !hidesList) return <LoadingState failed={failed} onRetry={retry} />;
 
-  const showsWelcome = summaries.length === 0 && detail == null;
+  const showsWelcome = summaries?.length === 0 && detail == null;
 
   const joinDialog = (
     <JoinDialog
@@ -468,7 +452,7 @@ export function GroupsScreen({
       <>
         <DetailGroups
           layout={layout}
-          summaries={summaries}
+          summaries={summaries ?? []}
           selectedGroupId={selectedGroupId}
           detail={detail}
           onGroupClick={onGroupClick}
@@ -515,7 +499,7 @@ export function GroupsScreen({
           gap: '12px',
         }}
       >
-        {summaries.map((summary, index) => (
+        {(summaries ?? []).map((summary, index) => (
           <GroupCard
             key={summary.group.id}
             summary={summary}

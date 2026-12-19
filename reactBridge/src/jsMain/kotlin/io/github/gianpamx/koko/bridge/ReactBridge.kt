@@ -66,10 +66,16 @@ class Subscription internal constructor(private val job: Job) {
 
 private fun koin(): Koin = KoinPlatform.getKoin()
 
-private fun <T> subscribe(flow: Flow<T>, encode: (T) -> String, onData: (String) -> Unit): Subscription {
+/** Calls [onError] if [flow] fails, which ends it: the subscriber has to start a new one. */
+private fun <T> subscribe(
+  flow: Flow<T>,
+  encode: (T) -> String,
+  onData: (String) -> Unit,
+  onError: (String) -> Unit,
+): Subscription {
   val job = flow
     .onEach { onData(encode(it)) }
-    .catch { error -> println("Koko bridge flow failed: ${error.message}") }
+    .catch { error -> onError(error.message ?: error.toString()) }
     .launchIn(CoroutineScope(SupervisorJob() + Dispatchers.Default))
   return Subscription(job)
 }
@@ -209,49 +215,55 @@ fun inviteIn(text: String): String {
 // ---- Flow-backed use cases (live subscriptions) ----
 
 @JsExport
-fun observeGroupSummaries(onData: (String) -> Unit): Subscription =
+fun observeGroupSummaries(onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetGroupSummaries>().invoke(),
     { json.encodeToString(it.map { summary -> summary.toDto() }) },
     onData,
+    onError,
   )
 
 @JsExport
-fun observeGroupSummary(groupId: String, onData: (String) -> Unit): Subscription =
+fun observeGroupSummary(groupId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetGroupSummary>().invoke(groupId),
     { json.encodeToString<GroupSummaryDto?>(it?.toDto()) },
     onData,
+    onError,
   )
 
 @JsExport
-fun observeGroupExpenses(groupId: String, onData: (String) -> Unit): Subscription =
+fun observeGroupExpenses(groupId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetGroupExpenses>().invoke(groupId),
     { json.encodeToString(it.map { expense -> expense.toDto() }) },
     onData,
+    onError,
   )
 
 @JsExport
-fun observeGroupBalances(groupId: String, onData: (String) -> Unit): Subscription =
+fun observeGroupBalances(groupId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetGroupBalances>().invoke(groupId),
     { json.encodeToString<GroupBalancesDto?>(it?.toDto()) },
     onData,
+    onError,
   )
 
 @JsExport
-fun observeExpenseDetails(groupId: String, expenseId: String, onData: (String) -> Unit): Subscription =
+fun observeExpenseDetails(groupId: String, expenseId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetExpenseDetails>().invoke(groupId, expenseId),
     { json.encodeToString<ExpenseDetailsDto?>(it?.toDto()) },
     onData,
+    onError,
   )
 
 @JsExport
-fun observeGroupMembers(groupId: String, onData: (String) -> Unit): Subscription =
+fun observeGroupMembers(groupId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
     koin().get<GetGroupMembers>().invoke(groupId),
     { json.encodeToString(it.map { member -> member.toDto() }) },
     onData,
+    onError,
   )

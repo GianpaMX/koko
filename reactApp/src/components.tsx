@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -506,5 +507,36 @@ export function ErrorText({ children }: { children: ReactNode }) {
     <Typography variant="body2" color="error" sx={{ textAlign: 'center' }}>
       {children}
     </Typography>
+  );
+}
+
+/** What a screen shows instead of its content: a spinner, or why it failed and a way to retry. */
+export function LoadingState({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        p: 4,
+      }}
+    >
+      {failed ? (
+        <>
+          <Typography role="alert" sx={{ fontSize: 16, lineHeight: '24px', textAlign: 'center' }}>
+            {t('error_generic')}
+          </Typography>
+          <Button variant="contained" onClick={onRetry}>
+            {t('sign_in_retry')}
+          </Button>
+        </>
+      ) : (
+        <CircularProgress />
+      )}
+    </Box>
   );
 }

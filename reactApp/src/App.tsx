@@ -174,7 +174,7 @@ function GroupsLayout() {
     <>
       <GroupsScreen
         selectedGroupId={groupId}
-        detail={groupId ? <GroupDetailScreen groupId={groupId} inPane={layout === 'wide'} /> : null}
+        detail={groupId ? <GroupDetailScreen key={groupId} groupId={groupId} inPane={layout === 'wide'} /> : null}
         autoSelectFirst={location.pathname === '/'}
       />
       <Outlet />
