@@ -20,6 +20,8 @@ Koko is an expense-sharing app. These files are the source of the design mockups
 | `Group.dc.html` | Group details | Top bar: back, name, **share**, edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
 | `EmptyGroup.dc.html` | Group details, no expenses yet | Same header and tabs, total $0.00, centered empty state (receipt icon, "No expenses yet", helper text). |
 | `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
+| *(no mockup)* | Expense details | The expense as a paper receipt: torn edges, monospaced text, payers, equal shares, total, Koko logo. Share as an image; Edit. |
+| *(no mockup)* | Balance details | Same receipt style, opened by tapping someone on the Balances tab: what they paid, their share of each expense, recorded payments, and the net it adds up to. Expense lines open Expense details. Share as an image. |
 | `NewExpense.dc.html` | New expense | Full screen on phone; dialog on expanded widths. Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
 | `EditExpense.dc.html` | Edit expense | Same as New expense, prefilled, plus delete. |
 
@@ -54,6 +56,7 @@ Rules behind it:
 
 Welcome → starting point → New group → Group details (empty) → Add expense.
 Groups → group → Group details (Expenses ⇄ Balances) → expense → Edit expense.
+Balances → person → Balance details → expense.
 Groups / Welcome → link / Join → Join dialog → Group details.
 Group details → edit → Edit group. Group details → share → system share sheet with the invite link (not designed yet).
 

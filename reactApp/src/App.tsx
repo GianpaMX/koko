@@ -31,6 +31,7 @@ import { GroupsScreen } from './screens/GroupsScreen';
 import { GroupDetailScreen } from './screens/GroupDetailScreen';
 import { NewGroupScreen, EditGroupScreen } from './screens/GroupForms';
 import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
+import { BalanceDetailsScreen } from './screens/BalanceDetailsScreen';
 import { ExpenseDetailsScreen } from './screens/ExpenseDetailsScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -221,15 +222,47 @@ function NewExpenseRoute() {
   );
 }
 
+function BalanceDetailsRoute() {
+  const { groupId = '', participantId = '' } = useParams();
+  const navigate = useNavigate();
+  const close = useCloseForm(`/groups/${groupId}`);
+  const openExpense = useCallback(
+    (expenseId: string) => {
+      const here = `/groups/${groupId}/balances/${participantId}`;
+      navigate(`${here}/expenses/${expenseId}`, { state: { from: here } });
+    },
+    [groupId, participantId, navigate],
+  );
+  return (
+    <>
+      <Overlay width={480} onClose={close} closeOnClickOutside>
+        <BalanceDetailsScreen
+          groupId={groupId}
+          participantId={participantId}
+          onBack={close}
+          onExpenseClick={openExpense}
+        />
+      </Overlay>
+      <Outlet />
+    </>
+  );
+}
+
+/** What an expense was opened from: someone's balance details, or the group itself. */
+function useExpenseParent(): string {
+  const { groupId = '', participantId } = useParams();
+  return participantId ? `/groups/${groupId}/balances/${participantId}` : `/groups/${groupId}`;
+}
+
 function ExpenseDetailsRoute() {
   const { groupId = '', expenseId = '' } = useParams();
   const navigate = useNavigate();
-  const close = useCloseForm(`/groups/${groupId}`);
+  const parent = useExpenseParent();
+  const close = useCloseForm(parent);
   const edit = useCallback(() => {
-    navigate(`/groups/${groupId}/expenses/${expenseId}/edit`, {
-      state: { from: `/groups/${groupId}/expenses/${expenseId}` },
-    });
-  }, [expenseId, groupId, navigate]);
+    const here = `${parent}/expenses/${expenseId}`;
+    navigate(`${here}/edit`, { state: { from: here } });
+  }, [expenseId, parent, navigate]);
   return (
     <>
       <Overlay width={480} onClose={close} closeOnClickOutside>
@@ -243,7 +276,8 @@ function ExpenseDetailsRoute() {
 function EditExpenseRoute() {
   const { groupId = '', expenseId = '' } = useParams();
   const navigate = useNavigate();
-  const close = useCloseForm(`/groups/${groupId}/expenses/${expenseId}`);
+  const parent = useExpenseParent();
+  const close = useCloseForm(`${parent}/expenses/${expenseId}`);
   return (
     <Overlay width={480} onClose={close}>
       <EditExpenseScreen
@@ -251,7 +285,7 @@ function EditExpenseRoute() {
         expenseId={expenseId}
         onClose={close}
         onSaved={close}
-        onDeleted={() => navigate(`/groups/${groupId}`, { replace: true })}
+        onDeleted={() => navigate(parent, { replace: true })}
       />
     </Overlay>
   );
@@ -331,6 +365,11 @@ export default function App() {
                       <Route index element={null} />
                       <Route path="edit" element={<EditGroupRoute />} />
                       <Route path="expenses/new" element={<NewExpenseRoute />} />
+                      <Route path="balances/:participantId" element={<BalanceDetailsRoute />}>
+                        <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
+                          <Route path="edit" element={<EditExpenseRoute />} />
+                        </Route>
+                      </Route>
                       <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
                         <Route path="edit" element={<EditExpenseRoute />} />
                       </Route>

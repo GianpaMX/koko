@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.bridge
 
 import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.Balance
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
@@ -9,6 +10,9 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import io.github.gianpamx.koko.domain.usecase.BalanceDetails
+import io.github.gianpamx.koko.domain.usecase.BalanceExpense
+import io.github.gianpamx.koko.domain.usecase.BalancePayment
 import io.github.gianpamx.koko.domain.usecase.DraftPayer
 import io.github.gianpamx.koko.domain.usecase.EditedParticipant
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
@@ -62,6 +66,29 @@ class BridgeDtosTest {
     assertEquals("99999999999999", written.getValue("total").jsonObject.getValue("minorUnits").jsonPrimitive.content)
     val participant = json.getValue("group").jsonObject.getValue("participants").jsonArray.single().jsonObject
     assertEquals("AL", participant.getValue("initials").jsonPrimitive.content)
+  }
+
+  @Test
+  fun writesBalanceDetails() {
+    val details = BalanceDetails(
+      group = group,
+      participant = group.participants.single(),
+      balance = Balance("ana", Money(900, "MXN"), Money(300, "MXN"), Money(100, "MXN")),
+      paid = listOf(BalanceExpense(expense, Money(900, "MXN"))),
+      shares = listOf(BalanceExpense(expense, Money(300, "MXN"))),
+      payments = listOf(BalancePayment("s1", "luis", Money(-500, "MXN"))),
+      syncStatus = SyncStatus.Pending,
+    )
+    val dto = details.toDto()
+    assertEquals(dto, Json.decodeFromString<BalanceDetailsDto>(Json.encodeToString(dto)))
+
+    val json = Json.encodeToJsonElement(BalanceDetailsDto.serializer(), dto).jsonObject
+    assertEquals(
+      """{"settlementId":"s1","otherId":"luis","amount":{"minorUnits":-500,"currency":"MXN"}}""",
+      json.getValue("payments").jsonArray.single().toString(),
+    )
+    assertEquals("-500", json.getValue("settled").jsonObject.getValue("minorUnits").jsonPrimitive.content)
+    assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
   }
 
   @Test

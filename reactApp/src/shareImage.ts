@@ -14,7 +14,7 @@ export function imageFileName(name: string): string {
     .replace(/^-/, '')
     .slice(0, 40)
     .replace(/-$/, '');
-  return `koko-${slug || 'ticket'}.png`;
+  return `koko-${slug || 'receipt'}.png`;
 }
 
 function canShareFiles(fileName: string): boolean {

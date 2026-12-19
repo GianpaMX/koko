@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../App';
 import * as bridge from '../kmp/bridge';
-import type { Expense, Group, GroupBalances, GroupSummary } from '../types';
+import type { BalanceDetails, Expense, Group, GroupBalances, GroupSummary } from '../types';
 
 const ana = { id: 'ana', name: 'Ana López', color: 'Pink' as const, initials: 'AL' };
 const luis = { id: 'luis', name: 'Luis Méndez', color: 'Blue' as const, initials: 'LM' };
@@ -34,8 +34,19 @@ const expense: Expense = {
 };
 const balances: GroupBalances = {
   group,
-  balances: [],
+  balances: [{ participantId: 'ana', paid: mxn(1001), spent: mxn(501), net: mxn(300) }],
   settleUp: [{ fromId: 'luis', toId: 'ana', amount: mxn(500), settlementId: null, isSettled: false }],
+};
+
+const balanceDetails: BalanceDetails = {
+  group,
+  participant: ana,
+  balance: balances.balances[0],
+  paid: [{ expense, amount: mxn(1001) }],
+  shares: [{ expense, amount: mxn(501) }],
+  payments: [{ settlementId: 's1', otherId: 'luis', amount: mxn(-200) }],
+  settled: mxn(-200),
+  syncStatus: 'Synced',
 };
 
 // The bridge's rules are real; everything that needs Firebase is faked.
@@ -49,6 +60,7 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   getNumberLocale: vi.fn(),
   setNumberLocale: vi.fn(),
   createExpense: vi.fn(),
+  deleteExpense: vi.fn(),
   getExpenseForEdit: vi.fn(),
   getGroup: vi.fn(),
   recordSettlement: vi.fn(),
@@ -56,6 +68,7 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   observeGroupSummary: vi.fn(),
   observeGroupExpenses: vi.fn(),
   observeGroupBalances: vi.fn(),
+  observeBalanceDetails: vi.fn(),
   observeExpenseDetails: vi.fn(),
 }));
 
@@ -71,6 +84,9 @@ beforeEach(() => {
   vi.mocked(bridge.observeGroupSummary).mockImplementation((_, onValue) => (onValue(summary), subscription));
   vi.mocked(bridge.observeGroupExpenses).mockImplementation((_, onValue) => (onValue([expense]), subscription));
   vi.mocked(bridge.observeGroupBalances).mockImplementation((_, onValue) => (onValue(balances), subscription));
+  vi.mocked(bridge.observeBalanceDetails).mockImplementation(
+    (_, __, onValue) => (onValue(balanceDetails), subscription),
+  );
   vi.mocked(bridge.observeExpenseDetails).mockImplementation(
     (_, __, onValue) => (onValue({ group, expense }), subscription),
   );
@@ -226,4 +242,66 @@ it('only says the link was copied when it was', async () => {
   write.mockResolvedValueOnce();
   await user.click(share);
   expect(await screen.findByText(/copied/i)).toBeTruthy();
+});
+
+const heading = (name: string) => screen.queryByRole('heading', { name, hidden: true });
+/** The receipt on screen, not its copy for the shared image. */
+const receiptLine = (name: RegExp) => screen.getByRole('button', { name });
+
+it.each(['click', 'keyboard'])('shows what a balance is made of, by %s', async (how) => {
+  const user = open('/groups/oaxaca');
+  await user.click(tab('Balances'));
+  const row = screen.getByRole('button', { name: /Ana López/ });
+  if (how === 'click') {
+    await user.click(row);
+  } else {
+    row.focus();
+    await user.keyboard('{Enter}');
+  }
+
+  expect(window.location.pathname).toBe('/groups/oaxaca/balances/ana');
+  expect(bridge.observeBalanceDetails).toHaveBeenCalledWith('oaxaca', 'ana', expect.anything(), expect.anything());
+  expect(heading('Balance details')).toBeTruthy();
+  const receipt = screen.getByRole('dialog').textContent;
+  expect(receipt).toContain('Total paid$10.01');
+  expect(receipt).toContain('Total share$5.01');
+  expect(receipt).toContain('1 of 2 · Sat, Nov 9');
+  expect(receipt).toContain('Received from Luis Méndez-$2.00');
+  expect(receipt).toContain('gets back+$3.00');
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+  expect(tab('Balances').getAttribute('aria-selected')).toBe('true');
+});
+
+it('opens an expense over the balance receipt and returns to it', async () => {
+  const user = open('/groups/oaxaca');
+  await user.click(tab('Balances'));
+  await user.click(screen.getByRole('button', { name: /Ana López/ }));
+  await user.click(receiptLine(/Mezcal.*5\.01/));
+  expect(window.location.pathname).toBe('/groups/oaxaca/balances/ana/expenses/mezcal');
+  expect(heading('Expense details')).toBeTruthy();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/balances/ana'));
+  await waitFor(() => expect(heading('Expense details')).toBeNull());
+  expect(heading('Balance details')).toBeTruthy();
+  expect(bridge.observeBalanceDetails).toHaveBeenCalledTimes(1);
+});
+
+it('returns to the balance receipt after deleting an expense', async () => {
+  vi.mocked(bridge.getExpenseForEdit).mockResolvedValue({ group, expense });
+  vi.mocked(bridge.deleteExpense).mockResolvedValue(undefined);
+  const user = open('/groups/oaxaca/balances/ana/expenses/mezcal/edit');
+  await user.click(await screen.findByRole('button', { name: 'Delete expense' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+  expect(bridge.deleteExpense).toHaveBeenCalled();
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/balances/ana'));
+});
+
+it('closes a balance opened from a direct link to its group', async () => {
+  const user = open('/groups/oaxaca/balances/ana');
+  await user.click(screen.getByRole('button', { name: 'Back to groups' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
 });

@@ -17,8 +17,9 @@ the device it shows Welcome instead, `WelcomeContent`, whose starting points ope
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
 the New expense screen (`newexpense/`, from Group detail's FAB), the Expense details screen
-(`expensedetails/`, a ticket-style view opened by tapping an expense row that can share the ticket
-as a PNG) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
+(`expensedetails/`, a receipt opened by tapping an expense row), the Balance details screen
+(`balancedetails/`, a receipt of what someone's balance is made of, opened by tapping them on the
+Balances tab; both receipts can be shared as a PNG) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
 are implemented, and groups can be
 shared between devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs
 selects the default currency for new groups. Data is stored in Firestore
@@ -106,11 +107,12 @@ per-platform launchers that only call the shared `App()` composable:
 - `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
   theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
   components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
-  `GroupDetailScreen`, `ExpenseDetailsScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
-  Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and expense details
+  `GroupDetailScreen`, `ExpenseDetailsScreen`, `BalanceDetailsScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
+  Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and receipts
   open as dialogs on `wide` windows, and editing from details nests `/edit` under the details route
-  so closing it returns to the live-updated ticket. Expense details can export its ticket as a
-  light-palette PNG through `html-to-image`, using Web Share, then clipboard copy, then download.
+  so closing it returns to the live-updated receipt. The expense routes are also nested under
+  `balances/:participantId`, so an expense opened from a balance returns to it. Both receipts are
+  built from `src/receipt.tsx`, which exports them as a light-palette PNG through `html-to-image`, using Web Share, then clipboard copy, then download.
   It talks only to `src/kmp/bridge.ts`, never to domain types directly.
   `App.tsx`'s `GroupsLayout` route keeps one `GroupsScreen` (and the open group) mounted while forms,
   Expense details and Settings open over it as child routes in an `Overlay`; a click outside closes
@@ -283,10 +285,15 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `MaterialTheme.colorScheme` roles; never hardcode them. The only fixed colors are participant
   avatars (`AvatarColor`). The React app mirrors both schemes in `reactApp/src/theme.ts`
   and uses the same fixed avatar colors in `reactApp/src/currencies.ts`.
-- **Ticket image sharing.** Expense details captures the ticket + Koko footer on a light palette
+- **Receipts.** Expense details and Balance details are printed on the same paper (torn zigzag
+  edges, monospaced text, dashed lines, double line above the total, Koko logo at the foot) from
+  `designsystem/component/Receipt.kt` (`ReceiptScaffold` and the `Receipt…` composables) and
+  `reactApp/src/receipt.tsx`: change both together. "Ticket" only means the expense category.
+  The receipt is drawn twice, the second time for the shared image, where nothing may be clickable.
+- **Receipt image sharing.** The image is the receipt on a light palette
   (`KokoLightColorScheme` in Compose, explicit light CSS variables in React), independent of the
-  active app theme. Compose records a hidden light `TicketShareContent` copy with `GraphicsLayer`
-  (`TicketRecorder`, at a fixed width, density and font scale so every device shares the same image,
+  active app theme. Compose records a hidden light copy with `GraphicsLayer`
+  (`ReceiptRecorder`, at a fixed width, density and font scale so every device shares the same image,
   except for amounts, which follow the sender's number format)
   and shares the PNG via the `rememberShareImage()` actuals: Android `FileProvider`
   (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, iOS
@@ -391,11 +398,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   The forms (New/Edit group, New/Edit expense) are full screen with the form centered at
   `FormMaxWidth` (600 dp; `GroupFormContent`, `ExpenseFormContent`, `FormTopBar(maxContentWidth =
   FormTopBarMaxWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as dialogs (group forms
-  440 dp wide, expense forms and Expense details 480 dp) over the current screen
+  440 dp wide, expense forms and receipts 480 dp) over the current screen
   (`DialogSceneStrategy` metadata on their entries, decided per composition so a resized window
   switches between the two; a click outside doesn't dismiss them). Expense details shows the
-  expense as a ticket with its total, payers and equal shares; its top-bar Edit action pushes
-  `EditExpenseRoute`, and deleting from there returns to Group detail.
+  expense's total, payers and equal shares; its top-bar Edit action pushes
+  `EditExpenseRoute`, and deleting from there returns to where the expense was opened from.
+  Balance details (`BalanceDetailsRoute`, `GetBalanceDetails`) lists what someone paid, their share
+  of each expense and their recorded payments, which add up to the net on the Balances tab; its
+  expense lines open Expense details.
   The group list is one column on phones and two in phone landscape (no large title) and on
   tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a
   `SceneStrategy` that, when the back stack ends in `GroupsRoute` or `GroupsRoute, GroupDetailRoute`,
@@ -416,7 +426,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `Participant` (id, name, color; initials derived from name), `Expense` (id, name, icon, date,
   `payers: [{participantId, amount}]`, `beneficiaryIds`, split equally).
 - Money is stored as integer minor units (cents), never floating point.
-- Balances: net = paid − share (+ settlements sent − received). Settle-up is a greedy match of
+- Balances: an expense's shares come from `Expense.shares`; net = paid − share (+ settlements sent − received). Settle-up is a greedy match of
   debtors to creditors (fewest payments). "Mark paid" stores a `Settlement`; the list shows recorded
   settlements plus suggestions for what's left.
 

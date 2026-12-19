@@ -75,14 +75,13 @@ internal fun ExpenseDetails.toDetails(currencies: CurrencyRepository): ExpenseDe
   fun lineItem(participantId: String, amount: Money) = byId[participantId]?.let { participant ->
     ExpenseDetailsViewModel.LineItem(participant.toAvatar(), participant.name, amount.toMoneyAmount(symbol))
   }
-  val shares = expense.total.splitEqually(expense.beneficiaryIds.size)
   return ExpenseDetailsViewModel.Details(
     name = expense.name,
     icon = expense.icon.drawable,
     date = expense.date,
     total = expense.total.toMoneyAmount(symbol),
     payers = expense.payers.mapNotNull { lineItem(it.participantId, it.amount) },
-    beneficiaries = expense.beneficiaryIds.zip(shares).mapNotNull { (id, share) -> lineItem(id, share) },
+    beneficiaries = expense.shares.mapNotNull { lineItem(it.participantId, it.amount) },
     beneficiaryCount = expense.beneficiaryIds.size,
     isPending = expense.syncStatus == SyncStatus.Pending,
   )

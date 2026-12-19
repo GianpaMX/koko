@@ -103,6 +103,32 @@ export interface GroupBalances {
   settleUp: SettleUpItem[];
 }
 
+/** The amount of an expense that counts towards someone's balance. */
+export interface BalanceExpense {
+  expense: Expense;
+  amount: Money;
+}
+
+/** A settlement with [otherId]: positive if they sent it, negative if they got it. */
+export interface BalancePayment {
+  settlementId: string;
+  otherId: string;
+  amount: Money;
+}
+
+/** What a participant's balance is made of. */
+export interface BalanceDetails {
+  group: Group;
+  participant: Participant;
+  balance: Balance;
+  paid: BalanceExpense[];
+  shares: BalanceExpense[];
+  payments: BalancePayment[];
+  /** What the payments add to their net. */
+  settled: Money;
+  syncStatus: SyncStatus;
+}
+
 export interface Member {
   uid: string;
   participantId: string | null;

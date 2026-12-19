@@ -16,6 +16,9 @@ import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.EditableExpense
 import io.github.gianpamx.koko.domain.usecase.EditableGroup
+import io.github.gianpamx.koko.domain.usecase.BalanceDetails
+import io.github.gianpamx.koko.domain.usecase.BalanceExpense
+import io.github.gianpamx.koko.domain.usecase.BalancePayment
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.ExpenseDraft
 import io.github.gianpamx.koko.domain.usecase.DraftPayer
@@ -99,6 +102,24 @@ data class GroupBalancesDto(
   val group: GroupDto,
   val balances: List<BalanceDto>,
   val settleUp: List<SettleUpItemDto>,
+)
+
+@Serializable
+data class BalanceExpenseDto(val expense: ExpenseDto, val amount: MoneyDto)
+
+@Serializable
+data class BalancePaymentDto(val settlementId: String, val otherId: String, val amount: MoneyDto)
+
+@Serializable
+data class BalanceDetailsDto(
+  val group: GroupDto,
+  val participant: ParticipantDto,
+  val balance: BalanceDto,
+  val paid: List<BalanceExpenseDto>,
+  val shares: List<BalanceExpenseDto>,
+  val payments: List<BalancePaymentDto>,
+  val settled: MoneyDto,
+  val syncStatus: String,
 )
 
 @Serializable
@@ -206,6 +227,21 @@ fun GroupBalances.toDto() = GroupBalancesDto(
   group = group.toDto(),
   balances = balances.map { it.toDto() },
   settleUp = settleUp.map { it.toDto() },
+)
+
+fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(), amount.toDto())
+
+fun BalancePayment.toDto() = BalancePaymentDto(settlementId, otherId, amount.toDto())
+
+fun BalanceDetails.toDto() = BalanceDetailsDto(
+  group = group.toDto(),
+  participant = participant.toDto(),
+  balance = balance.toDto(),
+  paid = paid.map { it.toDto() },
+  shares = shares.map { it.toDto() },
+  payments = payments.map { it.toDto() },
+  settled = settled.toDto(),
+  syncStatus = syncStatus.toDto(),
 )
 
 fun Member.toDto() = MemberDto(uid, participantId, isMe)

@@ -2,6 +2,7 @@ package io.github.gianpamx.koko.groupdetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import io.github.gianpamx.koko.domain.entity.settleUp
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
 import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.balance_details_title
 import koko.shared.generated.resources.balances_all_settled
 import koko.shared.generated.resources.balances_fewest_payments
 import koko.shared.generated.resources.balances_gets_back
@@ -75,6 +77,7 @@ internal fun BalancesTab(
   balances: List<GroupDetailViewModel.BalanceItem>,
   settleUp: List<GroupDetailViewModel.TransferItem>,
   settledCount: Int,
+  onBalanceClick: (participantId: String) -> Unit,
   onMarkPaid: (index: Int) -> Unit,
   onUndoSettled: (index: Int) -> Unit,
   modifier: Modifier = Modifier,
@@ -91,7 +94,9 @@ internal fun BalancesTab(
         modifier = Modifier.clip(RoundedCornerShape(16.dp)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
       ) {
-        balances.forEach { BalanceRow(it) }
+        balances.forEach { balance ->
+          BalanceRow(balance, onClick = { onBalanceClick(balance.participantId) })
+        }
       }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,12 +151,13 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BalanceRow(balance: GroupDetailViewModel.BalanceItem) {
+private fun BalanceRow(balance: GroupDetailViewModel.BalanceItem, onClick: () -> Unit) {
   val net = balance.net.minorUnits
   Column(
     modifier = Modifier
       .fillMaxWidth()
       .background(MaterialTheme.colorScheme.surfaceContainerLow)
+      .clickable(onClickLabel = stringResource(Res.string.balance_details_title), onClick = onClick)
       .padding(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
@@ -343,6 +349,7 @@ private fun BalancesTabPreviewContent() {
       balances = PreviewBalances.toBalanceItems(currencies),
       settleUp = settleUp,
       settledCount = settleUp.count { it.isSettled },
+      onBalanceClick = {},
       onMarkPaid = {},
       onUndoSettled = {},
       modifier = Modifier.fillMaxSize(),

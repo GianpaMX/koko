@@ -15,6 +15,7 @@ import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
+import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
@@ -284,6 +285,15 @@ fun observeGroupBalances(groupId: String, onData: (String) -> Unit, onError: (St
   subscribe(
     koin().get<GetGroupBalances>().invoke(groupId),
     { json.encodeToString<GroupBalancesDto?>(it?.toDto()) },
+    onData,
+    onError,
+  )
+
+@JsExport
+fun observeBalanceDetails(groupId: String, participantId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
+  subscribe(
+    koin().get<GetBalanceDetails>().invoke(groupId, participantId),
+    { json.encodeToString<BalanceDetailsDto?>(it?.toDto()) },
     onData,
     onError,
   )

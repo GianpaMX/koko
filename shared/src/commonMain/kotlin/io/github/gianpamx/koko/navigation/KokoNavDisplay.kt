@@ -24,6 +24,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import io.github.gianpamx.koko.designsystem.WindowLayout
 import io.github.gianpamx.koko.designsystem.windowLayout
+import io.github.gianpamx.koko.balancedetails.BalanceDetailsScreen
 import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.expensedetails.ExpenseDetailsScreen
@@ -63,6 +64,10 @@ data class EditGroupRoute(val groupId: String) : NavKey
 @Serializable
 data class NewExpenseRoute(val groupId: String) : NavKey
 
+/** Where a participant's balance comes from. */
+@Serializable
+data class BalanceDetailsRoute(val groupId: String, val participantId: String) : NavKey
+
 @Serializable
 data class ExpenseDetailsRoute(val groupId: String, val expenseId: String) : NavKey
 
@@ -85,6 +90,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(JoinGroupRoute::class)
       subclass(EditGroupRoute::class)
       subclass(NewExpenseRoute::class)
+      subclass(BalanceDetailsRoute::class)
       subclass(ExpenseDetailsRoute::class)
       subclass(EditExpenseRoute::class)
       subclass(SettingsRoute::class)
@@ -160,6 +166,7 @@ fun KokoNavDisplay() {
             onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
             onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
             onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
+            onBalanceClick = { backStack.add(BalanceDetailsRoute(route.groupId, it)) },
           )
         }
         entry<JoinGroupRoute> { route ->
@@ -189,8 +196,18 @@ fun KokoNavDisplay() {
             )
           }
         }
+        entry<BalanceDetailsRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ReceiptDialogWidth, formDialogHeight) {
+            BalanceDetailsScreen(
+              groupId = route.groupId,
+              participantId = route.participantId,
+              onBack = { backStack.removeLastOrNull() },
+              onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
+            )
+          }
+        }
         entry<ExpenseDetailsRoute>(metadata = formMetadata) { route ->
-          FormFrame(wide, ExpenseDetailsDialogWidth, formDialogHeight) {
+          FormFrame(wide, ReceiptDialogWidth, formDialogHeight) {
             ExpenseDetailsScreen(
               groupId = route.groupId,
               expenseId = route.expenseId,
@@ -247,7 +264,7 @@ private val FormDialogMetadata = DialogSceneStrategy.dialog(
 
 private val GroupFormDialogWidth = 440.dp
 private val ExpenseFormDialogWidth = 480.dp
-private val ExpenseDetailsDialogWidth = 480.dp
+private val ReceiptDialogWidth = 480.dp
 
 /** A form screen as it is, or, as a dialog, in a rounded frame [dialogWidth] by [dialogHeight]. */
 @Composable

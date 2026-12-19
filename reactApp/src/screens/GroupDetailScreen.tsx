@@ -261,10 +261,12 @@ function ExpensesTab({
 
 function BalancesTab({
   balances,
+  onBalanceClick,
   onMarkPaid,
   onUndoSettled,
 }: {
   balances: GroupBalances;
+  onBalanceClick: (participantId: string) => void;
   onMarkPaid: (itemIndex: number) => void;
   onUndoSettled: (itemIndex: number) => void;
 }) {
@@ -290,9 +292,12 @@ function BalancesTab({
             const formatted = formatMoney(net, currency);
             const netText = net > 0 ? t('balances_net_positive', formatted) : formatted;
             return (
-              <Box
+              <ButtonBase
+                component="div"
                 key={balance.participantId}
+                onClick={() => onBalanceClick(balance.participantId)}
                 sx={{
+                  alignItems: 'stretch',
                   backgroundColor: C.surfaceContainerLow,
                   px: 2,
                   py: '14px',
@@ -366,7 +371,7 @@ function BalancesTab({
                     )}
                   </Box>
                 </Box>
-              </Box>
+              </ButtonBase>
             );
           })}
         </Box>
@@ -737,7 +742,12 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
             scrollRef={scrollRef}
           />
         ) : (
-          <BalancesTab balances={balances} onMarkPaid={recordPaid} onUndoSettled={undoSettled} />
+          <BalancesTab
+            balances={balances}
+            onBalanceClick={(participantId) => openForm(`/groups/${groupId}/balances/${participantId}`)}
+            onMarkPaid={recordPaid}
+            onUndoSettled={undoSettled}
+          />
         )}
       </Box>
 

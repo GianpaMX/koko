@@ -10,8 +10,8 @@ data class Balance(val participantId: String, val paid: Money, val spent: Money,
 data class Transfer(val fromId: String, val toId: String, val amount: Money)
 
 /**
- * Every participant's balance, in the group's order. Shares split each expense with
- * [Money.splitEqually] over its beneficiaries, so the nets always add up to exactly zero.
+ * Every participant's balance, in the group's order. Each expense costs them their
+ * [Expense.shares], which add up to its total, so the nets always add up to exactly zero.
  */
 fun Group.balances(expenses: Iterable<Expense>, settlements: Iterable<Settlement>): List<Balance> {
   val paid = mutableMapOf<String, Long>()
@@ -19,9 +19,7 @@ fun Group.balances(expenses: Iterable<Expense>, settlements: Iterable<Settlement
   val settled = mutableMapOf<String, Long>()
   expenses.forEach { expense ->
     expense.payers.forEach { paid[it.participantId] = (paid[it.participantId] ?: 0) + it.amount.minorUnits }
-    expense.beneficiaryIds.zip(expense.total.splitEqually(expense.beneficiaryIds.size)).forEach { (id, share) ->
-      spent[id] = (spent[id] ?: 0) + share.minorUnits
-    }
+    expense.shares.forEach { spent[it.participantId] = (spent[it.participantId] ?: 0) + it.amount.minorUnits }
   }
   settlements.forEach {
     settled[it.fromId] = (settled[it.fromId] ?: 0) + it.amount.minorUnits

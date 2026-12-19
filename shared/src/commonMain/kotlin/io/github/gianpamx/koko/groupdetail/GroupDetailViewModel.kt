@@ -70,6 +70,7 @@ class GroupDetailViewModel(
 
   /** A participant's row in "Who paid what". */
   data class BalanceItem(
+    val participantId: String,
     val avatar: Avatar,
     val name: String,
     val paid: MoneyAmount,
@@ -254,6 +255,7 @@ internal fun GroupBalances.toBalanceItems(currencies: CurrencyRepository): List<
   return balances.map { balance ->
     val participant = byId.getValue(balance.participantId)
     GroupDetailViewModel.BalanceItem(
+      participantId = balance.participantId,
       avatar = participant.toAvatar(),
       name = participant.name,
       paid = balance.paid.toMoneyAmount(symbol),

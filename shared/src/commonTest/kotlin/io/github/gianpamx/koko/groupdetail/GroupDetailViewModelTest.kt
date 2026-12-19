@@ -264,9 +264,9 @@ class GroupDetailViewModelTest {
 
     assertEquals(
       listOf(
-        GroupDetailViewModel.BalanceItem(ana.toAvatar(), "Ana López", eur(10_000), eur(5_000), eur(5_000), 1f),
-        GroupDetailViewModel.BalanceItem(luis.toAvatar(), "Luis Méndez", eur(2_000), eur(6_000), eur(-4_000), 0.8f),
-        GroupDetailViewModel.BalanceItem(sofia.toAvatar(), "Sofía Ruiz", eur(0), eur(1_000), eur(-1_000), 0.2f),
+        GroupDetailViewModel.BalanceItem(ana.id, ana.toAvatar(), "Ana López", eur(10_000), eur(5_000), eur(5_000), 1f),
+        GroupDetailViewModel.BalanceItem(luis.id, luis.toAvatar(), "Luis Méndez", eur(2_000), eur(6_000), eur(-4_000), 0.8f),
+        GroupDetailViewModel.BalanceItem(sofia.id, sofia.toAvatar(), "Sofía Ruiz", eur(0), eur(1_000), eur(-1_000), 0.2f),
       ),
       balances,
     )

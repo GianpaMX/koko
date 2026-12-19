@@ -17,6 +17,9 @@ enum class ExpenseIcon {
 /** Someone who paid [amount] towards an expense. */
 data class Payer(val participantId: String, val amount: Money)
 
+/** What [participantId]'s part of an expense costs them. */
+data class Share(val participantId: String, val amount: Money)
+
 /**
  * Something paid for in a group. Its [total] is what the [payers] put in, split equally between
  * the [beneficiaryIds]. Every amount is in the group's currency.
@@ -38,6 +41,10 @@ data class Expense(
   }
 
   val total: Money get() = payers.map { it.amount }.reduce(Money::plus)
+
+  /** The [total] split equally between the [beneficiaryIds], in their order; they add up exactly to it. */
+  val shares: List<Share>
+    get() = beneficiaryIds.zip(total.splitEqually(beneficiaryIds.size)) { id, amount -> Share(id, amount) }
 
   /** Everyone who paid for or shares in it. */
   val participantIds: Set<String> get() = payers.map { it.participantId }.toSet() + beneficiaryIds

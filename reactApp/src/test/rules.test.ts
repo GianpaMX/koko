@@ -61,6 +61,6 @@ describe('formatting', () => {
     expect(imageFileName('Monte Albán tickets')).toBe('koko-monte-alban-tickets.png');
     expect(imageFileName('東京 ラーメン')).toBe('koko-東京-ラーメン.png');
     expect(imageFileName(`${'a'.repeat(39)} bcd`)).toBe(`koko-${'a'.repeat(39)}.png`);
-    expect(imageFileName('!!!')).toBe('koko-ticket.png');
+    expect(imageFileName('!!!')).toBe('koko-receipt.png');
   });
 });

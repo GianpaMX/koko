@@ -124,6 +124,7 @@ fun GroupDetailScreen(
   onEditClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
+  onBalanceClick: (participantId: String) -> Unit = {},
 ) {
   val viewModel = koinViewModel<GroupDetailViewModel>(key = groupId) { parametersOf(groupId) }
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -146,6 +147,7 @@ fun GroupDetailScreen(
     },
     onAddExpenseClick = onAddExpenseClick,
     onExpenseClick = onExpenseClick,
+    onBalanceClick = onBalanceClick,
     onTabSelect = viewModel::onTabSelect,
     onMarkPaid = viewModel::onMarkPaid,
     onUndoSettled = viewModel::onUndoSettled,
@@ -168,6 +170,7 @@ fun GroupDetailScreen(
   onShareClick: (text: String) -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
+  onBalanceClick: (participantId: String) -> Unit = {},
   onTabSelect: (Tab) -> Unit = {},
   onMarkPaid: (index: Int) -> Unit = {},
   onUndoSettled: (index: Int) -> Unit = {},
@@ -216,6 +219,7 @@ fun GroupDetailScreen(
           balances = state.balances,
           settleUp = state.settleUp,
           settledCount = state.settledCount,
+          onBalanceClick = onBalanceClick,
           onMarkPaid = onMarkPaid,
           onUndoSettled = onUndoSettled,
           modifier = body,

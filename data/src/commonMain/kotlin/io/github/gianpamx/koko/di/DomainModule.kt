@@ -14,6 +14,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
+import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
@@ -62,6 +63,7 @@ val domainModule = module {
   factoryOf(::GetGroupSummary)
   factoryOf(::GetGroupExpenses)
   factoryOf(::GetGroupBalances)
+  factoryOf(::GetBalanceDetails)
   factory { RecordSettlement(get(), get(), get(named(FirestoreCollections.Settlements))) }
   factoryOf(::DeleteSettlement)
   factoryOf(::SetMeParticipant)

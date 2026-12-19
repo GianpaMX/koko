@@ -1,4 +1,4 @@
-package io.github.gianpamx.koko.expensedetails
+package io.github.gianpamx.koko.designsystem.component
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +23,7 @@ class ShareFileNameTest {
 
   @Test
   fun fallsBackWhenNothingIsLeft() {
-    assertEquals("koko-ticket.png", shareFileName(""))
-    assertEquals("koko-ticket.png", shareFileName("!!!"))
+    assertEquals("koko-receipt.png", shareFileName(""))
+    assertEquals("koko-receipt.png", shareFileName("!!!"))
   }
 }
