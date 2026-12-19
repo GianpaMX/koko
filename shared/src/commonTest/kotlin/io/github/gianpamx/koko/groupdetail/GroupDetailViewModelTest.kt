@@ -81,7 +81,7 @@ class GroupDetailViewModelTest {
     GetGroupExpenses(expenseRepository),
     GetGroupBalances(repository, expenseRepository, settlementRepository),
     RecordSettlement(repository, settlementRepository, IdGenerator { "s${settlementRepository.settlements.value.size}" }),
-    DeleteSettlement(settlementRepository),
+    DeleteSettlement(repository, settlementRepository),
     SetMeParticipant(repository, meParticipantRepository),
     AddMeParticipant(repository, meParticipantRepository) { "new" },
     GroupLinks("koko.web.app"),
@@ -161,7 +161,7 @@ class GroupDetailViewModelTest {
     expenseRepository.expenses.value = listOf(expense(id = "all", day = 9))
     val viewModel = loaded()
 
-    repository.updateGroup(trip.copy(participants = trip.participants + sofia))
+    repository.updateGroup(trip.copy(participants = trip.participants + sofia), event = null)
     advanceUntilIdle()
 
     assertFalse(viewModel.state.value.expenses.single().isForEveryone)
@@ -211,7 +211,7 @@ class GroupDetailViewModelTest {
   fun followsChangesToTheGroup() = runTest(dispatcher) {
     val viewModel = loaded()
 
-    repository.updateGroup(trip.copy(name = "Oaxaca 2025"))
+    repository.updateGroup(trip.copy(name = "Oaxaca 2025"), event = null)
     advanceUntilIdle()
 
     assertEquals("Oaxaca 2025", viewModel.state.value.header!!.name)

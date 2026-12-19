@@ -1,5 +1,10 @@
 package io.github.gianpamx.koko.data
 
+import io.github.gianpamx.koko.domain.entity.ActivityChange
+import io.github.gianpamx.koko.domain.entity.ActivityChangeKind
+import io.github.gianpamx.koko.domain.entity.ActivityEntry
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
+import io.github.gianpamx.koko.domain.entity.ActivityType
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
@@ -10,7 +15,12 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import io.github.gianpamx.koko.domain.usecase.HistoryItem
+import io.github.gianpamx.koko.mapper.HistoryMapper
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // Preview fixtures: the sample groups from design/Main.dc.html, the Oaxaca road trip expenses from
 // design/Group.dc.html, and made-up ones for the other groups that add up to the totals in
@@ -169,3 +179,49 @@ internal val SampleExpenses = listOf(
 /** [SampleGroups] with the totals of [SampleExpenses], for previews. */
 internal val SampleGroupSummaries =
   SampleGroups.map { group -> GroupSummary.of(group, SampleExpenses.filter { it.groupId == group.id }) }
+
+private val SampleHistoryMapper = HistoryMapper(
+  CurrencyRepository(),
+  toLocal = { it.toLocalDateTime(TimeZone.UTC) },
+  today = LocalDate(2024, 11, 9),
+)
+
+/** [at] and [syncedAt] are ISO 8601 in UTC; a null [syncedAt] is still waiting to sync. */
+private fun activity(id: String, who: Participant?, at: String, syncedAt: String?, event: ActivityEvent) = HistoryItem(
+  entry = ActivityEntry(id, "", who?.id, event, Instant.parse(at), syncedAt?.let(Instant::parse)),
+  actor = who,
+  hasExpense = event.type != ActivityType.ExpenseDeleted,
+)
+
+private val SampleDinnerHistory = listOf(
+  activity(
+    "h1", Ana, "2024-11-09T10:42:00Z", null,
+    ActivityEvent(
+      ActivityType.ExpenseChanged, "dinner", "Dinner",
+      changes = listOf(
+        ActivityChange(ActivityChangeKind.Total, fromAmount = mxn(400), toAmount = mxn(450)),
+        ActivityChange(ActivityChangeKind.SplitAdded, "Luis Méndez"),
+      ),
+    ),
+  ),
+  activity(
+    "h2", Ana, "2024-11-08T21:03:00Z", "2024-11-08T21:03:01Z",
+    ActivityEvent(ActivityType.ExpenseAdded, "dinner", "Dinner", mxn(400)),
+  ),
+)
+
+internal val SampleHistory = listOf(
+  SampleDinnerHistory.first(),
+  activity(
+    "h3", Luis, "2024-11-08T19:15:00Z", "2024-11-09T09:30:00Z",
+    ActivityEvent(ActivityType.ExpenseDeleted, "taxi", "Taxi", mxn(120)),
+  ),
+  SampleDinnerHistory.last(),
+  activity(
+    "h4", Sofia, "2024-11-08T20:10:00Z", "2024-11-08T20:10:00Z",
+    ActivityEvent(ActivityType.PaymentRecorded, amount = mxn(500), from = "Ana López", to = "Diego Paredes"),
+  ),
+  activity("h5", null, "2024-11-07T18:02:00Z", "2024-11-07T18:02:00Z", ActivityEvent.joined()),
+).map { SampleHistoryMapper.toHistoryEntry(it) }
+
+internal val SampleExpenseHistory = SampleDinnerHistory.map { SampleHistoryMapper.toHistoryEntry(it, ofExpense = true) }

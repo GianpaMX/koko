@@ -80,7 +80,8 @@ DI layer, `:shared` depends on it for the Compose UI, and the platform modules o
 2. Enable **Firestore** and, under Authentication → Sign-in method, the **Anonymous** provider.
 3. Copy `firebase.properties.template` to `firebase.properties` (it's gitignored) and fill it in
    from Project settings → General → Your apps.
-4. Deploy the security rules: `firebase deploy --only firestore:rules --project <projectId>`.
+4. Deploy the security rules: `firebase deploy --only firestore:rules --project <projectId>`. When they
+   change, deploy them before releasing the apps.
 
 ### Run
 
@@ -111,6 +112,7 @@ under `shared/src/commonMain/composeResources/values-<lang>/`.
 ./gradlew :shared:allTests                                # every Compose target
 ./gradlew :reactBridge:jsNodeTest                         # the JSON the bridge and React exchange
 cd reactApp && npm test                                   # React app (syncs the bridge first)
+cd firestore-tests && npm install && npm test             # security rules, on the emulator (Java 21)
 ```
 
 `.github/workflows/ci.yml` runs these (except `allTests`) and builds the web app on pushes to

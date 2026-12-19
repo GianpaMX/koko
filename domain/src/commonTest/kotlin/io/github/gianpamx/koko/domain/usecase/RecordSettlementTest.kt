@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
 
 class RecordSettlementTest {
   private val settlements = FakeSettlementRepository()
-  private val recordSettlement = RecordSettlement(FakeGroupRepository(listOf(oaxaca)), settlements, IdGenerator { "s1" })
+  private val groups = FakeGroupRepository(listOf(oaxaca))
+  private val recordSettlement = RecordSettlement(groups, settlements, IdGenerator { "s1" })
 
   @Test
   fun storesThePayment() = runTest {
@@ -28,7 +29,7 @@ class RecordSettlementTest {
   fun deleteSettlementForgetsIt() = runTest {
     recordSettlement(oaxaca.id, "ana", "diego", Money(161_500, "MXN"))
 
-    DeleteSettlement(settlements)(oaxaca.id, "s1")
+    DeleteSettlement(groups, settlements)(oaxaca.id, "s1")
 
     assertTrue(settlements.settlements.value.isEmpty())
   }

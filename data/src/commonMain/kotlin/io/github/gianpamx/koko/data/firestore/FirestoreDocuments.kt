@@ -1,12 +1,13 @@
 package io.github.gianpamx.koko.data.firestore
 
+import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.CollectionReference
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import kotlinx.serialization.Serializable
 
 /**
  * Koko's Firestore collections. [Groups] is the only top-level one; everything else lives under its
- * group, `groups/{groupId}/participants|expenses|settlements|members`. Only a group's [Members] can
+ * group, `groups/{groupId}/participants|expenses|settlements|members|activity`. Only a group's [Members] can
  * read or write any of it, and nobody can list the groups (see firestore.rules). Every document's id
  * is its Firestore document id, which is never repeated as a field.
  */
@@ -18,6 +19,9 @@ object FirestoreCollections {
 
   /** [MemberDocument]s, by the member's uid. */
   const val Members = "members"
+
+  /** [ActivityDocument]s: the group's history. Entries are only ever added. */
+  const val Activity = "activity"
 }
 
 /** Subcollection [name] (one of [FirestoreCollections]' others) of group [groupId]. */
@@ -109,4 +113,45 @@ data class SettlementDocument(
   val currency: String = "",
   /** When it was recorded, in epoch milliseconds. A group's settlements are listed in this order. */
   val createdAt: Long = 0,
+)
+
+/**
+ * Something done in the group, in its [FirestoreCollections.Activity]. The rules check [uid],
+ * [participantId] and [recordedAt], and only take the fields here: adding one means changing them
+ * first. Fields an entry doesn't use aren't stored.
+ */
+@Serializable
+data class ActivityDocument(
+  /** The account that did it. */
+  val uid: String = "",
+  /** Who that account's [MemberDocument.participantId] says it is, or null if it doesn't. */
+  val participantId: String? = null,
+  /** An `ActivityType` name. */
+  val type: String = "",
+  val expenseId: String? = null,
+  val name: String? = null,
+  /** Minor units of [currency]. */
+  val amount: Long? = null,
+  val currency: String? = null,
+  val from: String? = null,
+  val to: String? = null,
+  val changes: List<ActivityChangeDocument> = emptyList(),
+  /** When it was done by the device's clock, in epoch milliseconds. */
+  val at: Long = 0,
+  /** When the server got it, by its own clock. Reads as null until it has. */
+  val recordedAt: BaseTimestamp? = null,
+)
+
+/** One thing that changed, in an [ActivityDocument]. */
+@Serializable
+data class ActivityChangeDocument(
+  /** An `ActivityChangeKind` name. */
+  val kind: String = "",
+  val person: String? = null,
+  val from: String? = null,
+  val to: String? = null,
+  val fromAmount: Long? = null,
+  val fromCurrency: String? = null,
+  val toAmount: Long? = null,
+  val toCurrency: String? = null,
 )

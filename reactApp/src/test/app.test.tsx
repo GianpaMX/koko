@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../App';
 import * as bridge from '../kmp/bridge';
-import type { BalanceDetails, Expense, Group, GroupBalances, GroupSummary } from '../types';
+import type { BalanceDetails, Expense, Group, GroupBalances, GroupSummary, HistoryItem } from '../types';
 
 const ana = { id: 'ana', name: 'Ana López', color: 'Pink' as const, initials: 'AL' };
 const luis = { id: 'luis', name: 'Luis Méndez', color: 'Blue' as const, initials: 'LM' };
@@ -49,6 +49,66 @@ const balanceDetails: BalanceDetails = {
   syncStatus: 'Synced',
 };
 
+const at = (hour: number, minute: number, daysAgo = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return date.setHours(hour, minute, 0, 0);
+};
+const historyItem = (item: Partial<HistoryItem> & Pick<HistoryItem, 'id' | 'type' | 'at'>): HistoryItem => ({
+  actor: ana,
+  expenseId: null,
+  hasExpense: false,
+  name: null,
+  amount: null,
+  from: null,
+  to: null,
+  changes: [],
+  recordedAt: item.at,
+  ...item,
+});
+const change = { person: null, from: null, to: null, fromAmount: null, toAmount: null };
+const aboutMezcal = { expenseId: 'mezcal', hasExpense: true, name: 'Mezcal' };
+const changed = historyItem({
+  id: 'changed',
+  type: 'ExpenseChanged',
+  at: at(0, 2),
+  recordedAt: null,
+  ...aboutMezcal,
+  changes: [
+    { ...change, kind: 'Total', fromAmount: mxn(900), toAmount: mxn(1001) },
+    { ...change, kind: 'SplitAdded', person: 'Luis Méndez' },
+  ],
+});
+// Done offline the day before, and synced today.
+const deleted = historyItem({
+  id: 'deleted',
+  type: 'ExpenseDeleted',
+  actor: luis,
+  at: at(9, 15, 1),
+  recordedAt: at(0, 1),
+  expenseId: 'taxi',
+  name: 'Taxi',
+  amount: mxn(12000),
+});
+const added = historyItem({ id: 'added', type: 'ExpenseAdded', at: at(8, 0, 1), ...aboutMezcal, amount: mxn(900) });
+const joined = historyItem({ id: 'joined', type: 'Joined', actor: null, at: at(7, 0, 1) });
+
+/** Newest first, as many as asked for. */
+function serveHistory(items: HistoryItem[]) {
+  vi.mocked(bridge.observeGroupHistory).mockImplementation(
+    (_, limit, onValue) => (
+      onValue({
+        items: items.slice(0, limit),
+        hasMore: items.length >= limit,
+        isUpToDate: true,
+        isLate: false,
+        isOlderThanHistory: items.length < limit,
+      }),
+      subscription
+    ),
+  );
+}
+
 // The bridge's rules are real; everything that needs Firebase is faked.
 vi.mock('../kmp/bridge', async (importActual) => ({
   ...(await importActual<typeof bridge>()),
@@ -70,6 +130,8 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   observeGroupBalances: vi.fn(),
   observeBalanceDetails: vi.fn(),
   observeExpenseDetails: vi.fn(),
+  observeExpenseHistory: vi.fn(),
+  observeGroupHistory: vi.fn(),
 }));
 
 const subscription = { cancel: () => {} };
@@ -90,6 +152,10 @@ beforeEach(() => {
   vi.mocked(bridge.observeExpenseDetails).mockImplementation(
     (_, __, onValue) => (onValue({ group, expense }), subscription),
   );
+  vi.mocked(bridge.observeExpenseHistory).mockImplementation(
+    (_, __, onValue) => (onValue([changed, added]), subscription),
+  );
+  serveHistory([changed, deleted, added, joined]);
 });
 
 afterEach(() => {
@@ -304,4 +370,73 @@ it('closes a balance opened from a direct link to its group', async () => {
   const user = open('/groups/oaxaca/balances/ana');
   await user.click(screen.getByRole('button', { name: 'Back to groups' }));
   await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+});
+
+it('lists who did what, by day', async () => {
+  const user = open('/groups/oaxaca');
+  await user.click(await screen.findByRole('button', { name: 'Group history' }));
+  expect(window.location.pathname).toBe('/groups/oaxaca/history');
+
+  const [today, yesterday] = [...screen.getByRole('dialog').querySelectorAll('section')].map((day) => day.textContent!);
+  expect(today).toMatch(/^Today.*Ana López changed Mezcal12:02\sAMTotal: \$9\.00 → \$10\.01Added to the split: Luis Méndez/);
+  expect(today).toMatch(/Luis Méndez deleted Taxi · \$120\.00Yesterday, 9:15\sAM · Synced 12:01\sAM/);
+  expect(yesterday).toMatch(/^Yesterday.*Ana López added Mezcal · \$9\.00.*Someone joined/);
+  expect(screen.getAllByLabelText('Waiting to sync').length).toBe(1);
+  expect(screen.getByText('Changes made before Koko kept a history aren’t shown.')).toBeTruthy();
+  // It's gone, so there's nothing to open.
+  expect(screen.queryByRole('button', { name: /deleted Taxi/ })).toBeNull();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca'));
+});
+
+it('opens an expense over the history and returns to it, also after deleting it', async () => {
+  vi.mocked(bridge.getExpenseForEdit).mockResolvedValue({ group, expense });
+  vi.mocked(bridge.deleteExpense).mockResolvedValue(undefined);
+  const user = open('/groups/oaxaca/history');
+  await user.click(await screen.findByRole('button', { name: /changed Mezcal/ }));
+  expect(window.location.pathname).toBe('/groups/oaxaca/history/expenses/mezcal');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/history'));
+
+  await waitFor(() => expect(heading('Expense details')).toBeNull());
+  await user.click(await screen.findByRole('button', { name: /changed Mezcal/ }));
+  await user.click(screen.getByRole('button', { name: 'Edit expense' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete expense' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/groups/oaxaca/history'));
+});
+
+it('shows older history on demand', async () => {
+  serveHistory(Array.from({ length: 70 }, (_, i) => ({ ...joined, id: `joined${i}` })));
+  const user = open('/groups/oaxaca/history');
+  expect((await screen.findAllByText('Someone joined')).length).toBe(50);
+  await user.click(screen.getByRole('button', { name: 'Show more' }));
+  await waitFor(() => expect(screen.getAllByText('Someone joined').length).toBe(70));
+  expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+});
+
+it('only says it is waiting for the server when that takes long', async () => {
+  const NOTE = /^Getting the latest changes/;
+  const answer = { items: [added], hasMore: false, isUpToDate: false, isLate: false, isOlderThanHistory: false };
+  vi.mocked(bridge.observeGroupHistory).mockImplementation((_, __, onValue) => (onValue(answer), subscription));
+  open('/groups/oaxaca/history');
+  expect(await screen.findByText(/added Mezcal/)).toBeTruthy();
+  expect(screen.queryByText(NOTE)).toBeNull();
+  cleanup();
+
+  vi.mocked(bridge.observeGroupHistory).mockImplementation(
+    (_, __, onValue) => (onValue({ ...answer, isLate: true }), subscription),
+  );
+  open('/groups/oaxaca/history');
+  expect(await screen.findByText(NOTE)).toBeTruthy();
+});
+
+it("shows an expense's own history under its receipt, and not in its image", async () => {
+  open('/groups/oaxaca/expenses/mezcal');
+  expect(await screen.findByText('Ana López changed it')).toBeTruthy();
+  expect(screen.getByText('Ana López added it')).toBeTruthy();
+  expect(screen.getByText(/^Yesterday, 8:00\sAM$/)).toBeTruthy();
+  // The receipt is drawn twice, once for the image. Its history is only there once.
+  expect(screen.getAllByText('History').length).toBe(1);
 });

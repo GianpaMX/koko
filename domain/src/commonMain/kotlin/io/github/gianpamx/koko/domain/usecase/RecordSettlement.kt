@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -18,7 +19,7 @@ class RecordSettlement(
     require(fromId in participantIds && toId in participantIds) { "Only participants can settle up" }
     require(amount.currency == group.currency) { "Settle up in ${group.currency}" }
     val settlement = Settlement(idGenerator.newId(), groupId, fromId, toId, amount)
-    settlementRepository.createSettlement(settlement)
+    settlementRepository.createSettlement(settlement, ActivityEvent.paymentRecorded(group, settlement))
     return settlement
   }
 }

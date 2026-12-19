@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
@@ -701,6 +702,9 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           </Typography>
           {summary.syncStatus === 'Pending' && <SyncPendingIcon />}
         </Box>
+        <IconButton aria-label={t('history_open')} onClick={() => openForm(`/groups/${groupId}/history`)}>
+          <HistoryOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+        </IconButton>
         <IconButton aria-label={t('group_detail_share')} onClick={share}>
           <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>

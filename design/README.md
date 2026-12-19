@@ -22,6 +22,7 @@ Koko is an expense-sharing app. These files are the source of the design mockups
 | `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
 | *(no mockup)* | Expense details | The expense as a paper receipt: torn edges, monospaced text, payers, equal shares, total, Koko logo. Share as an image; Edit. |
 | *(no mockup)* | Balance details | Same receipt style, opened by tapping someone on the Balances tab: what they paid, their share of each expense, recorded payments, and the net it adds up to. Expense lines open Expense details. Share as an image. |
+| *(no mockup)* | History | Opened from Group details' top bar: who did what and when (expenses, payments, group changes, access), newest first, under a heading per day, with what changed before and after. Entries about an expense that's still there open it. Done offline: when it was done and when it synced. An expense's own history goes under its receipt, outside the paper and the shared image. |
 | `NewExpense.dc.html` | New expense | Full screen on phone; dialog on expanded widths. Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
 | `EditExpense.dc.html` | Edit expense | Same as New expense, prefilled, plus delete. |
 
@@ -57,6 +58,7 @@ Rules behind it:
 Welcome → starting point → New group → Group details (empty) → Add expense.
 Groups → group → Group details (Expenses ⇄ Balances) → expense → Edit expense.
 Balances → person → Balance details → expense.
+Group details → history → History → expense.
 Groups / Welcome → link / Join → Join dialog → Group details.
 Group details → edit → Edit group. Group details → share → system share sheet with the invite link (not designed yet).
 

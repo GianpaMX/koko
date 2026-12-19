@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -24,10 +25,11 @@ class AddMeParticipant(
     val color = AvatarColor.entries.firstOrNull { it !in taken }
       ?: AvatarColor.entries[group.participants.size % AvatarColor.entries.size]
     val participant = Participant(participantIdGenerator.newId(), participantName, color)
+    val oldMeId = meParticipantRepository.getMeParticipantId(groupId)
     // "Me" first, as CreateGroup does, so the group never shows up here without it.
     meParticipantRepository.setMeParticipantId(groupId, participant.id)
-    groupRepository.addParticipant(groupId, participant)
-    groupRepository.setMyParticipant(groupId, participant.id)
+    groupRepository.addParticipant(groupId, participant, ActivityEvent.participantAdded(group, participant))
+    groupRepository.setMyParticipant(groupId, participant.id, ActivityEvent.identityChanged(group, oldMeId, participant.id))
     return participant
   }
 }

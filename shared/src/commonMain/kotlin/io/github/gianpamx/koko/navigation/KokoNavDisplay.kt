@@ -31,6 +31,7 @@ import io.github.gianpamx.koko.expensedetails.ExpenseDetailsScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupDetailPane
 import io.github.gianpamx.koko.groups.GroupsScreen
+import io.github.gianpamx.koko.history.HistoryScreen
 import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
 import io.github.gianpamx.koko.newgroup.GroupTemplate
@@ -61,6 +62,10 @@ data class JoinGroupRoute(val groupId: String, val inviteToken: String) : NavKey
 @Serializable
 data class EditGroupRoute(val groupId: String) : NavKey
 
+/** Who did what in a group, and when. */
+@Serializable
+data class GroupHistoryRoute(val groupId: String) : NavKey
+
 @Serializable
 data class NewExpenseRoute(val groupId: String) : NavKey
 
@@ -89,6 +94,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(GroupDetailRoute::class)
       subclass(JoinGroupRoute::class)
       subclass(EditGroupRoute::class)
+      subclass(GroupHistoryRoute::class)
       subclass(NewExpenseRoute::class)
       subclass(BalanceDetailsRoute::class)
       subclass(ExpenseDetailsRoute::class)
@@ -163,6 +169,7 @@ fun KokoNavDisplay() {
             groupId = route.groupId,
             inPane = LocalInGroupDetailPane.current,
             onBack = { backStack.removeLastOrNull() },
+            onHistoryClick = { backStack.add(GroupHistoryRoute(route.groupId)) },
             onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
             onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
             onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
@@ -184,6 +191,15 @@ fun KokoNavDisplay() {
         entry<SettingsRoute>(metadata = formMetadata) {
           FormFrame(wide, GroupFormDialogWidth, formDialogHeight) {
             SettingsScreen(onBack = { backStack.removeLastOrNull() })
+          }
+        }
+        entry<GroupHistoryRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ReceiptDialogWidth, formDialogHeight) {
+            HistoryScreen(
+              groupId = route.groupId,
+              onBack = { backStack.removeLastOrNull() },
+              onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
+            )
           }
         }
         entry<NewExpenseRoute>(metadata = formMetadata) { route ->

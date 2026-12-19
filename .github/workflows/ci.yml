@@ -49,3 +49,27 @@ jobs:
       - name: Build the React app
         working-directory: reactApp
         run: npm run build
+
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: firestore-tests/package-lock.json
+
+      - name: Install the emulator
+        working-directory: firestore-tests
+        run: npm ci
+
+      - name: Firestore rules tests
+        working-directory: firestore-tests
+        run: npm test

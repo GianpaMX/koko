@@ -218,7 +218,8 @@ export function ReceiptTotal({ label, amount, color = C.onSurface }: { label: st
 /**
  * A screen that is one receipt: a top bar with back, share and [actions], and the paper under it.
  * [receipt] draws what's printed on it, from the Receipt… components above. It's drawn a second
- * time for the shared image, with `interactive` false: nothing may be clickable there.
+ * time for the shared image, with `interactive` false: nothing may be clickable there. [below]
+ * goes under the paper, on screen only.
  */
 export function ReceiptScreen({
   title,
@@ -227,6 +228,7 @@ export function ReceiptScreen({
   isPending,
   onBack,
   actions,
+  below,
   receipt,
 }: {
   title: string;
@@ -236,6 +238,7 @@ export function ReceiptScreen({
   isPending: boolean;
   onBack: () => void;
   actions?: ReactNode;
+  below?: ReactNode;
   receipt: (interactive: boolean) => ReactNode;
 }) {
   const { t } = useI18n();
@@ -290,6 +293,7 @@ export function ReceiptScreen({
       <Box className="scroll" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', pb: 4 }}>
         <Box sx={{ width: '100%', maxWidth: PAGE_WIDTH, mx: 'auto' }}>
           <ReceiptPage>{receipt(true)}</ReceiptPage>
+          {below}
         </Box>
       </Box>
       {/* A light copy of the receipt, off-screen. Only the inner element is exported: the image

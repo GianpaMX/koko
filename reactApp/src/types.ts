@@ -155,6 +155,77 @@ export interface ExpenseDetails {
   expense: Expense;
 }
 
+export type ActivityType =
+  | 'ExpenseAdded'
+  | 'ExpenseChanged'
+  | 'ExpenseDeleted'
+  | 'PaymentRecorded'
+  | 'PaymentUndone'
+  | 'GroupCreated'
+  | 'GroupChanged'
+  | 'Joined'
+  | 'IdentityChanged'
+  | 'Left'
+  | 'MemberRemoved'
+  | 'LinkReset'
+  | 'Unknown';
+
+export type ActivityChangeKind =
+  | 'Name'
+  | 'Description'
+  | 'Icon'
+  | 'Currency'
+  | 'Date'
+  | 'Total'
+  | 'Payer'
+  | 'SplitAdded'
+  | 'SplitRemoved'
+  | 'ParticipantAdded'
+  | 'ParticipantRemoved'
+  | 'ParticipantRenamed'
+  | 'Unknown';
+
+export interface HistoryChange {
+  kind: ActivityChangeKind;
+  person: string | null;
+  from: string | null;
+  to: string | null;
+  fromAmount: Money | null;
+  toAmount: Money | null;
+}
+
+/** Something someone did in a group. The domain's `ActivityEvent` says what each type uses. */
+export interface HistoryItem {
+  id: string;
+  /** Who did it, or null if it isn't known. */
+  actor: Participant | null;
+  type: ActivityType;
+  expenseId: string | null;
+  /** Whether that expense is still there. */
+  hasExpense: boolean;
+  name: string | null;
+  amount: Money | null;
+  from: string | null;
+  to: string | null;
+  changes: HistoryChange[];
+  /** When it was done, in epoch milliseconds by the clock of the device that did it. */
+  at: number;
+  /** When the server got it, by its clock; null until it has. */
+  recordedAt: number | null;
+}
+
+export interface GroupHistory {
+  /** Newest first. */
+  items: HistoryItem[];
+  hasMore: boolean;
+  /** False while these are only what this device has stored, which may be missing some. */
+  isUpToDate: boolean;
+  /** The server is taking long to answer, so it's worth saying they may be out of date. */
+  isLate: boolean;
+  /** Nothing was recorded at first: the group is older than histories. */
+  isOlderThanHistory: boolean;
+}
+
 export interface Settlement {
   id: string;
   groupId: string;

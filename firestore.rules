@@ -30,6 +30,14 @@ service cloud.firestore {
       return signedIn() && existsAfter(myMemberPath(groupId));
     }
 
+    // Who my membership says I am, once this write is done; if it ends my membership (leaving), who
+    // it said I was. Fails, and so denies, for anyone who isn't a member before or after it.
+    function myParticipantId(groupId) {
+      return existsAfter(myMemberPath(groupId))
+        ? getAfter(myMemberPath(groupId)).data.get('participantId', '')
+        : get(myMemberPath(groupId)).data.get('participantId', '');
+    }
+
     match /groups/{groupId} {
       allow get: if isMember(groupId);
       allow list: if false;
@@ -65,6 +73,22 @@ service cloud.firestore {
         // Leaving, or the owner removing someone.
         allow delete: if signedIn()
           && (uid == request.auth.uid || get(groupPath(groupId)).data.ownerUid == request.auth.uid);
+      }
+
+      // groups/{groupId}/activity/{entryId}: the group's history. Entries are added in the batch
+      // that does what they record and stay as they are. They're signed: with the account that
+      // writes them, who its membership says it is (or nobody), and the server's time.
+      match /activity/{entryId} {
+        allow read: if isMember(groupId);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'participantId', 'type', 'expenseId', 'name',
+              'amount', 'currency', 'from', 'to', 'changes', 'at', 'recordedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.recordedAt == request.time
+          && request.resource.data.type is string
+          && request.resource.data.at is int
+          && request.resource.data.get('participantId', null) in [null, myParticipantId(groupId)];
+        allow update, delete: if false;
       }
 
       // groups/{groupId}/participants|expenses|settlements. Listing is fine here: the path

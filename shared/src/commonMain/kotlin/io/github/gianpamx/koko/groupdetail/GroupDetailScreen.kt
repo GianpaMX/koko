@@ -81,7 +81,9 @@ import koko.shared.generated.resources.expense_legend_everyone
 import koko.shared.generated.resources.group_detail_add_expense
 import koko.shared.generated.resources.group_detail_no_expenses
 import koko.shared.generated.resources.group_detail_no_expenses_body
+import koko.shared.generated.resources.history_open
 import koko.shared.generated.resources.ic_arrow_forward
+import koko.shared.generated.resources.ic_history
 import koko.shared.generated.resources.list_last_two
 import koko.shared.generated.resources.list_separator
 import koko.shared.generated.resources.group_detail_back
@@ -121,6 +123,7 @@ fun GroupDetailScreen(
   /** In the group list's list-detail pane (wide windows), where it has no back arrow. */
   inPane: Boolean = false,
   onBack: () -> Unit = {},
+  onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   onAddExpenseClick: () -> Unit = {},
   onExpenseClick: (expenseId: String) -> Unit = {},
@@ -141,6 +144,7 @@ fun GroupDetailScreen(
     snackbarHostState = snackbarHostState,
     inPane = inPane,
     onBack = onBack,
+    onHistoryClick = onHistoryClick,
     onEditClick = onEditClick,
     onShareClick = { text ->
       if (shareText(text) == ShareResult.Copied) scope.launch { snackbarHostState.showSnackbar(linkCopied) }
@@ -165,6 +169,7 @@ fun GroupDetailScreen(
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   inPane: Boolean = false,
   onBack: () -> Unit = {},
+  onHistoryClick: () -> Unit = {},
   onEditClick: () -> Unit = {},
   /** Shares [text], which invites someone to the group with its link. */
   onShareClick: (text: String) -> Unit = {},
@@ -192,6 +197,7 @@ fun GroupDetailScreen(
         name,
         state.header?.isPending == true,
         onBack = onBack.takeUnless { inPane },
+        onHistoryClick,
         onEditClick,
         onShareClick = { onShareClick(shareText) },
       )
@@ -302,6 +308,7 @@ private fun GroupDetailTopBar(
   isPending: Boolean,
   /** Null in the list-detail pane: no back arrow, just the pane's inset (design/Group, `pane`). */
   onBack: (() -> Unit)?,
+  onHistoryClick: () -> Unit,
   onEditClick: () -> Unit,
   onShareClick: () -> Unit,
 ) {
@@ -325,6 +332,13 @@ private fun GroupDetailTopBar(
       }
     },
     actions = {
+      IconButton(onClick = onHistoryClick) {
+        Icon(
+          painter = painterResource(Res.drawable.ic_history),
+          contentDescription = stringResource(Res.string.history_open),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       IconButton(onClick = onShareClick) {
         Icon(
           painter = painterResource(Res.drawable.ic_share),

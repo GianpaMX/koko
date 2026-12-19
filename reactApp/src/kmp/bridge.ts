@@ -10,8 +10,10 @@ import type {
   Group,
   GroupBalances,
   GroupEditInput,
+  GroupHistory,
   GroupMember,
   GroupSummary,
+  HistoryItem,
   Invite,
   JoinResult,
   NewGroupInput,
@@ -67,6 +69,8 @@ interface RawBridge {
   observeGroupBalances(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeBalanceDetails(groupId: string, participantId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeExpenseDetails(groupId: string, expenseId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeGroupHistory(groupId: string, limit: number, onData: (json: string) => void, onError: OnError): RawSubscription;
+  observeExpenseHistory(groupId: string, expenseId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
   observeGroupMembers(groupId: string, onData: (json: string) => void, onError: OnError): RawSubscription;
 }
 
@@ -286,6 +290,25 @@ export function observeExpenseDetails(
   onError: OnError,
 ): Subscription {
   return observe<ExpenseDetails | null>((...listener) => raw.observeExpenseDetails(groupId, expenseId, ...listener), onValue, onError);
+}
+
+/** The latest [limit] entries of the group's history; null if there's no such group. */
+export function observeGroupHistory(
+  groupId: string,
+  limit: number,
+  onValue: (value: GroupHistory | null) => void,
+  onError: OnError,
+): Subscription {
+  return observe<GroupHistory | null>((...listener) => raw.observeGroupHistory(groupId, limit, ...listener), onValue, onError);
+}
+
+export function observeExpenseHistory(
+  groupId: string,
+  expenseId: string,
+  onValue: (value: HistoryItem[]) => void,
+  onError: OnError,
+): Subscription {
+  return observe<HistoryItem[]>((...listener) => raw.observeExpenseHistory(groupId, expenseId, ...listener), onValue, onError);
 }
 
 export function observeGroupMembers(groupId: string, onValue: (value: GroupMember[]) => void, onError: OnError): Subscription {

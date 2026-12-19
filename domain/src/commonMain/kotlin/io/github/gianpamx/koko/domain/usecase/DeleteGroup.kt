@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 
@@ -14,6 +15,6 @@ class DeleteGroup(
 ) {
   suspend operator fun invoke(groupId: String) {
     meParticipantRepository.deleteMeParticipantId(groupId)
-    groupRepository.leaveGroup(groupId)
+    groupRepository.leaveGroup(groupId, ActivityEvent.left())
   }
 }

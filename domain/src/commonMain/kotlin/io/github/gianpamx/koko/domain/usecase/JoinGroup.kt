@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.JoinResult
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 
@@ -9,5 +10,5 @@ import io.github.gianpamx.koko.domain.repository.GroupRepository
  */
 class JoinGroup(private val groupRepository: GroupRepository) {
   suspend operator fun invoke(groupId: String, inviteToken: String): JoinResult =
-    groupRepository.joinGroup(groupId, inviteToken)
+    groupRepository.joinGroup(groupId, inviteToken, ActivityEvent.joined())
 }

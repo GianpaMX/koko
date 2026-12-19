@@ -15,6 +15,7 @@ import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toExpense
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.map
 class FirestoreExpenseRepository(
   private val meParticipantRepository: MeParticipantRepository,
   private val writes: FirestoreWrites,
+  private val activityLog: FirestoreActivityLog,
 ) : ExpenseRepository {
   private fun expensesOf(groupId: String) = Firebase.firestore.groupCollection(groupId, FirestoreCollections.Expenses)
 
@@ -57,18 +59,22 @@ class FirestoreExpenseRepository(
     if (e.isPermissionDenied) null else throw e
   }
 
-  override suspend fun createExpense(expense: Expense) {
-    val document = expense.toDocument()
-    writes.write { expensesOf(expense.groupId).document(expense.id).set(document) }
+  override suspend fun createExpense(expense: Expense, event: ActivityEvent) = store(expense, event)
+
+  override suspend fun updateExpense(expense: Expense, event: ActivityEvent?) = store(expense, event)
+
+  private suspend fun store(expense: Expense, event: ActivityEvent?) {
+    val batch = Firebase.firestore.batch()
+    batch.set(expensesOf(expense.groupId).document(expense.id), expense.toDocument())
+    if (event != null) activityLog.add(batch, expense.groupId, event)
+    writes.write { batch.commit() }
   }
 
-  override suspend fun updateExpense(expense: Expense) {
-    val document = expense.toDocument()
-    writes.write { expensesOf(expense.groupId).document(expense.id).set(document) }
-  }
-
-  override suspend fun deleteExpense(groupId: String, id: String) {
-    writes.write { expensesOf(groupId).document(id).delete() }
+  override suspend fun deleteExpense(groupId: String, id: String, event: ActivityEvent) {
+    val batch = Firebase.firestore.batch()
+    batch.delete(expensesOf(groupId).document(id))
+    activityLog.add(batch, groupId, event)
+    writes.write { batch.commit() }
   }
 
   private fun DocumentSnapshot.toExpense() = data<ExpenseDocument>().toExpense(id, syncStatus)

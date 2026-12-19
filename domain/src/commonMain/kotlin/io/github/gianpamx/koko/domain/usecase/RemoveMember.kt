@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.repository.GroupRepository
 import kotlinx.coroutines.flow.first
 
@@ -15,6 +16,6 @@ class RemoveMember(private val groupRepository: GroupRepository) {
     val member = groupRepository.observeMembers(groupId).first().firstOrNull { it.uid == uid }
     requireNotNull(member) { "Not a member of the group" }
     require(!member.isMe) { "The owner can't remove themselves" }
-    groupRepository.removeMember(groupId, uid)
+    groupRepository.removeMember(groupId, uid, ActivityEvent.memberRemoved(group, member.participantId))
   }
 }

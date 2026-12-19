@@ -22,6 +22,7 @@ import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toMember
 import io.github.gianpamx.koko.data.firestore.toParticipant
 import io.github.gianpamx.koko.data.firestore.whileDenied
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.JoinResult
 import io.github.gianpamx.koko.domain.entity.Member
@@ -60,6 +61,7 @@ class FirestoreGroupRepository(
   private val authRepository: AuthRepository,
   private val clock: Clock,
   private val writes: FirestoreWrites,
+  private val activityLog: FirestoreActivityLog,
 ) : GroupRepository {
   private val groups get() = Firebase.firestore.collection(FirestoreCollections.Groups)
 
@@ -101,7 +103,7 @@ class FirestoreGroupRepository(
     if (e.isPermissionDenied) null else throw e
   }
 
-  override suspend fun createGroup(group: Group) {
+  override suspend fun createGroup(group: Group, event: ActivityEvent) {
     val uid = authRepository.signIn()
     val now = clock.now().toEpochMilliseconds()
     val inviteToken = newInviteToken()
@@ -111,10 +113,11 @@ class FirestoreGroupRepository(
     // The owner's own membership, in the same batch: the rules want both or neither.
     val me = MemberDocument(invite = inviteToken, participantId = group.meParticipantId.orEmpty(), joinedAt = now)
     batch.set(membersOf(group.id).document(uid), me)
+    activityLog.add(batch, group.id, group.meParticipantId, event)
     writes.write { batch.commit() }
   }
 
-  override suspend fun updateGroup(group: Group) {
+  override suspend fun updateGroup(group: Group, event: ActivityEvent?) {
     val old = groups.document(group.id).snapshots.first().takeIf { it.exists }?.data<GroupDocument>()
     val participants = participantsOf(group.id)
     val batch = Firebase.firestore.batch()
@@ -129,28 +132,32 @@ class FirestoreGroupRepository(
     // UpdateGroup only lets participants without expenses or settlements go.
     val removed = old?.participantIds.orEmpty() - group.participants.map { it.id }.toSet()
     removed.forEach { batch.delete(participants.document(it)) }
+    if (event != null) activityLog.add(batch, group.id, event)
     writes.write { batch.commit() }
   }
 
-  override suspend fun addParticipant(groupId: String, participant: Participant) {
+  override suspend fun addParticipant(groupId: String, participant: Participant, event: ActivityEvent) {
     val batch = Firebase.firestore.batch()
     batch.set(participantsOf(groupId).document(participant.id), participant.toDocument())
     // arrayUnion rather than rewriting the group, so it keeps what others changed meanwhile.
     batch.updateFields(groups.document(groupId)) { "participantIds" to FieldValue.arrayUnion(participant.id) }
+    activityLog.add(batch, groupId, event)
     writes.write { batch.commit() }
   }
 
-  override suspend fun joinGroup(groupId: String, inviteToken: String): JoinResult = try {
+  override suspend fun joinGroup(groupId: String, inviteToken: String, event: ActivityEvent): JoinResult = try {
     val uid = authRepository.signIn()
     if (isMember(groupId)) {
       JoinResult.Joined
     } else {
       // Awaited, unlike other writes: the server is the one that checks the token.
-      withTimeout(JoinTimeout) {
-        membersOf(groupId).document(uid).set(
-          MemberDocument(invite = inviteToken, joinedAt = clock.now().toEpochMilliseconds()),
-        )
-      }
+      val batch = Firebase.firestore.batch()
+      batch.set(
+        membersOf(groupId).document(uid),
+        MemberDocument(invite = inviteToken, joinedAt = clock.now().toEpochMilliseconds()),
+      )
+      activityLog.add(batch, groupId, participantId = null, event)
+      withTimeout(JoinTimeout) { batch.commit() }
       JoinResult.Joined
     }
   } catch (e: TimeoutCancellationException) {
@@ -171,9 +178,12 @@ class FirestoreGroupRepository(
     if (e.isPermissionDenied) false else throw e
   }
 
-  override suspend fun setMyParticipant(groupId: String, participantId: String) {
+  override suspend fun setMyParticipant(groupId: String, participantId: String, event: ActivityEvent?) {
     val uid = authRepository.signIn()
-    writes.write { membersOf(groupId).document(uid).updateFields { "participantId" to participantId } }
+    val batch = Firebase.firestore.batch()
+    batch.updateFields(membersOf(groupId).document(uid)) { "participantId" to participantId }
+    if (event != null) activityLog.add(batch, groupId, participantId, event)
+    writes.write { batch.commit() }
   }
 
   override fun observeMembers(groupId: String): Flow<List<Member>> =
@@ -185,18 +195,27 @@ class FirestoreGroupRepository(
       .whileDenied(emptyList())
       .distinctUntilChanged()
 
-  override suspend fun removeMember(groupId: String, uid: String) {
-    writes.write { membersOf(groupId).document(uid).delete() }
+  override suspend fun removeMember(groupId: String, uid: String, event: ActivityEvent) {
+    val batch = Firebase.firestore.batch()
+    batch.delete(membersOf(groupId).document(uid))
+    activityLog.add(batch, groupId, event)
+    writes.write { batch.commit() }
   }
 
-  override suspend fun resetInvite(groupId: String) {
+  override suspend fun resetInvite(groupId: String, event: ActivityEvent) {
     val inviteToken = newInviteToken()
-    writes.write { groups.document(groupId).updateFields { "inviteToken" to inviteToken } }
+    val batch = Firebase.firestore.batch()
+    batch.updateFields(groups.document(groupId)) { "inviteToken" to inviteToken }
+    activityLog.add(batch, groupId, event)
+    writes.write { batch.commit() }
   }
 
-  override suspend fun leaveGroup(groupId: String) {
+  override suspend fun leaveGroup(groupId: String, event: ActivityEvent) {
     val uid = authRepository.signIn()
-    writes.write { membersOf(groupId).document(uid).delete() }
+    val batch = Firebase.firestore.batch()
+    batch.delete(membersOf(groupId).document(uid))
+    activityLog.add(batch, groupId, event)
+    writes.write { batch.commit() }
   }
 
   /**

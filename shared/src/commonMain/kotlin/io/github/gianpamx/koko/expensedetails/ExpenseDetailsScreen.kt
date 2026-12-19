@@ -1,17 +1,27 @@
 package io.github.gianpamx.koko.expensedetails
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.data.SampleExpenseHistory
 import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.designsystem.component.HistoryEntry
+import io.github.gianpamx.koko.designsystem.component.HistoryEntryRow
 import io.github.gianpamx.koko.designsystem.component.IconTile
 import io.github.gianpamx.koko.designsystem.component.ReceiptDivider
 import io.github.gianpamx.koko.designsystem.component.ReceiptHeader
@@ -41,6 +51,7 @@ import koko.shared.generated.resources.expense_details_title
 import koko.shared.generated.resources.expense_details_total
 import koko.shared.generated.resources.expense_form_paid_by
 import koko.shared.generated.resources.expense_form_split_between
+import koko.shared.generated.resources.history_title
 import koko.shared.generated.resources.ic_edit
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
@@ -89,7 +100,21 @@ fun ExpenseDetailsScreen(
         )
       }
     },
+    below = { if (state.history.isNotEmpty()) ExpenseHistory(state.history) },
   ) { if (details != null) ExpenseReceipt(details) }
+}
+
+@Composable
+private fun ExpenseHistory(history: List<HistoryEntry>) {
+  Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+    Text(
+      text = stringResource(Res.string.history_title),
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    history.forEach { HistoryEntryRow(it) }
+  }
 }
 
 @Composable
@@ -148,7 +173,7 @@ private fun previewDetails() = ExpenseDetails(
   ),
 ).toDetails(CurrencyRepository())
 
-private fun previewState() = ExpenseDetailsViewModel.State(details = previewDetails())
+private fun previewState() = ExpenseDetailsViewModel.State(details = previewDetails(), history = SampleExpenseHistory)
 
 @Preview
 @Composable

@@ -289,4 +289,58 @@
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_default_currency_body">New groups will start with this currency.</string>
 
+    <!-- History: who did what in a group, and when. %1$s is the person in all of these. -->
+    <string name="history_title">History</string>
+    <string name="history_open">Group history</string>
+    <string name="history_empty">Nothing recorded yet</string>
+    <string name="history_incomplete">Changes made before Koko kept a history aren’t shown.</string>
+    <string name="history_not_up_to_date">Getting the latest changes. Any that aren’t on this device yet show up once you’re online.</string>
+    <string name="history_show_more">Show more</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <!-- A day and a time of day, e.g. "Today, 10:42" -->
+    <string name="history_day_time">%1$s, %2$s</string>
+    <!-- When a change made offline reached the others, e.g. "Synced Today, 10:42" -->
+    <string name="history_synced">Synced %1$s</string>
+    <!-- Instead of a name, when it isn’t known -->
+    <string name="history_someone">Someone</string>
+    <!-- Person, expense and its total, e.g. "Ana added Dinner · $400.00" -->
+    <string name="history_expense_added">%1$s added %2$s · %3$s</string>
+    <string name="history_expense_changed">%1$s changed %2$s</string>
+    <string name="history_expense_deleted">%1$s deleted %2$s · %3$s</string>
+    <!-- The same under the expense itself, so "it" is the expense -->
+    <string name="history_this_added">%1$s added it</string>
+    <string name="history_this_changed">%1$s changed it</string>
+    <string name="history_this_deleted">%1$s deleted it</string>
+    <string name="history_payment_recorded">%1$s marked a payment as paid</string>
+    <string name="history_payment_undone">%1$s undid a payment</string>
+    <!-- Who paid, who was paid and how much, e.g. "Luis → Ana · $200.00" -->
+    <string name="history_payment">%1$s → %2$s · %3$s</string>
+    <string name="history_group_created">%1$s created the group</string>
+    <string name="history_group_changed">%1$s changed the group</string>
+    <string name="history_joined">%1$s joined</string>
+    <string name="history_identity_changed">%1$s changed who they are</string>
+    <string name="history_left">%1$s left the group</string>
+    <string name="history_member_removed">%1$s removed access for %2$s</string>
+    <string name="history_member_removed_unknown">%1$s removed someone’s access</string>
+    <string name="history_link_reset">%1$s reset the invite link</string>
+    <string name="history_unknown">%1$s made a change</string>
+    <!-- What changed: before and after -->
+    <string name="history_change_name">Name: %1$s → %2$s</string>
+    <string name="history_change_description">Description: %1$s → %2$s</string>
+    <string name="history_change_icon">Icon changed</string>
+    <string name="history_change_currency">Currency: %1$s → %2$s</string>
+    <string name="history_change_date">Date: %1$s → %2$s</string>
+    <string name="history_change_total">Total: %1$s → %2$s</string>
+    <!-- What someone paid, before and after, e.g. "Paid by Ana: $400.00 → $100.00" -->
+    <string name="history_change_payer">Paid by %1$s: %2$s → %3$s</string>
+    <string name="history_change_split_added">Added to the split: %1$s</string>
+    <string name="history_change_split_removed">Removed from the split: %1$s</string>
+    <string name="history_change_participant_added">Added %1$s</string>
+    <string name="history_change_participant_removed">Removed %1$s</string>
+    <string name="history_change_participant_renamed">Renamed %1$s to %2$s</string>
+    <string name="history_change_who">%1$s → %2$s</string>
+    <string name="history_change_unknown">Another change</string>
+    <!-- Instead of a text that was empty -->
+    <string name="history_nothing">(empty)</string>
 </resources>

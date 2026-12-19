@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
@@ -57,7 +58,7 @@ class CreateGroup(
     )
     // "Me" first, so the group is never seen without it.
     meParticipantRepository.setMeParticipantId(group.id, meId)
-    groupRepository.createGroup(group)
+    groupRepository.createGroup(group, ActivityEvent.groupCreated(group))
     return group
   }
 }

@@ -43,7 +43,7 @@ class GetGroupBalancesTest {
 
   @Test
   fun aRecordedSettlementKeepsItsPlaceInTheList() = runTest {
-    settlements.createSettlement(Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500)))
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500))
 
     assertEquals(
       listOf(
@@ -62,9 +62,9 @@ class GetGroupBalancesTest {
       getGroupBalances(oaxaca.id).toList(emitted)
     }
 
-    settlements.createSettlement(Settlement("other", "other", "ana", "diego", mxn(100))) // Another group.
-    settlements.createSettlement(Settlement("s1", oaxaca.id, "ana", "diego", mxn(161_500)))
-    expenses.deleteExpense(oaxaca.id, "airbnb")
+    settlements.settlements.value += Settlement("other", "other", "ana", "diego", mxn(100)) // Another group.
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "ana", "diego", mxn(161_500))
+    expenses.expenses.value = expenses.expenses.value.filterNot { it.id == "airbnb" }
     groups.deleteGroup(oaxaca.id)
 
     assertEquals(4, emitted.size)

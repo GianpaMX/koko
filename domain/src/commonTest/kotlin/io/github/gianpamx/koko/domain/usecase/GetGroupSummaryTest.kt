@@ -78,9 +78,9 @@ class GetGroupSummaryTest {
       GetGroupSummary(groups, expenses, FakeSettlementRepository())("a").toList(emitted)
     }
 
-    groups.createGroup(group("b")) // Another group: nothing new for a.
+    groups.groups.value += group("b") // Another group: nothing new for a.
     expenses.expenses.value = listOf(testExpense("b1", "b", 500)) // Another group's expense: same.
-    groups.updateGroup(renamed)
+    groups.groups.value = groups.groups.value.map { if (it.id == renamed.id) renamed else it }
     expenses.expenses.value += testExpense("a1", "a", 300)
     groups.deleteGroup("a")
 

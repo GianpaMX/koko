@@ -25,7 +25,9 @@ import io.github.gianpamx.koko.domain.usecase.DraftPayer
 import io.github.gianpamx.koko.domain.usecase.EditedParticipant
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.GroupEdit
+import io.github.gianpamx.koko.domain.usecase.GroupHistory
 import io.github.gianpamx.koko.domain.usecase.GroupMember
+import io.github.gianpamx.koko.domain.usecase.HistoryItem
 import io.github.gianpamx.koko.domain.usecase.NewGroup
 import io.github.gianpamx.koko.domain.usecase.NewParticipant
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
@@ -136,6 +138,46 @@ data class EditableExpenseDto(val group: GroupDto, val expense: ExpenseDto)
 
 @Serializable
 data class ExpenseDetailsDto(val group: GroupDto, val expense: ExpenseDto)
+
+/** What changed; see `ActivityChange`. */
+@Serializable
+data class HistoryChangeDto(
+  val kind: String,
+  val person: String?,
+  val from: String?,
+  val to: String?,
+  val fromAmount: MoneyDto?,
+  val toAmount: MoneyDto?,
+)
+
+/** An entry of a group's history; see `ActivityEntry` and `ActivityEvent`. */
+@Serializable
+data class HistoryItemDto(
+  val id: String,
+  /** Who did it, or null if it isn't known. */
+  val actor: ParticipantDto?,
+  val type: String,
+  val expenseId: String?,
+  val hasExpense: Boolean,
+  val name: String?,
+  val amount: MoneyDto?,
+  val from: String?,
+  val to: String?,
+  val changes: List<HistoryChangeDto>,
+  /** Epoch milliseconds, as JavaScript's `Date` takes them. */
+  val at: Long,
+  /** Likewise; null until the server has it. */
+  val recordedAt: Long?,
+)
+
+@Serializable
+data class GroupHistoryDto(
+  val items: List<HistoryItemDto>,
+  val hasMore: Boolean,
+  val isUpToDate: Boolean,
+  val isLate: Boolean,
+  val isOlderThanHistory: Boolean,
+)
 
 @Serializable
 data class InviteDto(val groupId: String, val token: String)
@@ -253,6 +295,25 @@ fun EditableGroup.toDto() = EditableGroupDto(group.toDto(), lockedParticipantIds
 fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto())
 
 fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto())
+
+fun GroupHistory.toDto() = GroupHistoryDto(items.map { it.toDto() }, hasMore, isUpToDate, isLate, isOlderThanHistory)
+
+fun HistoryItem.toDto() = HistoryItemDto(
+  id = entry.id,
+  actor = actor?.toDto(),
+  type = entry.event.type.name,
+  expenseId = entry.event.expenseId,
+  hasExpense = hasExpense,
+  name = entry.event.name,
+  amount = entry.event.amount?.toDto(),
+  from = entry.event.from,
+  to = entry.event.to,
+  changes = entry.event.changes.map {
+    HistoryChangeDto(it.kind.name, it.person, it.from, it.to, it.fromAmount?.toDto(), it.toAmount?.toDto())
+  },
+  at = entry.at.toEpochMilliseconds(),
+  recordedAt = entry.recordedAt?.toEpochMilliseconds(),
+)
 
 fun Settlement.toDto() = SettlementDto(id, groupId, fromId, toId, amount.toDto(), syncStatus.toDto())
 

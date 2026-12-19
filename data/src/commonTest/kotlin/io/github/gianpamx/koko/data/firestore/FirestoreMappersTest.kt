@@ -1,5 +1,11 @@
 package io.github.gianpamx.koko.data.firestore
 
+import dev.gitlive.firebase.firestore.Timestamp
+import io.github.gianpamx.koko.domain.entity.ActivityChange
+import io.github.gianpamx.koko.domain.entity.ActivityChangeKind
+import io.github.gianpamx.koko.domain.entity.ActivityEntry
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
+import io.github.gianpamx.koko.domain.entity.ActivityType
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
@@ -11,6 +17,8 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import kotlin.test.assertNull
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -139,5 +147,31 @@ class FirestoreMappersTest {
     assertEquals(GroupIcon.Landscape, oaxaca.toDocument(0, ownerUid = "owner", inviteToken = "token").copy(icon = "Rocket").toGroup("oaxaca", emptyMap(), ana.id).icon)
     assertEquals(AvatarColor.Pink, ParticipantDocument("Ana", "Teal").toParticipant("ana").color)
     assertEquals(ExpenseIcon.Receipt, mezcal.toDocument().copy(icon = "Rocket").toExpense("mezcal").icon)
+  }
+
+  @Test
+  fun activityKeepsWhatHappened() {
+    val event = ActivityEvent(
+      ActivityType.ExpenseChanged, "mezcal", "Mezcal", Money(100, "MXN"), from = "Ana", to = "Luis",
+      changes = listOf(
+        ActivityChange(ActivityChangeKind.Total, fromAmount = Money(100, "MXN"), toAmount = Money(200, "EUR")),
+        ActivityChange(ActivityChangeKind.Name, from = "Beer", to = "Mezcal"),
+        ActivityChange(ActivityChangeKind.SplitAdded, person = "Luis"),
+      ),
+    )
+
+    assertEquals(
+      ActivityEntry("a", "uid", "ana", event, Instant.fromEpochMilliseconds(1_500), Instant.fromEpochSeconds(2, 5)),
+      event.toDocument("uid", "ana", at = 1_500, recordedAt = Timestamp(2, 5)).toEntry("a"),
+    )
+    // Until the server has it there's no server time.
+    assertNull(event.toDocument("uid", null, at = 0, recordedAt = Timestamp.ServerTimestamp).toEntry("a").recordedAt)
+  }
+
+  @Test
+  fun activityFromANewerVersionIsUnknown() {
+    val event = ActivityDocument(type = "Archived", changes = listOf(ActivityChangeDocument(kind = "Tags"))).toEntry("a").event
+
+    assertEquals(ActivityEvent(ActivityType.Unknown, changes = listOf(ActivityChange(ActivityChangeKind.Unknown))), event)
   }
 }

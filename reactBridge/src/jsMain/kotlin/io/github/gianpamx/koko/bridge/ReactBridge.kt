@@ -19,6 +19,8 @@ import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
+import io.github.gianpamx.koko.domain.usecase.GetExpenseHistory
+import io.github.gianpamx.koko.domain.usecase.GetGroupHistory
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.GetGroup
@@ -303,6 +305,25 @@ fun observeExpenseDetails(groupId: String, expenseId: String, onData: (String) -
   subscribe(
     koin().get<GetExpenseDetails>().invoke(groupId, expenseId),
     { json.encodeToString<ExpenseDetailsDto?>(it?.toDto()) },
+    onData,
+    onError,
+  )
+
+/** The latest [limit] entries of the group's history, newest first. */
+@JsExport
+fun observeGroupHistory(groupId: String, limit: Int, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
+  subscribe(
+    koin().get<GetGroupHistory>().invoke(groupId, limit),
+    { json.encodeToString<GroupHistoryDto?>(it?.toDto()) },
+    onData,
+    onError,
+  )
+
+@JsExport
+fun observeExpenseHistory(groupId: String, expenseId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
+  subscribe(
+    koin().get<GetExpenseHistory>().invoke(groupId, expenseId),
+    { json.encodeToString(it.map { item -> item.toDto() }) },
     onData,
     onError,
   )

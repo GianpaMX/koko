@@ -1,5 +1,10 @@
 package io.github.gianpamx.koko.bridge
 
+import io.github.gianpamx.koko.domain.entity.ActivityChange
+import io.github.gianpamx.koko.domain.entity.ActivityChangeKind
+import io.github.gianpamx.koko.domain.entity.ActivityEntry
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
+import io.github.gianpamx.koko.domain.entity.ActivityType
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Balance
 import io.github.gianpamx.koko.domain.entity.Expense
@@ -18,6 +23,9 @@ import io.github.gianpamx.koko.domain.usecase.EditedParticipant
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.ExpenseDraft
 import io.github.gianpamx.koko.domain.usecase.GroupEdit
+import io.github.gianpamx.koko.domain.usecase.GroupHistory
+import io.github.gianpamx.koko.domain.usecase.HistoryItem
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -89,6 +97,27 @@ class BridgeDtosTest {
     )
     assertEquals("-500", json.getValue("settled").jsonObject.getValue("minorUnits").jsonPrimitive.content)
     assertEquals("Pending", json.getValue("syncStatus").jsonPrimitive.content)
+  }
+
+  @Test
+  fun writesHistory() {
+    val event = ActivityEvent(
+      ActivityType.ExpenseChanged, "mezcal", "Mezcal",
+      changes = listOf(
+        ActivityChange(ActivityChangeKind.Total, fromAmount = Money(900, "MXN"), toAmount = Money(950, "MXN")),
+      ),
+    )
+    val entry = ActivityEntry("e", "uid", "ana", event, Instant.fromEpochMilliseconds(1_731_148_920_123), recordedAt = null)
+    val item = HistoryItem(entry, group.participants.single(), hasExpense = true)
+
+    assertEquals(
+      """{"items":[{"id":"e","actor":{"id":"ana","name":"Ana López","color":"Pink","initials":"AL"},""" +
+        """"type":"ExpenseChanged","expenseId":"mezcal","hasExpense":true,"name":"Mezcal","amount":null,""" +
+        """"from":null,"to":null,"changes":[{"kind":"Total","person":null,"from":null,"to":null,""" +
+        """"fromAmount":{"minorUnits":900,"currency":"MXN"},"toAmount":{"minorUnits":950,"currency":"MXN"}}],""" +
+        """"at":1731148920123,"recordedAt":null}],"hasMore":true,"isUpToDate":true,"isLate":false,"isOlderThanHistory":false}""",
+      Json.encodeToString(GroupHistory(listOf(item), hasMore = true, isUpToDate = true).toDto()),
+    )
   }
 
   @Test

@@ -13,6 +13,7 @@ import io.github.gianpamx.koko.data.firestore.snapshotsWithSyncStatus
 import io.github.gianpamx.koko.data.firestore.syncStatus
 import io.github.gianpamx.koko.data.firestore.toDocument
 import io.github.gianpamx.koko.data.firestore.toSettlement
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import io.github.gianpamx.koko.domain.repository.SettlementRepository
@@ -35,6 +36,7 @@ class FirestoreSettlementRepository(
   private val meParticipantRepository: MeParticipantRepository,
   private val clock: Clock,
   private val writes: FirestoreWrites,
+  private val activityLog: FirestoreActivityLog,
 ) : SettlementRepository {
   private fun settlementsOf(groupId: String) =
     Firebase.firestore.groupCollection(groupId, FirestoreCollections.Settlements)
@@ -51,13 +53,19 @@ class FirestoreSettlementRepository(
       .whileDenied(emptyList())
       .distinctUntilChanged()
 
-  override suspend fun createSettlement(settlement: Settlement) {
+  override suspend fun createSettlement(settlement: Settlement, event: ActivityEvent) {
     val document = settlement.toDocument(createdAt = clock.now().toEpochMilliseconds())
-    writes.write { settlementsOf(settlement.groupId).document(settlement.id).set(document) }
+    val batch = Firebase.firestore.batch()
+    batch.set(settlementsOf(settlement.groupId).document(settlement.id), document)
+    activityLog.add(batch, settlement.groupId, event)
+    writes.write { batch.commit() }
   }
 
-  override suspend fun deleteSettlement(groupId: String, id: String) {
-    writes.write { settlementsOf(groupId).document(id).delete() }
+  override suspend fun deleteSettlement(groupId: String, id: String, event: ActivityEvent) {
+    val batch = Firebase.firestore.batch()
+    batch.delete(settlementsOf(groupId).document(id))
+    activityLog.add(batch, groupId, event)
+    writes.write { batch.commit() }
   }
 
   private fun List<DocumentSnapshot>.toSettlements(): List<Settlement> =

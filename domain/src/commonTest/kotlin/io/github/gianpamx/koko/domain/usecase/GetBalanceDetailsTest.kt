@@ -67,8 +67,8 @@ class GetBalanceDetailsTest {
 
   @Test
   fun signsPaymentsByTheWayTheyMoveTheBalance() = runTest {
-    settlements.createSettlement(Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500)))
-    settlements.createSettlement(Settlement("s2", oaxaca.id, "ana", "luis", mxn(1_000), SyncStatus.Pending))
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500))
+    settlements.settlements.value += Settlement("s2", oaxaca.id, "ana", "luis", mxn(1_000), SyncStatus.Pending)
 
     val luis = detailsOf("luis")
     assertEquals(
@@ -83,8 +83,8 @@ class GetBalanceDetailsTest {
   @Test
   fun addsUpToTheBalancesTabForEveryone() = runTest {
     // 10.00 in three leaves a cent over, which goes to the first share.
-    expenses.createExpense(testExpense("taxi", oaxaca.id, 1_000, "diego", listOf("ana", "luis", "diego")))
-    settlements.createSettlement(Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500)))
+    expenses.expenses.value += testExpense("taxi", oaxaca.id, 1_000, "diego", listOf("ana", "luis", "diego"))
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500))
 
     val balances = GetGroupBalances(groups, expenses, settlements)(oaxaca.id).first()!!.balances
     assertEquals(4, balances.size)

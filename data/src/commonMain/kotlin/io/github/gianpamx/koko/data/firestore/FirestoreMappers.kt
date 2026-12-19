@@ -1,5 +1,12 @@
 package io.github.gianpamx.koko.data.firestore
 
+import dev.gitlive.firebase.firestore.BaseTimestamp
+import dev.gitlive.firebase.firestore.Timestamp
+import io.github.gianpamx.koko.domain.entity.ActivityChange
+import io.github.gianpamx.koko.domain.entity.ActivityChangeKind
+import io.github.gianpamx.koko.domain.entity.ActivityEntry
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
+import io.github.gianpamx.koko.domain.entity.ActivityType
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
@@ -11,6 +18,7 @@ import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 
 // Domain → Firestore.
@@ -50,6 +58,33 @@ fun Settlement.toDocument(createdAt: Long) = SettlementDocument(
   amount = amount.minorUnits,
   currency = amount.currency,
   createdAt = createdAt,
+)
+
+/** See [ActivityDocument] for who [uid] and [participantId] are and which clocks the times are by. */
+fun ActivityEvent.toDocument(uid: String, participantId: String?, at: Long, recordedAt: BaseTimestamp) = ActivityDocument(
+  uid = uid,
+  participantId = participantId,
+  type = type.name,
+  expenseId = expenseId,
+  name = name,
+  amount = amount?.minorUnits,
+  currency = amount?.currency,
+  from = from,
+  to = to,
+  changes = changes.map {
+    ActivityChangeDocument(
+      kind = it.kind.name,
+      person = it.person,
+      from = it.from,
+      to = it.to,
+      fromAmount = it.fromAmount?.minorUnits,
+      fromCurrency = it.fromAmount?.currency,
+      toAmount = it.toAmount?.minorUnits,
+      toCurrency = it.toAmount?.currency,
+    )
+  },
+  at = at,
+  recordedAt = recordedAt,
 )
 
 // Firestore → domain. Enum names this version doesn't know (written by a newer one) fall back to a
@@ -134,3 +169,32 @@ fun SettlementDocument.toSettlement(id: String, syncStatus: SyncStatus = SyncSta
   amount = Money(amount, currency),
   syncStatus = syncStatus,
 )
+
+fun ActivityDocument.toEntry(id: String) = ActivityEntry(
+  id = id,
+  uid = uid,
+  participantId = participantId,
+  event = ActivityEvent(
+    type = ActivityType.entries.firstOrNull { it.name == type } ?: ActivityType.Unknown,
+    expenseId = expenseId,
+    name = name,
+    amount = moneyOrNull(amount, currency),
+    from = from,
+    to = to,
+    changes = changes.map { change ->
+      ActivityChange(
+        kind = ActivityChangeKind.entries.firstOrNull { it.name == change.kind } ?: ActivityChangeKind.Unknown,
+        person = change.person,
+        from = change.from,
+        to = change.to,
+        fromAmount = moneyOrNull(change.fromAmount, change.fromCurrency),
+        toAmount = moneyOrNull(change.toAmount, change.toCurrency),
+      )
+    },
+  ),
+  at = Instant.fromEpochMilliseconds(at),
+  recordedAt = (recordedAt as? Timestamp)?.let { Instant.fromEpochSeconds(it.seconds, it.nanoseconds) },
+)
+
+private fun moneyOrNull(minorUnits: Long?, currency: String?) =
+  if (minorUnits == null || currency == null) null else Money(minorUnits, currency)

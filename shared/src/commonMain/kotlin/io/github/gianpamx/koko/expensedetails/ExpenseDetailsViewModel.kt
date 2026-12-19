@@ -3,13 +3,18 @@ package io.github.gianpamx.koko.expensedetails
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.gianpamx.koko.AppDispatchers
+import io.github.gianpamx.koko.ToLocal
+import io.github.gianpamx.koko.Today
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
+import io.github.gianpamx.koko.designsystem.component.HistoryEntry
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
+import io.github.gianpamx.koko.domain.usecase.GetExpenseHistory
+import io.github.gianpamx.koko.mapper.HistoryMapper
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toAvatar
 import io.github.gianpamx.koko.mapper.toMoneyAmount
@@ -25,12 +30,17 @@ class ExpenseDetailsViewModel(
   private val groupId: String,
   private val expenseId: String,
   private val getExpenseDetails: GetExpenseDetails,
+  private val getExpenseHistory: GetExpenseHistory,
   private val currencyRepository: CurrencyRepository,
+  private val today: Today,
+  private val toLocal: ToLocal,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
     /** Null while the expense loads. */
     val details: Details? = null,
+    /** Who added and changed it, newest first. Empty for what happened before histories. */
+    val history: List<HistoryEntry> = emptyList(),
     /** The expense or its group no longer exists; the screen then navigates back. */
     val isNotFound: Boolean = false,
   )
@@ -52,6 +62,13 @@ class ExpenseDetailsViewModel(
   val state: StateFlow<State> = stateFlow
 
   init {
+    viewModelScope.launch(dispatchers.io) {
+      getExpenseHistory(groupId, expenseId).collect { items ->
+        val mapper = HistoryMapper(currencyRepository, toLocal, today())
+        val history = items.map { mapper.toHistoryEntry(it, ofExpense = true) }
+        withContext(dispatchers.main) { stateFlow.update { it.copy(history = history) } }
+      }
+    }
     viewModelScope.launch(dispatchers.io) {
       getExpenseDetails(groupId, expenseId).collect { details ->
         withContext(dispatchers.main) {

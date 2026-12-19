@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { IconButton } from '@mui/material';
+import { Box, IconButton, Typography } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { ExpenseIconGlyph, IconTile, LoadingState } from '../components';
 import { formatWeekdayMonthDay } from '../currencies';
+import { HistoryEntryRow } from '../history';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
-import { observeExpenseDetails, splitEqually } from '../kmp/bridge';
+import { observeExpenseDetails, observeExpenseHistory, splitEqually } from '../kmp/bridge';
 import {
   ReceiptDivider,
   ReceiptHeader,
@@ -17,7 +18,7 @@ import {
 } from '../receipt';
 import { useFormatMoney } from '../settings';
 import { C } from '../theme';
-import type { ExpenseDetails } from '../types';
+import type { ExpenseDetails, HistoryItem } from '../types';
 
 function ExpenseReceipt({ details }: { details: ExpenseDetails }) {
   const formatMoney = useFormatMoney();
@@ -68,6 +69,29 @@ function ExpenseReceipt({ details }: { details: ExpenseDetails }) {
   );
 }
 
+/** Who added and changed the expense. Nothing until it loads, or if it's all from before histories. */
+function ExpenseHistory({ groupId, expenseId }: { groupId: string; expenseId: string }) {
+  const { t } = useI18n();
+  const { value: items = [] } = useLive<HistoryItem[]>(
+    (onValue, onError) => observeExpenseHistory(groupId, expenseId, onValue, onError),
+    [groupId, expenseId],
+  );
+  if (items.length === 0) return null;
+  return (
+    <Box component="section">
+      <Typography
+        component="h2"
+        sx={{ px: 2, py: 1, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.onSurfaceVariant }}
+      >
+        {t('history_title')}
+      </Typography>
+      {items.map((item) => (
+        <HistoryEntryRow key={item.id} item={item} ofExpense />
+      ))}
+    </Box>
+  );
+}
+
 export function ExpenseDetailsScreen({
   groupId,
   expenseId,
@@ -104,6 +128,7 @@ export function ExpenseDetailsScreen({
           <EditOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
       }
+      below={<ExpenseHistory groupId={groupId} expenseId={expenseId} />}
       receipt={() => <ExpenseReceipt details={details} />}
     />
   );

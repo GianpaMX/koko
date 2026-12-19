@@ -155,6 +155,7 @@ internal fun shareFileName(name: String): String {
  *
  * @param shareName names the shared image; null while there's nothing to show yet.
  * @param sharing null in previews, where nothing can be shared.
+ * @param below what goes under the paper, on screen only: it isn't part of the receipt or its image.
  * @param receipt what's printed on the paper, from the `Receipt…` composables below. It's drawn a
  *   second time for the shared image, with `interactive` false: nothing may be clickable there.
  */
@@ -168,6 +169,7 @@ fun ReceiptScaffold(
   onBack: () -> Unit,
   sharing: ReceiptSharing?,
   actions: @Composable RowScope.() -> Unit = {},
+  below: @Composable ColumnScope.() -> Unit = {},
   receipt: @Composable ColumnScope.(interactive: Boolean) -> Unit,
 ) {
   Scaffold(
@@ -218,6 +220,7 @@ fun ReceiptScaffold(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       ReceiptPage(Modifier.widthIn(max = PaperMaxWidth + PageMargin * 2)) { receipt(true) }
+      Column(Modifier.widthIn(max = PaperMaxWidth + PageMargin * 2), content = below)
     }
     if (sharing != null) ReceiptRecorder(sharing.layer) { receipt(false) }
   }

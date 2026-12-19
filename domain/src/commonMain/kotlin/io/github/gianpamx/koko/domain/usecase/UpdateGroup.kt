@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.domain.usecase
 
 import io.github.gianpamx.koko.domain.IdGenerator
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
@@ -63,10 +64,12 @@ class UpdateGroup(
       participants = participants,
       meParticipantId = meId,
     )
+    val old = groupRepository.getGroup(group.id)
+    val oldMeId = meParticipantRepository.getMeParticipantId(group.id)
     meParticipantRepository.setMeParticipantId(group.id, meId)
-    groupRepository.updateGroup(group)
+    groupRepository.updateGroup(group, old?.let { ActivityEvent.groupChanged(it, group) })
     // After the update, which may be what adds the participant.
-    groupRepository.setMyParticipant(group.id, meId)
+    groupRepository.setMyParticipant(group.id, meId, ActivityEvent.identityChanged(old ?: group, oldMeId, meId))
     return group
   }
 }

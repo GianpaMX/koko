@@ -19,7 +19,8 @@ and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/
 the New expense screen (`newexpense/`, from Group detail's FAB), the Expense details screen
 (`expensedetails/`, a receipt opened by tapping an expense row), the Balance details screen
 (`balancedetails/`, a receipt of what someone's balance is made of, opened by tapping them on the
-Balances tab; both receipts can be shared as a PNG) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
+Balances tab; both receipts can be shared as a PNG), the History screen (`history/`, from Group
+detail's top bar: who did what in the group, and when) and the Edit expense screen (`editexpense/`, opened from Expense details' Edit action)
 are implemented, and groups can be
 shared between devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs
 selects the default currency for new groups. Data is stored in Firestore
@@ -28,7 +29,7 @@ in anonymously, and `firestore.rules` lets only a group's members read and write
 link makes you one, and its owner can reset the link and remove people (see Firebase below). A device lists only the
 groups it has a "me" for (see Firebase below). The rest of the
 product is specified in `design/` and not built yet. Unit tests live in each KMP
-module's `src/commonTest` and in `reactApp/src/test`; `.github/workflows/ci.yml` runs them on pushes
+module's `src/commonTest`, in `reactApp/src/test` and, for `firestore.rules`, in `firestore-tests/`; `.github/workflows/ci.yml` runs them on pushes
 to `master` and on pull requests. No lint/formatter is configured.
 
 ## Commands
@@ -51,6 +52,7 @@ cd reactApp && npm test                        # Vitest (syncs the bridge first)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
 ./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
 ./gradlew :reactBridge:jsNodeTest              # the JSON the bridge and React exchange
+cd firestore-tests && npm install && npm test  # firestore.rules, on the Firestore emulator (Java 21)
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
@@ -89,7 +91,7 @@ per-platform launchers that only call the shared `App()` composable:
   `jvm` target.
 - `:data` — KMP library (package `io.github.gianpamx.koko`): `data/` (Firestore repositories and
   documents, auth, settings, ID generators), `firebase/` (`initializeFirebase()` and generated
-  options), `sharing/GroupLinks`, `AppDispatchers`, `Today`, and `di/DataModule.kt` (repositories and infrastructure) and
+  options), `sharing/GroupLinks`, `AppDispatchers`, `Today`, `ToLocal`, and `di/DataModule.kt` (repositories and infrastructure) and
   `di/DomainModule.kt` (all use cases). No Compose or UI types, so both `:shared` and `:reactBridge` can depend on it. Has a
   `jvm` target (also consumed by Android), `android`, `js` (for `:reactBridge`) and iOS targets.
 - `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
@@ -107,11 +109,11 @@ per-platform launchers that only call the shared `App()` composable:
 - `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
   theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
   components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
-  `GroupDetailScreen`, `ExpenseDetailsScreen`, `BalanceDetailsScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
+  `GroupDetailScreen`, `ExpenseDetailsScreen`, `BalanceDetailsScreen`, `HistoryScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
   Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and receipts
   open as dialogs on `wide` windows, and editing from details nests `/edit` under the details route
   so closing it returns to the live-updated receipt. The expense routes are also nested under
-  `balances/:participantId`, so an expense opened from a balance returns to it. Both receipts are
+  `balances/:participantId` and `history`, so an expense opened from either returns to it. Both receipts are
   built from `src/receipt.tsx`, which exports them as a light-palette PNG through `html-to-image`, using Web Share, then clipboard copy, then download.
   It talks only to `src/kmp/bridge.ts`, never to domain types directly.
   `App.tsx`'s `GroupsLayout` route keeps one `GroupsScreen` (and the open group) mounted while forms,
@@ -221,8 +223,21 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   certificate's SHA-256 (`keytool -list -v -keystore release.jks -alias <alias>` or `apksigner verify
   --print-certs`). Test with `adb shell pm verify-app-links --re-verify io.github.gianpamx.koko` and
   `adb shell pm get-app-links io.github.gianpamx.koko`.
+- History: `groups/{groupId}/activity/{autoId}` (`ActivityDocument`) says who did what and when. Every
+  write method of the group, expense and settlement repositories takes the `ActivityEvent` it goes
+  down as (built by its use case with the functions in `:domain`'s `Activity.kt`; null when nothing
+  changed), and `FirestoreActivityLog` adds it to the same batch: both are stored or neither is. So
+  **deploy `firestore.rules` before any app that writes something new there** (a type of entry is
+  fine, a field isn't): rules that reject the entry reject the change itself. Entries are signed with
+  the account's `uid`, the `participantId` its own membership has (from the cache; left out if it isn't
+  there within a second) and the server's `recordedAt`, which the rules check, and nobody can edit or
+  delete one. `at` is the device's clock. People and expenses are kept by the name they had.
+  `ActivityType` and `ActivityChangeKind` are stored by name; unknown ones read as `Unknown`.
+  `GetGroupHistory` / `GetExpenseHistory` work out who did each (joining comes before saying who you
+  are, so it's whoever that account said it was next). The texts are put together in `HistoryMapper`
+  (Compose) and `reactApp/src/history.tsx`: change both together. Apps from before this write no entries.
 - Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
-  expenses, settlements and members are its subcollections (`groupCollection(groupId, name)` in
+  expenses, settlements, members and activity are its subcollections (`groupCollection(groupId, name)` in
   `FirestoreDocuments.kt`; expense and settlement documents still repeat `groupId`). `firestore.rules`
   (deployed with `firebase deploy --only firestore:rules`, wired in `firebase.json`) needs a
   signed-in member for everything: `get` but never `list` on groups, reads and writes inside a
@@ -336,7 +351,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `viewModelScope.launch(dispatchers.io)`. Production passes `DefaultAppDispatchers`; tests pass
   `TestAppDispatchers(StandardTestDispatcher())` and drive it with `advanceUntilIdle()`
   (`groups/GroupsViewModelTest.kt` is the reference). Likewise today's date comes from an injected
-  `Today`, never from the system clock directly, so tests can pin it.
+  `Today`, never from the system clock directly, and local times from `ToLocal`, so tests can pin them.
 - **Navigation 3.** Routes are `@Serializable` objects/classes implementing `NavKey` in
   `navigation/KokoNavDisplay.kt`. Register every new route in its `SavedStateConfiguration`
   polymorphic module (non-JVM targets need it to save the back stack) and add an `entry<Route>`.

@@ -44,7 +44,7 @@ class GetGroupForEditTest {
 
   @Test
   fun alsoLocksEveryoneWhoSettledUpInTheGroup() = runTest {
-    settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
+    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN"))
 
     assertEquals(EditableGroup(group, setOf(ana.id, luis.id, sofia.id, diego.id)), getGroupForEdit("trip"))
   }
@@ -57,7 +57,7 @@ class GetGroupForEditTest {
   @Test
   fun deleteGroupForgetsItsMeAndLeavesIt() = runTest {
     val me = FakeMeParticipantRepository(mapOf("trip" to ana.id, "other" to sofia.id))
-    settlements.createSettlement(Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN")))
+    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN"))
 
     DeleteGroup(groups, me)("trip")
 

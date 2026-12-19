@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.usecase
 
+import io.github.gianpamx.koko.domain.entity.ActivityEvent
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -17,7 +18,7 @@ class UpdateExpense(
     require(draft.groupId == stored.groupId) { "An expense can't move to another group" }
     val group = requireNotNull(groupRepository.getGroup(stored.groupId)) { "No such group" }
     val expense = group.buildExpense(stored.id, draft)
-    expenseRepository.updateExpense(expense)
+    expenseRepository.updateExpense(expense, ActivityEvent.expenseChanged(group, stored, expense))
     return expense
   }
 }
