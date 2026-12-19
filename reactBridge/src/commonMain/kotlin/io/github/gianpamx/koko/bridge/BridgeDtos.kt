@@ -16,6 +16,7 @@ import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.EditableExpense
 import io.github.gianpamx.koko.domain.usecase.EditableGroup
+import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.ExpenseDraft
 import io.github.gianpamx.koko.domain.usecase.DraftPayer
 import io.github.gianpamx.koko.domain.usecase.EditedParticipant
@@ -111,6 +112,9 @@ data class EditableGroupDto(val group: GroupDto, val lockedParticipantIds: List<
 
 @Serializable
 data class EditableExpenseDto(val group: GroupDto, val expense: ExpenseDto)
+
+@Serializable
+data class ExpenseDetailsDto(val group: GroupDto, val expense: ExpenseDto)
 
 @Serializable
 data class InviteDto(val groupId: String, val token: String)
@@ -211,6 +215,8 @@ fun GroupMember.toDto() = GroupMemberDto(member.toDto(), participant?.toDto())
 fun EditableGroup.toDto() = EditableGroupDto(group.toDto(), lockedParticipantIds.toList())
 
 fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto())
+
+fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto())
 
 fun Settlement.toDto() = SettlementDto(id, groupId, fromId, toId, amount.toDto(), syncStatus.toDto())
 

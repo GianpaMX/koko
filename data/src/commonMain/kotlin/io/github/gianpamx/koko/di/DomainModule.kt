@@ -15,6 +15,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.ObserveThemePreference
@@ -49,6 +50,7 @@ val domainModule = module {
   factoryOf(::GetGroup)
   factory { CreateExpense(get(), get(), get(named(FirestoreCollections.Expenses))) }
   factoryOf(::GetExpenseForEdit)
+  factoryOf(::GetExpenseDetails)
   factoryOf(::UpdateExpense)
   factoryOf(::DeleteExpense)
   factoryOf(::GetGroupSummary)

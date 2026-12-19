@@ -169,6 +169,9 @@
         <item quantity="other">Split equally between %1$d people</item>
     </plurals>
     <string name="expense_form_nobody">Pick at least one person to split with.</string>
+    <string name="expense_details_title">Expense details</string>
+    <string name="expense_details_total">Total</string>
+    <string name="expense_details_split_between">Split between</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Tickets</string>
     <string name="expense_icon_drinks">Drinks</string>

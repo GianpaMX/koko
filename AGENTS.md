@@ -16,10 +16,11 @@ the device it shows Welcome instead, `WelcomeContent`, whose starting points ope
 `GroupTemplate` via `NewGroupRoute(template)`), the New group
 screen (`newgroup/`), the Group detail screen (`groupdetail/`: header, Expenses and Balances tabs
 and FAB; "Mark paid" records a `Settlement`), the Edit group screen (`editgroup/`, opened from Group detail)
-the New expense screen (`newexpense/`, from Group detail's FAB) and the Edit expense screen
-(`editexpense/`, from tapping an expense row) are implemented, and groups can be shared between
-devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs selects the
-default currency for new groups. Data is stored in Firestore
+the New expense screen (`newexpense/`, from Group detail's FAB), the Expense details screen
+(`expensedetails/`, a ticket-style view opened by tapping an expense row) and the Edit expense
+screen (`editexpense/`, opened from Expense details' Edit action) are implemented, and groups can be
+shared between devices by link (`sharing/`, see Firebase below). A Settings screen in both UIs
+selects the default currency for new groups. Data is stored in Firestore
 (GitLive SDK) through the `Firestore*Repository` classes, with Firestore auto-ids. Each install signs
 in anonymously, and `firestore.rules` lets only a group's members read and write it; a group's
 link makes you one, and its owner can reset the link and remove people (see Firebase below). A device lists only the
@@ -97,9 +98,11 @@ per-platform launchers that only call the shared `App()` composable:
 - `reactApp/` — Vite + React + TypeScript + MUI web app (`npm run dev`/`build`). It owns its own
   theme (`src/theme.ts`, mapped to Koko's Material 3 colors), currency catalog (`src/currencies.ts`),
   components and screens under `src/screens/` (`WelcomeContent`, `GroupsScreen`,
-  `GroupDetailScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`). Routes mirror the Compose
-  navigation and `/join/:groupId/:inviteToken`; forms open as dialogs on `wide` windows. It talks
-  only to `src/kmp/bridge.ts`, never to domain types directly.
+  `GroupDetailScreen`, `ExpenseDetailsScreen`, `GroupForms`, `ExpenseForms`, `JoinGroupScreen`).
+  Routes mirror the Compose navigation and `/join/:groupId/:inviteToken`; forms and expense details
+  open as dialogs on `wide` windows, and editing from details nests `/edit` under the details route
+  so closing it returns to the live-updated ticket. It talks only to `src/kmp/bridge.ts`, never to
+  domain types directly.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
 - `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
@@ -213,7 +216,8 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `updateGroup` merges only the fields the form edits, so a stale cache can't revert the token.
   There are no collection-group queries and no top-level `in` queries. So repositories read a group by id and keep one listener per group, merged
   with `combineAll` (`FirestoreQueries.kt`); expenses and settlements are addressed with their
-  `groupId` (`EditExpenseRoute(groupId, expenseId)`).
+  `groupId` (`GetExpenseDetails(groupId, expenseId)`, `ExpenseDetailsRoute(groupId, expenseId)`,
+  `EditExpenseRoute(groupId, expenseId)`).
 - Data works offline. `initializeFirebase()` turns on Firestore's persistent cache (the default on
   Android/iOS, IndexedDB on web, SQLite in `~/.koko/firebase` on desktop). Repositories send every
   write through `FirestoreWrites`, which returns once the write is in the local cache and leaves
@@ -351,8 +355,11 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   The forms (New/Edit group, New/Edit expense) are full screen with the form centered at
   `FormMaxWidth` (600 dp; `GroupFormContent`, `ExpenseFormContent`, `FormTopBar(maxContentWidth =
   FormTopBarMaxWidth)`), and on `Wide` windows `KokoNavDisplay` opens them as dialogs (group forms
-  440 dp wide, expense forms 480 dp) over the current screen (`DialogSceneStrategy` metadata on their entries, decided per
-  composition so a resized window switches between the two; a click outside doesn't dismiss them).
+  440 dp wide, expense forms and Expense details 480 dp) over the current screen
+  (`DialogSceneStrategy` metadata on their entries, decided per composition so a resized window
+  switches between the two; a click outside doesn't dismiss them). Expense details shows the
+  expense as a ticket with its total, payers and equal shares; its top-bar Edit action pushes
+  `EditExpenseRoute`, and deleting from there returns to Group detail.
   The group list is one column on phones and two in phone landscape (no large title) and on
   tablets. On `Wide` windows it's list-detail: `GroupsListDetail` (`navigation/`) is a
   `SceneStrategy` that, when the back stack ends in `GroupsRoute` or `GroupsRoute, GroupDetailRoute`,
@@ -362,7 +369,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   resizing need nothing special; picking another one replaces it rather than stacking, and the
   first group is picked once if none is.
 - Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
-  and Balances tabs (and `EmptyGroup`), new/edit expense.
+  and Balances tabs (and `EmptyGroup`), expense details, new/edit expense.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping
   table is in the README. Don't port the mockup's `scheme()` function. The mockups are rendered from
   the lavender brand seed `#A99BDB`; the app's own fallback scheme isn't regenerated from it yet, so

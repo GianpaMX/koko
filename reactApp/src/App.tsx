@@ -18,6 +18,7 @@ import { GroupsScreen } from './screens/GroupsScreen';
 import { GroupDetailScreen } from './screens/GroupDetailScreen';
 import { NewGroupScreen, EditGroupScreen } from './screens/GroupForms';
 import { NewExpenseScreen, EditExpenseScreen } from './screens/ExpenseForms';
+import { ExpenseDetailsScreen } from './screens/ExpenseDetailsScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
@@ -197,9 +198,29 @@ function NewExpenseRoute() {
   );
 }
 
+function ExpenseDetailsRoute() {
+  const { groupId = '', expenseId = '' } = useParams();
+  const navigate = useNavigate();
+  const close = useCloseForm(`/groups/${groupId}`);
+  const edit = useCallback(() => {
+    navigate(`/groups/${groupId}/expenses/${expenseId}/edit`, {
+      state: { from: `/groups/${groupId}/expenses/${expenseId}` },
+    });
+  }, [expenseId, groupId, navigate]);
+  return (
+    <>
+      <FormOverlay width={480} onClose={close}>
+        <ExpenseDetailsScreen groupId={groupId} expenseId={expenseId} onBack={close} onEdit={edit} />
+      </FormOverlay>
+      <Outlet />
+    </>
+  );
+}
+
 function EditExpenseRoute() {
   const { groupId = '', expenseId = '' } = useParams();
-  const close = useCloseForm(`/groups/${groupId}`);
+  const navigate = useNavigate();
+  const close = useCloseForm(`/groups/${groupId}/expenses/${expenseId}`);
   return (
     <FormOverlay width={480} onClose={close}>
       <EditExpenseScreen
@@ -207,7 +228,7 @@ function EditExpenseRoute() {
         expenseId={expenseId}
         onClose={close}
         onSaved={close}
-        onDeleted={close}
+        onDeleted={() => navigate(`/groups/${groupId}`, { replace: true })}
       />
     </FormOverlay>
   );
@@ -279,7 +300,9 @@ export default function App() {
                     <Route index element={null} />
                     <Route path="edit" element={<EditGroupRoute />} />
                     <Route path="expenses/new" element={<NewExpenseRoute />} />
-                    <Route path="expenses/:expenseId" element={<EditExpenseRoute />} />
+                    <Route path="expenses/:expenseId" element={<ExpenseDetailsRoute />}>
+                      <Route path="edit" element={<EditExpenseRoute />} />
+                    </Route>
                   </Route>
                   <Route path="/join/:groupId/:inviteToken" element={<JoinGroupRoute />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

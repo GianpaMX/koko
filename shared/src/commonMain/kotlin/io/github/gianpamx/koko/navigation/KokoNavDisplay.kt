@@ -26,6 +26,7 @@ import io.github.gianpamx.koko.designsystem.WindowLayout
 import io.github.gianpamx.koko.designsystem.windowLayout
 import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
+import io.github.gianpamx.koko.expensedetails.ExpenseDetailsScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
 import io.github.gianpamx.koko.groups.GroupDetailPane
 import io.github.gianpamx.koko.groups.GroupsScreen
@@ -63,6 +64,9 @@ data class EditGroupRoute(val groupId: String) : NavKey
 data class NewExpenseRoute(val groupId: String) : NavKey
 
 @Serializable
+data class ExpenseDetailsRoute(val groupId: String, val expenseId: String) : NavKey
+
+@Serializable
 data class EditExpenseRoute(val groupId: String, val expenseId: String) : NavKey
 
 @Serializable
@@ -81,6 +85,7 @@ private val NavConfiguration = SavedStateConfiguration {
       subclass(JoinGroupRoute::class)
       subclass(EditGroupRoute::class)
       subclass(NewExpenseRoute::class)
+      subclass(ExpenseDetailsRoute::class)
       subclass(EditExpenseRoute::class)
       subclass(SettingsRoute::class)
     }
@@ -154,7 +159,7 @@ fun KokoNavDisplay() {
             onBack = { backStack.removeLastOrNull() },
             onEditClick = { backStack.add(EditGroupRoute(route.groupId)) },
             onAddExpenseClick = { backStack.add(NewExpenseRoute(route.groupId)) },
-            onExpenseClick = { backStack.add(EditExpenseRoute(route.groupId, it)) },
+            onExpenseClick = { backStack.add(ExpenseDetailsRoute(route.groupId, it)) },
           )
         }
         entry<JoinGroupRoute> { route ->
@@ -184,15 +189,30 @@ fun KokoNavDisplay() {
             )
           }
         }
+        entry<ExpenseDetailsRoute>(metadata = formMetadata) { route ->
+          FormFrame(wide, ExpenseDetailsDialogWidth, formDialogHeight) {
+            ExpenseDetailsScreen(
+              groupId = route.groupId,
+              expenseId = route.expenseId,
+              onBack = { backStack.removeLastOrNull() },
+              onEditClick = { backStack.add(EditExpenseRoute(route.groupId, route.expenseId)) },
+            )
+          }
+        }
         entry<EditExpenseRoute>(metadata = formMetadata) { route ->
           FormFrame(wide, ExpenseFormDialogWidth, formDialogHeight) {
             EditExpenseScreen(
               groupId = route.groupId,
               expenseId = route.expenseId,
-              // Group detail observes the expenses, so it already shows the change.
+              // Group detail and expense details observe the expense, so they already show the change.
               onClose = { backStack.removeLastOrNull() },
               onSaved = { backStack.removeLastOrNull() },
-              onDeleted = { backStack.removeLastOrNull() },
+              onDeleted = {
+                backStack.removeAll {
+                  it is EditExpenseRoute ||
+                    (it is ExpenseDetailsRoute && it.groupId == route.groupId && it.expenseId == route.expenseId)
+                }
+              },
             )
           }
         }
@@ -227,6 +247,7 @@ private val FormDialogMetadata = DialogSceneStrategy.dialog(
 
 private val GroupFormDialogWidth = 440.dp
 private val ExpenseFormDialogWidth = 480.dp
+private val ExpenseDetailsDialogWidth = 480.dp
 
 /** A form screen as it is, or, as a dialog, in a rounded frame [dialogWidth] by [dialogHeight]. */
 @Composable

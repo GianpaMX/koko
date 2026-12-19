@@ -4,6 +4,7 @@ import type {
   EditableExpense,
   EditableGroup,
   Expense,
+  ExpenseDetails,
   ExpenseDraftInput,
   Group,
   GroupBalances,
@@ -52,6 +53,7 @@ interface RawBridge {
   observeGroupSummary(groupId: string, onData: (json: string) => void): RawSubscription;
   observeGroupExpenses(groupId: string, onData: (json: string) => void): RawSubscription;
   observeGroupBalances(groupId: string, onData: (json: string) => void): RawSubscription;
+  observeExpenseDetails(groupId: string, expenseId: string, onData: (json: string) => void): RawSubscription;
   observeGroupMembers(groupId: string, onData: (json: string) => void): RawSubscription;
 }
 
@@ -215,6 +217,14 @@ export function observeGroupExpenses(groupId: string, onValue: (value: Expense[]
 
 export function observeGroupBalances(groupId: string, onValue: (value: GroupBalances | null) => void): Subscription {
   return observe<GroupBalances | null>((cb) => raw.observeGroupBalances(groupId, cb), onValue);
+}
+
+export function observeExpenseDetails(
+  groupId: string,
+  expenseId: string,
+  onValue: (value: ExpenseDetails | null) => void,
+): Subscription {
+  return observe<ExpenseDetails | null>((cb) => raw.observeExpenseDetails(groupId, expenseId, cb), onValue);
 }
 
 export function observeGroupMembers(groupId: string, onValue: (value: GroupMember[]) => void): Subscription {

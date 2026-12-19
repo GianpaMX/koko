@@ -163,6 +163,9 @@
         <item quantity="other">Repartido en partes iguales entre %1$d personas</item>
     </plurals>
     <string name="expense_form_nobody">Elige al menos una persona con quien repartir.</string>
+    <string name="expense_details_title">Detalles del gasto</string>
+    <string name="expense_details_total">Total</string>
+    <string name="expense_details_split_between">Dividido entre</string>
     <string name="expense_icon_general">General</string>
     <string name="expense_icon_tickets">Entradas</string>
     <string name="expense_icon_drinks">Bebidas</string>

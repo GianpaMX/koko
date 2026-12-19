@@ -3,6 +3,7 @@ package io.github.gianpamx.koko.di
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.editexpense.EditExpenseViewModel
 import io.github.gianpamx.koko.editgroup.EditGroupViewModel
+import io.github.gianpamx.koko.expensedetails.ExpenseDetailsViewModel
 import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
 import io.github.gianpamx.koko.groups.GroupsViewModel
 import io.github.gianpamx.koko.joingroup.JoinGroupViewModel
@@ -28,8 +29,11 @@ val appModule = module {
   viewModelOf(::EditGroupViewModel)
   // Its groupId and inviteToken come from parametersOf in JoinGroupScreen, by position.
   viewModel { (groupId: String, inviteToken: String) -> JoinGroupViewModel(groupId, inviteToken, get(), get()) }
-  // Its groupId and expenseId come from parametersOf in EditExpenseScreen. Both are Strings, so
-  // they are taken by position here rather than by type as viewModelOf would.
+  // Their groupId and expenseId come from parametersOf in ExpenseDetailsScreen and EditExpenseScreen.
+  // Both are Strings, so they are taken by position here rather than by type as viewModelOf would.
+  viewModel { (groupId: String, expenseId: String) ->
+    ExpenseDetailsViewModel(groupId, expenseId, get(), get(), get())
+  }
   viewModel { (groupId: String, expenseId: String) ->
     EditExpenseViewModel(groupId, expenseId, get(), get(), get(), get(), get())
   }

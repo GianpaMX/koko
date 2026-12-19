@@ -124,6 +124,11 @@ export interface EditableExpense {
   expense: Expense;
 }
 
+export interface ExpenseDetails {
+  group: Group;
+  expense: Expense;
+}
+
 export interface Settlement {
   id: string;
   groupId: string;
