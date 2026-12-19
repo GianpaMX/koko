@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.data.Currency
 import io.github.gianpamx.koko.data.CurrencyRepository
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.mapper.toOption
 import io.github.gianpamx.koko.mapper.toPreference
@@ -18,14 +21,18 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(
   getThemePreference: GetThemePreference,
+  getNumberLocale: GetNumberLocale,
   getDefaultCurrency: GetDefaultCurrency,
   private val setThemePreference: SetThemePreference,
+  private val setNumberLocale: SetNumberLocale,
   private val setDefaultCurrency: SetDefaultCurrency,
   private val currencyRepository: CurrencyRepository,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
     val theme: ThemeOption,
+    val numberLocale: NumberLocaleOption,
+    val numberLocales: List<NumberLocaleOption>,
     val defaultCurrency: Currency,
     val currencies: List<Currency>,
   )
@@ -34,6 +41,8 @@ class SettingsViewModel(
   private val stateFlow = MutableStateFlow(
     State(
       theme = getThemePreference().toOption(),
+      numberLocale = getNumberLocale().toOption(),
+      numberLocales = NumberLocale.entries.map { it.toOption() },
       defaultCurrency = currency(getDefaultCurrency()),
       currencies = currencies,
     ),
@@ -47,6 +56,13 @@ class SettingsViewModel(
     if (stateFlow.value.theme == theme) return
     stateFlow.update { it.copy(theme = theme) }
     viewModelScope.launch(dispatchers.io) { setThemePreference(theme.toPreference()) }
+  }
+
+  fun onNumberLocaleSelect(key: String) {
+    if (stateFlow.value.numberLocale.key == key) return
+    val locale = NumberLocale.valueOf(key)
+    stateFlow.update { it.copy(numberLocale = locale.toOption()) }
+    viewModelScope.launch(dispatchers.io) { setNumberLocale(locale) }
   }
 
   fun onDefaultCurrencySelect(code: String) {

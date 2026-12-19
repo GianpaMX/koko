@@ -1,5 +1,6 @@
 package io.github.gianpamx.koko.domain.repository
 
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +14,15 @@ interface AppSettingsRepository {
 
   /** Stores the color-theme preference. */
   suspend fun setThemePreference(preference: ThemePreference)
+
+  /** Emits whose way of writing numbers amounts follow, now and whenever it changes. */
+  fun observeNumberLocale(): Flow<NumberLocale>
+
+  /** Whose way of writing numbers amounts follow. */
+  fun getNumberLocale(): NumberLocale
+
+  /** Stores whose way of writing numbers amounts follow. */
+  suspend fun setNumberLocale(locale: NumberLocale)
 
   /** The ISO 4217 code new groups start with. */
   fun getDefaultCurrency(): String

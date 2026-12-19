@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
@@ -50,6 +51,9 @@ class NewGroupViewModelTest {
     override fun observeThemePreference(): Flow<ThemePreference> = flowOf(ThemePreference.System)
     override fun getThemePreference() = ThemePreference.System
     override suspend fun setThemePreference(preference: ThemePreference) = Unit
+    override fun observeNumberLocale(): Flow<NumberLocale> = flowOf(NumberLocale.System)
+    override fun getNumberLocale() = NumberLocale.System
+    override suspend fun setNumberLocale(locale: NumberLocale) = Unit
   }
 
   private fun viewModel(

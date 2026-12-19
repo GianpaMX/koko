@@ -46,6 +46,8 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   getDefaultCurrency: () => 'MXN',
   getThemePreference: () => 'Light',
   buildJoinLink: () => 'https://koko.example/join/oaxaca/token',
+  getNumberLocale: () => 'System',
+  setNumberLocale: vi.fn(),
   getGroup: vi.fn(),
   recordSettlement: vi.fn(),
   observeGroupSummaries: vi.fn(),
@@ -104,6 +106,22 @@ it('keeps the open group, its tab and its listeners behind Settings', async () =
   expect(tab('Balances').getAttribute('aria-selected')).toBe('true');
   expect(bridge.observeGroupSummaries).toHaveBeenCalledTimes(1);
   expect(bridge.observeGroupSummary).toHaveBeenCalledTimes(1);
+});
+
+it('applies a number format to the amounts behind Settings at once', async () => {
+  const user = open('/groups/oaxaca');
+  expect((await screen.findAllByText('$10.01')).length).toBeGreaterThan(0);
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+  await user.click(screen.getByRole('combobox', { name: /Number format/ }));
+  await user.click(await screen.findByRole('option', { name: /Deutschland/ }));
+  await waitFor(() => expect(screen.getAllByText('10,01 $').length).toBeGreaterThan(0));
+  expect(bridge.setNumberLocale).toHaveBeenCalledWith('German');
+  expect(screen.queryByText('$10.01')).toBeNull();
+
+  await user.click(screen.getByRole('combobox', { name: /Number format/ }));
+  await user.click(await screen.findByRole('option', { name: /System default/ }));
+  await waitFor(() => expect(screen.getAllByText('$10.01').length).toBeGreaterThan(0));
 });
 
 it('keeps a form open on a click outside, and closes it with Escape', async () => {

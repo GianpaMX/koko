@@ -29,7 +29,6 @@ import {
 } from '../components';
 import {
   currencySymbol,
-  formatMoney,
   formatMonthDay,
   todayIso,
 } from '../currencies';
@@ -46,6 +45,7 @@ import {
   splitEqually,
   updateExpense,
 } from '../kmp/bridge';
+import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { Expense, ExpenseDraftInput, ExpenseIcon, Group } from '../types';
 import { useI18n } from '../i18n';
@@ -155,6 +155,7 @@ function ExpenseFormContent({
   onChange: (next: ExpenseFormValues) => void;
   focusNameOnOpen: boolean;
 }) {
+  const formatMoney = useFormatMoney();
   const { t, tn } = useI18n();
   const [iconMenu, setIconMenu] = useState<HTMLElement | null>(null);
   const group = values.group;

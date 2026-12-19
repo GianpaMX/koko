@@ -16,6 +16,7 @@ import type {
   NewGroupInput,
   Participant,
   Settlement,
+  NumberLocale,
   ThemePreference,
 } from '../types';
 
@@ -55,6 +56,9 @@ interface RawBridge {
   groupAmount(text: string): string;
   getDefaultCurrency(): string;
   setDefaultCurrency(code: string): Promise<void>;
+  getNumberLocales(): string;
+  getNumberLocale(): string;
+  setNumberLocale(key: string): Promise<void>;
   getThemePreference(): string;
   setThemePreference(preference: string): Promise<void>;
   observeGroupSummaries(onData: (json: string) => void, onError: OnError): RawSubscription;
@@ -183,6 +187,19 @@ export function getDefaultCurrency(): string {
 
 export function setDefaultCurrency(code: string): Promise<void> {
   return raw.setDefaultCurrency(code);
+}
+
+export function getNumberLocales(): NumberLocale[] {
+  return JSON.parse(raw.getNumberLocales()) as NumberLocale[];
+}
+
+/** The chosen one's key. */
+export function getNumberLocale(): string {
+  return raw.getNumberLocale();
+}
+
+export function setNumberLocale(key: string): Promise<void> {
+  return raw.setNumberLocale(key);
 }
 
 export function getThemePreference(): ThemePreference {

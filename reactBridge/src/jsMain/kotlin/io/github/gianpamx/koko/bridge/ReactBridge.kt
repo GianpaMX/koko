@@ -4,6 +4,7 @@ package io.github.gianpamx.koko.bridge
 
 import io.github.gianpamx.koko.di.dataModule
 import io.github.gianpamx.koko.di.domainModule
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.entity.filterAmountInput as filterAmountInputRule
 import io.github.gianpamx.koko.domain.entity.formatAmountInput as formatAmountInputRule
@@ -19,6 +20,7 @@ import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
@@ -32,6 +34,7 @@ import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SignIn
@@ -202,6 +205,19 @@ fun getThemePreference(): String = koin().get<GetThemePreference>()().name
 @JsExport
 suspend fun setThemePreference(preference: String) {
   koin().get<SetThemePreference>()(ThemePreference.valueOf(preference))
+}
+
+/** Every number format to choose from, as JSON. */
+@JsExport
+fun getNumberLocales(): String =
+  Json.encodeToString(NumberLocale.entries.map { NumberLocaleDto(it.name, it.tag, it.displayName) })
+
+@JsExport
+fun getNumberLocale(): String = koin().get<GetNumberLocale>()().name
+
+@JsExport
+suspend fun setNumberLocale(key: String) {
+  koin().get<SetNumberLocale>()(NumberLocale.valueOf(key))
 }
 
 // ---- Rules the forms apply as the user types ----

@@ -272,6 +272,8 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_spanish">Español</string>
+    <string name="settings_number_format">Number format</string>
+    <string name="settings_number_format_system">System default</string>
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_default_currency_body">New groups will start with this currency.</string>
 

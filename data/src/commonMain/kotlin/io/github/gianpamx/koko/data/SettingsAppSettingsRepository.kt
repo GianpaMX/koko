@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.data
 
 import com.russhwolf.settings.Settings
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 class SettingsAppSettingsRepository(private val settings: Settings) : AppSettingsRepository {
   private val theme = MutableStateFlow(readTheme())
+  private val numberLocale = MutableStateFlow(readNumberLocale())
 
   override fun getDefaultCurrency(): String =
     settings.getString(CurrencyKey, DefaultCurrency).ifBlank { DefaultCurrency }
@@ -29,6 +31,20 @@ class SettingsAppSettingsRepository(private val settings: Settings) : AppSetting
     theme.value = preference
   }
 
+  override fun observeNumberLocale(): Flow<NumberLocale> = numberLocale
+
+  override fun getNumberLocale(): NumberLocale = numberLocale.value
+
+  override suspend fun setNumberLocale(locale: NumberLocale) {
+    settings.putString(NumberLocaleKey, locale.name)
+    numberLocale.value = locale
+  }
+
+  private fun readNumberLocale(): NumberLocale =
+    settings.getString(NumberLocaleKey, "").let { name ->
+      NumberLocale.entries.firstOrNull { it.name == name } ?: NumberLocale.System
+    }
+
   private fun readTheme(): ThemePreference =
     settings.getString(ThemeKey, "").let { name ->
       ThemePreference.entries.firstOrNull { it.name == name } ?: ThemePreference.System
@@ -38,5 +54,6 @@ class SettingsAppSettingsRepository(private val settings: Settings) : AppSetting
     const val CurrencyKey = "koko.defaultCurrency"
     const val DefaultCurrency = "MXN"
     const val ThemeKey = "koko.theme"
+    const val NumberLocaleKey = "koko.numberLocale"
   }
 }

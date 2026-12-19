@@ -3,10 +3,12 @@ package io.github.gianpamx.koko.settings
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
-
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
+import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +32,13 @@ class SettingsViewModelTest {
       currency = code
     }
 
+    private val numberLocale = MutableStateFlow(NumberLocale.System)
+    override fun observeNumberLocale(): Flow<NumberLocale> = numberLocale
+    override fun getNumberLocale() = numberLocale.value
+    override suspend fun setNumberLocale(locale: NumberLocale) {
+      numberLocale.value = locale
+    }
+
     override fun observeThemePreference(): Flow<ThemePreference> = themeFlow
     override fun getThemePreference() = themeFlow.value
     override suspend fun setThemePreference(preference: ThemePreference) {
@@ -43,8 +52,10 @@ class SettingsViewModelTest {
 
   private fun viewModel() = SettingsViewModel(
     GetThemePreference(repository),
+    GetNumberLocale(repository),
     GetDefaultCurrency(repository),
     SetThemePreference(repository),
+    SetNumberLocale(repository),
     SetDefaultCurrency(repository),
     CurrencyRepository(),
     TestAppDispatchers(dispatcher),
@@ -68,6 +79,20 @@ class SettingsViewModelTest {
     assertEquals(ThemeOption.Dark, viewModel.state.value.theme)
     assertEquals("USD", repository.currency)
     assertEquals(ThemePreference.Dark, repository.theme)
+  }
+
+  @Test
+  fun selectingANumberFormatStoresIt() = runTest(dispatcher) {
+    val viewModel = viewModel()
+    assertEquals(NumberLocaleOption("System", null, null), viewModel.state.value.numberLocale)
+    assertEquals(NumberLocale.entries.size, viewModel.state.value.numberLocales.size)
+
+    viewModel.onNumberLocaleSelect("German")
+    advanceUntilIdle()
+
+    assertEquals("de-DE", viewModel.state.value.numberLocale.tag)
+    assertEquals(NumberLocale.German, repository.getNumberLocale())
+    assertEquals("de-DE", viewModel().state.value.numberLocale.tag)
   }
 
   @Test

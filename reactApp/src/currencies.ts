@@ -67,10 +67,11 @@ export function currencyNameKey(code: string): MessageKey | undefined {
 }
 
 /**
- * [minorUnits] as the browser's region writes money ("$1,400.50", "1.400,50 $"), with Koko's symbol
- * for the currency. Always shows two decimals. The app's language setting doesn't change it.
+ * [minorUnits] as the region in [locale] writes money ("$1,400.50", "1.400,50 $"), with Koko's symbol
+ * for the currency. Always shows two decimals. Components get it from useFormatMoney, which knows the
+ * region to use.
  */
-export function formatMoney(minorUnits: number, currencyCode: string, locale: string = navigator.language): string {
+export function formatMoney(minorUnits: number, currencyCode: string, locale: string): string {
   const symbol = currencySymbol(currencyCode);
   // Any currency with a plain symbol does: only its place in the pattern is used.
   const format = new Intl.NumberFormat(locale, {

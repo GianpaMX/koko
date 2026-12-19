@@ -5,10 +5,8 @@ import java.text.DecimalFormat
 import java.text.NumberFormat
 import java.util.Locale
 
-internal actual fun formatMoney(minorUnits: Long, symbol: String): String =
-  formatMoney(minorUnits, symbol, Locale.getDefault(Locale.Category.FORMAT))
-
-internal fun formatMoney(minorUnits: Long, symbol: String, locale: Locale): String {
+internal actual fun formatMoney(minorUnits: Long, symbol: String, localeTag: String?): String {
+  val locale = localeTag?.let(Locale::forLanguageTag) ?: Locale.getDefault(Locale.Category.FORMAT)
   val format = NumberFormat.getCurrencyInstance(locale)
   format.minimumFractionDigits = 2
   format.maximumFractionDigits = 2

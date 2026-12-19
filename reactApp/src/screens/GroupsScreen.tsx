@@ -17,9 +17,9 @@ import GroupAddOutlinedIcon from '@mui/icons-material/GroupAddOutlined';
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { AvatarStack, CurrencyBadge, GroupIconGlyph, IconTile, KokoLogo, LoadingState, SyncPendingIcon } from '../components';
-import { formatMoney } from '../currencies';
 import { useLive, useWindowLayout, type WindowLayout } from '../hooks';
 import { inviteIn, joinGroup, observeGroupSummaries } from '../kmp/bridge';
+import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { GroupSummary } from '../types';
 import { useI18n } from '../i18n';
@@ -160,6 +160,7 @@ function GroupCard({
   index: number;
   onClick: () => void;
 }) {
+  const formatMoney = useFormatMoney();
   const { t } = useI18n();
   const group = summary.group;
   const [tileBg, tileFg] = tileColors(index);
@@ -225,6 +226,7 @@ function GroupRow({
   selected: boolean;
   onClick: () => void;
 }) {
+  const formatMoney = useFormatMoney();
   const { tn } = useI18n();
   const group = summary.group;
   const [tileBg, tileFg] = tileColors(index);

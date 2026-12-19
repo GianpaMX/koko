@@ -41,7 +41,6 @@ import {
 import {
   currencyNameKey,
   firstNameOf,
-  formatMoney,
   formatWeekdayMonthDay,
 } from '../currencies';
 import {
@@ -56,6 +55,7 @@ import {
 } from '../kmp/bridge';
 import type { RouteState } from '../navigation';
 import { useLive } from '../hooks';
+import { useFormatMoney } from '../settings';
 import { C } from '../theme';
 import type { Expense, GroupBalances, GroupSummary, Participant } from '../types';
 import { useI18n, type Translate } from '../i18n';
@@ -67,6 +67,7 @@ function joinNames(names: string[], t: Translate): string {
 }
 
 function GroupHeader({ summary }: { summary: GroupSummary }) {
+  const formatMoney = useFormatMoney();
   const { t } = useI18n();
   const group = summary.group;
   const nameKey = currencyNameKey(group.currency);
@@ -162,6 +163,7 @@ function ExpensesTab({
   onExpenseClick: (expenseId: string) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }) {
+  const formatMoney = useFormatMoney();
   const { t, ta } = useI18n();
   const lastId = expenses.at(-1)?.id;
   const previousLast = useRef<string | undefined>(lastId);
@@ -266,6 +268,7 @@ function BalancesTab({
   onMarkPaid: (itemIndex: number) => void;
   onUndoSettled: (itemIndex: number) => void;
 }) {
+  const formatMoney = useFormatMoney();
   const { t } = useI18n();
   const participantsById = new Map(balances.group.participants.map((p) => [p.id, p]));
   const largest = Math.max(0, ...balances.balances.map((b) => Math.abs(b.net.minorUnits)));

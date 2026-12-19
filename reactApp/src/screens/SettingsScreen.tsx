@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Box, IconButton, MenuItem, TextField, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { C } from '../theme';
-import { CURRENCIES, currencyNameKey } from '../currencies';
+import { CURRENCIES, currencyNameKey, formatMoney } from '../currencies';
 import { useI18n, type MessageKey } from '../i18n';
 import { errorMessage } from '../kmp/bridge';
 import { useAppSettings } from '../settings';
@@ -23,7 +23,19 @@ const LANGUAGE_OPTIONS: { value: LanguageSetting; labelKey: MessageKey }[] = [
 
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
-  const { language, updateLanguage, theme, updateTheme, defaultCurrency, updateDefaultCurrency } = useAppSettings();
+  const {
+    language,
+    updateLanguage,
+    theme,
+    updateTheme,
+    numberLocale,
+    numberLocales,
+    updateNumberLocale,
+    defaultCurrency,
+    updateDefaultCurrency,
+  } = useAppSettings();
+  // Enough digits to show both separators.
+  const sample = (tag: string | null) => formatMoney(123450, defaultCurrency, tag ?? navigator.language);
   const layout = useWindowLayout();
   const compact = layout === 'landscape';
   const [busy, setBusy] = useState(false);
@@ -99,6 +111,34 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
               {LANGUAGE_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value}>
                   {t(option.labelKey)}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+
+          <Box>
+            <Typography sx={{ px: 0.5, pb: 1, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: C.primary }}>
+              {t('settings_number_format')}
+            </Typography>
+            <TextField
+              select
+              fullWidth
+              label={t('settings_number_format')}
+              value={numberLocale.key}
+              helperText={sample(numberLocale.tag)}
+              onChange={(event) => void updateNumberLocale(event.target.value)}
+              slotProps={{
+                select: {
+                  renderValue: () => numberLocale.name ?? t('settings_number_format_system'),
+                },
+              }}
+            >
+              {numberLocales.map((option) => (
+                <MenuItem key={option.key} value={option.key} sx={{ justifyContent: 'space-between', gap: 2 }}>
+                  <span>{option.name ?? t('settings_number_format_system')}</span>
+                  <Typography component="span" sx={{ fontSize: 14, color: C.onSurfaceVariant }}>
+                    {sample(option.tag)}
+                  </Typography>
                 </MenuItem>
               ))}
             </TextField>

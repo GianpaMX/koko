@@ -261,3 +261,7 @@ fun ExpenseDraftInput.toDomain() = ExpenseDraft(
 )
 
 fun JoinResult.toDto() = name
+
+/** A choice for how numbers are written; no [tag] or [name] means the browser's region. */
+@Serializable
+data class NumberLocaleDto(val key: String, val tag: String?, val name: String?)

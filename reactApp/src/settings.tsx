@@ -1,5 +1,6 @@
-import { createContext, useContext } from 'react';
-import type { LanguageSetting, ThemePreference } from './types';
+import { createContext, useCallback, useContext } from 'react';
+import { formatMoney } from './currencies';
+import type { LanguageSetting, NumberLocale, ThemePreference } from './types';
 
 const LANGUAGE_KEY = 'koko.language';
 const THEME_KEY = 'koko.theme';
@@ -41,6 +42,9 @@ export interface AppSettingsContextValue {
   updateLanguage: (language: LanguageSetting) => void;
   theme: ThemePreference;
   updateTheme: (theme: ThemePreference) => Promise<void>;
+  numberLocale: NumberLocale;
+  numberLocales: NumberLocale[];
+  updateNumberLocale: (key: string) => Promise<void>;
   defaultCurrency: string;
   updateDefaultCurrency: (code: string) => Promise<void>;
 }
@@ -51,4 +55,10 @@ export function useAppSettings(): AppSettingsContextValue {
   const value = useContext(AppSettingsContext);
   if (!value) throw new Error('useAppSettings must be used inside AppSettingsContext');
   return value;
+}
+
+/** Formats an amount for the region chosen in Settings, or the browser's. */
+export function useFormatMoney(): (minorUnits: number, currencyCode: string) => string {
+  const locale = useAppSettings().numberLocale.tag ?? navigator.language;
+  return useCallback((minorUnits, currencyCode) => formatMoney(minorUnits, currencyCode, locale), [locale]);
 }

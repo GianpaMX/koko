@@ -47,12 +47,15 @@ import io.github.gianpamx.koko.designsystem.windowLayout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.designsystem.component.formatMoney
 import io.github.gianpamx.koko.groupform.CurrencyField
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.settings_back
 import koko.shared.generated.resources.settings_default_currency
 import koko.shared.generated.resources.settings_default_currency_body
+import koko.shared.generated.resources.settings_number_format
+import koko.shared.generated.resources.settings_number_format_system
 import koko.shared.generated.resources.settings_theme
 import koko.shared.generated.resources.settings_title
 import koko.shared.generated.resources.ic_arrow_drop_down
@@ -68,6 +71,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     state = state,
     onBack = onBack,
     onThemeSelect = viewModel::onThemeSelect,
+    onNumberLocaleSelect = viewModel::onNumberLocaleSelect,
     onDefaultCurrencySelect = viewModel::onDefaultCurrencySelect,
   )
 }
@@ -78,6 +82,7 @@ fun SettingsScreen(
   state: SettingsViewModel.State,
   onBack: () -> Unit = {},
   onThemeSelect: (ThemeOption) -> Unit = {},
+  onNumberLocaleSelect: (String) -> Unit = {},
   onDefaultCurrencySelect: (String) -> Unit = {},
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -147,12 +152,31 @@ fun SettingsScreen(
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.primary,
             )
-            ThemeField(
+            DropdownField(
+              label = stringResource(Res.string.settings_theme),
               selected = state.theme,
+              options = ThemeOption.entries,
+              text = { stringResource(it.label) },
               onSelect = onThemeSelect,
               modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
           }
+          Text(
+            text = stringResource(Res.string.settings_number_format),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          val symbol = stringResource(state.defaultCurrency.symbol)
+          DropdownField(
+            label = stringResource(Res.string.settings_number_format),
+            selected = state.numberLocale,
+            options = state.numberLocales,
+            text = { it.name ?: stringResource(Res.string.settings_number_format_system) },
+            sample = { formatMoney(SampleMinorUnits, symbol, it.tag) },
+            onSelect = { onNumberLocaleSelect(it.key) },
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+          )
           Text(
             text = stringResource(Res.string.settings_default_currency),
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -179,10 +203,15 @@ fun SettingsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemeField(
-  selected: ThemeOption,
-  onSelect: (ThemeOption) -> Unit,
+private fun <T> DropdownField(
+  label: String,
+  selected: T,
+  options: List<T>,
+  text: @Composable (T) -> String,
+  onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
+  /** An example of what the option does, shown with it. */
+  sample: ((T) -> String)? = null,
 ) {
   var expanded by remember { mutableStateOf(false) }
   ExposedDropdownMenuBox(
@@ -191,12 +220,13 @@ private fun ThemeField(
     modifier = modifier,
   ) {
     OutlinedTextField(
-      value = stringResource(selected.label),
+      value = text(selected),
       onValueChange = {},
       modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
       readOnly = true,
       singleLine = true,
-      label = { Text(stringResource(Res.string.settings_theme)) },
+      label = { Text(label) },
+      supportingText = sample?.let { { Text(it(selected)) } },
       trailingIcon = {
         Icon(
           painterResource(Res.drawable.ic_arrow_drop_down),
@@ -206,9 +236,10 @@ private fun ThemeField(
       },
     )
     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      ThemeOption.entries.forEach { option ->
+      options.forEach { option ->
         DropdownMenuItem(
-          text = { Text(stringResource(option.label)) },
+          text = { Text(text(option)) },
+          trailingIcon = sample?.let { { Text(it(option), style = MaterialTheme.typography.bodyMedium) } },
           onClick = {
             onSelect(option)
             expanded = false
@@ -219,9 +250,16 @@ private fun ThemeField(
   }
 }
 
+/** Enough digits to show both separators: 1,234.50. */
+private const val SampleMinorUnits = 123_450L
+
+private val PreviewNumberLocale = NumberLocaleOption("German", "de-DE", "Deutsch (Deutschland)")
+
 private fun previewState() = CurrencyRepository().let { currencies ->
   SettingsViewModel.State(
     theme = ThemeOption.System,
+    numberLocale = PreviewNumberLocale,
+    numberLocales = listOf(PreviewNumberLocale),
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
   )

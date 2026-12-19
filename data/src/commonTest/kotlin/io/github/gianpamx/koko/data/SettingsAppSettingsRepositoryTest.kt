@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.data
 
 import com.russhwolf.settings.MapSettings
+import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -39,6 +40,24 @@ class SettingsAppSettingsRepositoryTest {
     settings.putString("koko.theme", "Sepia")
 
     assertEquals(ThemePreference.System, repository.getThemePreference())
+  }
+
+  @Test
+  fun defaultsToTheDevicesNumberFormatAndPersistsChanges() = runTest {
+    assertEquals(NumberLocale.System, repository.getNumberLocale())
+
+    repository.setNumberLocale(NumberLocale.German)
+
+    assertEquals(NumberLocale.German, repository.getNumberLocale())
+    assertEquals(NumberLocale.German, repository.observeNumberLocale().first())
+    assertEquals(NumberLocale.German, SettingsAppSettingsRepository(settings).getNumberLocale())
+  }
+
+  @Test
+  fun unknownStoredNumberFormatFallsBackToTheDevices() {
+    settings.putString("koko.numberLocale", "Klingon")
+
+    assertEquals(NumberLocale.System, SettingsAppSettingsRepository(settings).getNumberLocale())
   }
 
   @Test

@@ -1,6 +1,7 @@
 package io.github.gianpamx.koko.designsystem.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -16,16 +17,20 @@ data class MoneyAmount(
   val symbol: StringResource?,
 )
 
-/** Text for showing the amount, e.g. `$11,740.00`, `−€0.05` or `CHF 12.00`. */
+/** Language tag of the region whose way of writing numbers amounts follow; null for the device's. */
+val LocalNumberLocale = staticCompositionLocalOf<String?> { null }
+
+/** Text for showing the amount, e.g. `$11,740.00`, `-€0.05` or `CHF 12.00`. */
 @Composable
 fun MoneyAmount.format(): String =
-  formatMoney(minorUnits, symbol?.let { stringResource(it) } ?: currencyCode)
+  formatMoney(minorUnits, symbol?.let { stringResource(it) } ?: currencyCode, LocalNumberLocale.current)
 
 /**
- * [minorUnits] as the device's region writes money ("$1,400.50", "1.400,50 $"), with [symbol] instead
- * of the system's own, which would be "MX$" for pesos outside Mexico. Always shows two decimals.
+ * [minorUnits] as the region in [localeTag] (null for the device's) writes money ("$1,400.50",
+ * "1.400,50 $"), with [symbol] instead of the system's own, which would be "MX$" for pesos outside
+ * Mexico. Always shows two decimals.
  */
-internal expect fun formatMoney(minorUnits: Long, symbol: String): String
+internal expect fun formatMoney(minorUnits: Long, symbol: String, localeTag: String?): String
 
 /** Puts a space between a symbol that ends in a letter ("CHF", "kr") and the digits right after it. */
 internal fun separateSymbol(formatted: String): String = buildString {

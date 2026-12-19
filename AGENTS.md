@@ -287,7 +287,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   (`KokoLightColorScheme` in Compose, explicit light CSS variables in React), independent of the
   active app theme. Compose records a hidden light `TicketShareContent` copy with `GraphicsLayer`
   (`TicketRecorder`, at a fixed width, density and font scale so every device shares the same image,
-  except for amounts, which follow the sender's region)
+  except for amounts, which follow the sender's number format)
   and shares the PNG via the `rememberShareImage()` actuals: Android `FileProvider`
   (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, iOS
   `UIActivityViewController`, desktop clipboard. React uses `html-to-image` and
@@ -302,7 +302,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   the composable, not the ViewModel: money is a `MoneyAmount` (minor units, code, symbol
   `StringResource` from `CurrencyRepository`) shown with `MoneyAmount.format()`.
   `formatMoney` (`expect`/`actual`; `reactApp/src/currencies.ts` in React, with `Intl`) writes it as the
-  device's region does ("$1,400.50", "1.400,50 $"), with Koko's symbol and always two decimals. Amount
+  region chosen in Settings does, or the device's ("$1,400.50", "1.400,50 $"), with Koko's symbol and
+  always two decimals. Compose reads the region from `LocalNumberLocale`, provided by `App()`; React
+  components call `useFormatMoney()`. Amount
   fields don't follow the region yet: they only take a decimal point.
 - **One state holder per screen.** `XViewModel : ViewModel()` declares a nested `data class State`,
   keeps a private `MutableStateFlow(State())` and exposes it as `val state: StateFlow<State>`. Events
@@ -361,7 +363,9 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   stored code is unsupported. `ThemePreference` (`System`/`Light`/`Dark`) is stored under
   `koko.theme` with `GetThemePreference`/`ObserveThemePreference`/`SetThemePreference`; Compose
   observes the flow at `App()` and passes `darkTheme` to `KokoTheme`, while React sets CSS theme
-  variables plus MUI light/dark themes. The Settings screens are `settings/` in `:shared` and
+  variables plus MUI light/dark themes. `NumberLocale` (`System` or a
+  fixed list of regions, shared by both UIs) is stored under `koko.numberLocale` with the same three use
+  cases; add a region by adding an entry. The Settings screens are `settings/` in `:shared` and
   `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is
   React-only, stored in browser `localStorage` under `koko.language`, and applied immediately by
   `I18nProvider`; Compose follows the device/browser language via `values-es`.

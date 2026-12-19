@@ -5,11 +5,12 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import { toBlob } from 'html-to-image';
 import { ExpenseIconGlyph, IconTile, KokoLogo, LoadingState, ParticipantAvatar, SyncPendingIcon } from '../components';
-import { formatMoney, formatWeekdayMonthDay } from '../currencies';
+import { formatWeekdayMonthDay } from '../currencies';
 import { useLive } from '../hooks';
 import { useI18n } from '../i18n';
 import { observeExpenseDetails, splitEqually } from '../kmp/bridge';
 import { imageFileName, shareImage } from '../shareImage';
+import { useFormatMoney } from '../settings';
 import { C, themeCssVariables } from '../theme';
 import type { ExpenseDetails, Participant } from '../types';
 
@@ -94,6 +95,7 @@ function TicketPerforation() {
 }
 
 function TicketCard({ details }: { details: ExpenseDetails }) {
+  const formatMoney = useFormatMoney();
   const { t, tn, ta } = useI18n();
   const { group, expense } = details;
   const participantsById = new Map(group.participants.map((participant) => [participant.id, participant]));

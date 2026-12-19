@@ -188,3 +188,10 @@ export interface ExpenseDraftInput {
   payers: DraftPayerInput[];
   beneficiaryIds: string[];
 }
+
+/** A choice for how numbers are written; no tag or name means the browser's region. */
+export interface NumberLocale {
+  key: string;
+  tag: string | null;
+  name: string | null;
+}

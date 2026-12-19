@@ -17,7 +17,9 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
+import io.github.gianpamx.koko.domain.usecase.ObserveNumberLocale
 import io.github.gianpamx.koko.domain.usecase.ObserveThemePreference
 import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
@@ -25,6 +27,7 @@ import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
+import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SignIn
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
@@ -41,8 +44,11 @@ val domainModule = module {
   factoryOf(::GetDefaultCurrency)
   factoryOf(::SetDefaultCurrency)
   factoryOf(::GetThemePreference)
+  factoryOf(::GetNumberLocale)
   factoryOf(::ObserveThemePreference)
+  factoryOf(::ObserveNumberLocale)
   factoryOf(::SetThemePreference)
+  factoryOf(::SetNumberLocale)
   factoryOf(::GetGroupSummaries)
   factory {
     CreateGroup(get(), get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))

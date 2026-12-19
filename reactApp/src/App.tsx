@@ -17,10 +17,13 @@ import { useWindowLayout } from './hooks';
 import {
   errorMessage,
   getDefaultCurrency,
+  getNumberLocale,
+  getNumberLocales,
   getThemePreference,
   initializeBridge,
   isSignedIn,
   setDefaultCurrency,
+  setNumberLocale,
   setThemePreference,
   signIn,
 } from './kmp/bridge';
@@ -32,7 +35,7 @@ import { ExpenseDetailsScreen } from './screens/ExpenseDetailsScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
-import type { LanguageSetting, ThemePreference } from './types';
+import type { LanguageSetting, NumberLocale, ThemePreference } from './types';
 import { useCloseForm, type RouteState } from './navigation';
 import {
   AppSettingsContext,
@@ -41,12 +44,14 @@ import {
   writeStoredLanguage,
 } from './settings';
 
+const BROWSER_NUMBER_LOCALE: NumberLocale = { key: 'System', tag: null, name: null };
+
 function SignInGate({
   children,
   onSettingsLoaded,
 }: {
   children: ReactNode;
-  onSettingsLoaded: (currency: string, theme: ThemePreference) => void;
+  onSettingsLoaded: () => void;
 }) {
   const { t } = useI18n();
   const [status, setStatus] = useState<'connecting' | 'failed' | 'ready'>('connecting');
@@ -55,7 +60,7 @@ function SignInGate({
     setStatus('connecting');
     try {
       initializeBridge();
-      onSettingsLoaded(getDefaultCurrency(), getThemePreference());
+      onSettingsLoaded();
       if (!isSignedIn()) await signIn();
       setStatus('ready');
     } catch (error) {
@@ -270,11 +275,18 @@ export default function App() {
   const [defaultCurrency, setDefaultCurrencyState] = useState('MXN');
   const [language, setLanguage] = useState<LanguageSetting>(() => readStoredLanguage());
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() => readStoredTheme());
+  const [numberLocales, setNumberLocales] = useState<NumberLocale[]>([BROWSER_NUMBER_LOCALE]);
+  const [numberLocaleKey, setNumberLocaleKey] = useState(BROWSER_NUMBER_LOCALE.key);
+  const numberLocale = numberLocales.find((option) => option.key === numberLocaleKey) ?? BROWSER_NUMBER_LOCALE;
   const mode = useResolvedColorMode(themePreference);
   const activeTheme = themeFor(mode);
   const updateDefaultCurrency = useCallback(async (code: string) => {
     await setDefaultCurrency(code);
     setDefaultCurrencyState(code);
+  }, []);
+  const updateNumberLocale = useCallback(async (key: string) => {
+    await setNumberLocale(key);
+    setNumberLocaleKey(key);
   }, []);
   const updateLanguage = useCallback((next: LanguageSetting) => {
     writeStoredLanguage(next);
@@ -284,9 +296,11 @@ export default function App() {
     await setThemePreference(next);
     setThemePreferenceState(next);
   }, []);
-  const onSettingsLoaded = useCallback((currency: string, storedTheme: ThemePreference) => {
-    setDefaultCurrencyState(currency);
-    setThemePreferenceState(storedTheme);
+  const onSettingsLoaded = useCallback(() => {
+    setDefaultCurrencyState(getDefaultCurrency());
+    setThemePreferenceState(getThemePreference());
+    setNumberLocales(getNumberLocales());
+    setNumberLocaleKey(getNumberLocale());
   }, []);
   return (
     <I18nProvider languageSetting={language}>
@@ -294,7 +308,17 @@ export default function App() {
         <CssBaseline />
         <SignInGate onSettingsLoaded={onSettingsLoaded}>
           <AppSettingsContext.Provider
-            value={{ language, updateLanguage, theme: themePreference, updateTheme, defaultCurrency, updateDefaultCurrency }}
+            value={{
+              language,
+              updateLanguage,
+              theme: themePreference,
+              updateTheme,
+              numberLocale,
+              numberLocales,
+              updateNumberLocale,
+              defaultCurrency,
+              updateDefaultCurrency,
+            }}
           >
             <BrowserRouter>
               <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.background }}>
