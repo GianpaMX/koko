@@ -133,4 +133,19 @@ class ExpenseDetailsViewModelTest {
     assertNull(state.details)
     assertTrue(state.isNotFound)
   }
+
+  @Test
+  fun leavesOutParticipantsThatHaveNotArrivedYet() = runTest(dispatcher) {
+    expenses.expenses.value = listOf(
+      mezcal.copy(
+        payers = listOf(Payer(ana.id, Money(10_000, "MXN")), Payer("new", Money(2_000, "MXN"))),
+        beneficiaryIds = listOf(ana.id, "new"),
+      ),
+    )
+
+    val details = loaded().state.value.details!!
+    assertEquals(listOf("Ana López" to mxn(10_000)), details.payers.map { it.name to it.amount })
+    assertEquals(listOf("Ana López" to mxn(6_000)), details.beneficiaries.map { it.name to it.amount })
+    assertEquals(2, details.beneficiaryCount)
+  }
 }

@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.AppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.Avatar
 import io.github.gianpamx.koko.designsystem.component.MoneyAmount
+import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
@@ -70,31 +71,19 @@ class ExpenseDetailsViewModel(
 internal fun ExpenseDetails.toDetails(currencies: CurrencyRepository): ExpenseDetailsViewModel.Details {
   val symbol = currencies.symbolOf(group.currency)
   val byId = group.participants.associateBy { it.id }
-  val payers = expense.payers.map { payer ->
-    val participant = byId.getValue(payer.participantId)
-    ExpenseDetailsViewModel.LineItem(
-      avatar = participant.toAvatar(),
-      name = participant.name,
-      amount = payer.amount.toMoneyAmount(symbol),
-    )
+  // An expense can arrive before a participant who just joined, so one may be missing for a moment.
+  fun lineItem(participantId: String, amount: Money) = byId[participantId]?.let { participant ->
+    ExpenseDetailsViewModel.LineItem(participant.toAvatar(), participant.name, amount.toMoneyAmount(symbol))
   }
-  val beneficiaries = group.participants.filter { it.id in expense.beneficiaryIds }
-  val shares = expense.total.splitEqually(beneficiaries.size)
-  val split = beneficiaries.zip(shares).map { (participant, share) ->
-    ExpenseDetailsViewModel.LineItem(
-      avatar = participant.toAvatar(),
-      name = participant.name,
-      amount = share.toMoneyAmount(symbol),
-    )
-  }
+  val shares = expense.total.splitEqually(expense.beneficiaryIds.size)
   return ExpenseDetailsViewModel.Details(
     name = expense.name,
     icon = expense.icon.drawable,
     date = expense.date,
     total = expense.total.toMoneyAmount(symbol),
-    payers = payers,
-    beneficiaries = split,
-    beneficiaryCount = beneficiaries.size,
+    payers = expense.payers.mapNotNull { lineItem(it.participantId, it.amount) },
+    beneficiaries = expense.beneficiaryIds.zip(shares).mapNotNull { (id, share) -> lineItem(id, share) },
+    beneficiaryCount = expense.beneficiaryIds.size,
     isPending = expense.syncStatus == SyncStatus.Pending,
   )
 }
