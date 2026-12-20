@@ -212,7 +212,7 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   (Friday padel's preview sample has none): Group detail then asks "Who
   are you?" in a dialog, `SetMeParticipant` stores the answer, and a new expense's default payer
   falls back to the first participant.
-- Sharing a group: Group detail's link button sends `https://<linkHost>/join/<groupId>/<inviteToken>`
+- Sharing a group: Group detail's share button sends `https://<linkHost>/join/<groupId>/<inviteToken>`
   (`GroupLinks`; `linkHost` in `firebase.properties`, default `<projectId>.web.app`, generated as
   `linkHostOrNull` and also read by `androidApp/build.gradle.kts` for the manifest's App Links
   filter). The invite token is the secret; a link without one (from before invites) doesn't join.

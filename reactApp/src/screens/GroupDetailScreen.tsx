@@ -23,7 +23,7 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
-import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import AddIcon from '@mui/icons-material/Add';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
@@ -741,7 +741,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           <ReceiptLongOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
         <IconButton aria-label={t('group_detail_share')} onClick={share}>
-          <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
+          <ShareOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
         </IconButton>
         <IconButton
           aria-label={t('group_detail_more')}

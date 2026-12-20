@@ -17,7 +17,7 @@ Koko is an expense-sharing app. These files are the source of the design mockups
 | `Main.dc.html` | Groups | Logo in the top bar, plus **link** (opens the Join dialog), search and settings. Group cards: icon, name, description, overlapping participant avatars, currency, total spent. Extended FAB "New group". |
 | `NewGroup.dc.html` | New group | Icon picker, name, description, currency, participants (add by name; avatar = initials + color, tap to cycle color), **"Who are you?"** chips. "Create" is disabled until a participant is chosen as "me". Optional `template` (`trip`, `home`, `night`, `event`, `blank`) preselects the icon and fills in the name. |
 | `EditGroup.dc.html` | Edit group | Same as New group, prefilled. "You are" chips change who "me" is. Participants who have expenses can't be removed (lock icon). New participants are added here. "Delete group" button. |
-| `Group.dc.html` | Group details | Top bar: back, name, **receipt**, **link** to join, ⋮ menu (history, edit); the mockup still has share and edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
+| `Group.dc.html` | Group details | Top bar: back, name, **receipt**, **share** (the link to join), ⋮ menu (history, edit); the mockup still has edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
 | `EmptyGroup.dc.html` | Group details, no expenses yet | Same header and tabs, total $0.00, centered empty state (receipt icon, "No expenses yet", helper text). |
 | `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
 | *(no mockup)* | Expense details | The expense as a paper receipt: torn edges, monospaced text, payers, equal shares, total, Koko logo. Share as an image; Edit. |
@@ -37,7 +37,7 @@ In the mockup the expense form always lists the Oaxaca trip's 4 participants. In
 | Phone portrait (compact) | 390×844 | `Welcome` | `Main` (1 column) | `Group` | full screen | full screen |
 | Phone landscape (compact height) | 844×390 | `WelcomeL`: two columns (brand · starting points + Join) | `Main` with `cols=2`; large "Groups" title hidden | `Group`, compact: group summary moved into the top bar subtitle | full screen, form centered | full screen, form centered |
 | Tablet portrait (medium) | 800×1280 | `WelcomeTablet`: centered column, 4 starting points in a row | `Main` with `cols=2` | `Group`, content centered at max 720 dp | full screen, form centered at max 600 dp | full screen, form centered at max 600 dp |
-| Tablet landscape (expanded) | 1280×800 | `WelcomeWide`: brand panel + "Get started" panel | **`GroupsWide`: list-detail** | right pane of `GroupsWide` (`Group` with `pane`) | **dialog** (440 dp wide) over list-detail | **dialog** (480 dp wide) over list-detail |
+| Tablet landscape (expanded) | 1280×800 | `WelcomeWide`: brand panel + "Get started" panel | **`GroupsWide`: list-detail** (the join button is next to "New group", not in the top bar as in the mockup) | right pane of `GroupsWide` (`Group` with `pane`) | **dialog** (440 dp wide) over list-detail | **dialog** (480 dp wide) over list-detail |
 | Desktop (expanded/large) | fluid, shown at 1440×900 | `WelcomeWide` | `GroupsWide` | right pane | dialog | dialog |
 
 Rules behind it:
@@ -65,7 +65,7 @@ Group details → receipt → Group receipt → expense.
 Group details → Balances → FAB → Balances receipt.
 Group details → ⋮ → History → expense.
 Groups / Welcome → link / Join → Join dialog → Group details.
-Group details → ⋮ → Edit group. Group details → link → system share sheet with the invite link (not designed yet).
+Group details → ⋮ → Edit group. Group details → share → system share sheet with the invite link (not designed yet).
 
 ## Brand
 

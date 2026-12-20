@@ -305,7 +305,6 @@ function DetailGroups({
         <Box display="flex" alignItems="center" height={64} pl={3} pr={1.5} flexShrink={0}>
           <KokoLogo />
           <Box flex={1} />
-          <JoinIconButton onClick={onJoinClick} />
           <SettingsIconButton onClick={onSettingsClick} />
         </Box>
       ) : null}
@@ -316,6 +315,7 @@ function DetailGroups({
               <Typography component="h1" flex={1} sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600 }}>
                 {t('groups_title')}
               </Typography>
+              <JoinIconButton onClick={onJoinClick} />
               <Button
                 variant="contained"
                 startIcon={<GroupAddOutlinedIcon sx={{ fontSize: 18 }} />}

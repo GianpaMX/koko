@@ -223,7 +223,6 @@ private fun ListDetailGroups(
       ) {
         KokoLogo()
         Spacer(Modifier.weight(1f))
-        JoinButton(onJoinClick)
         SettingsButton(onSettingsClick)
       }
       Row(
@@ -235,6 +234,7 @@ private fun ListDetailGroups(
           selectedGroupId = pane.selectedGroupId,
           onGroupClick = onGroupClick,
           onNewGroupClick = onNewGroupClick,
+          onJoinClick = onJoinClick,
           modifier = Modifier.width(340.dp).fillMaxHeight(),
         )
         val shape = RoundedCornerShape(24.dp)
@@ -258,6 +258,7 @@ private fun GroupListPane(
   selectedGroupId: String?,
   onGroupClick: (groupId: String) -> Unit,
   onNewGroupClick: () -> Unit,
+  onJoinClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,6 +273,7 @@ private fun GroupListPane(
           style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp),
           color = MaterialTheme.colorScheme.onSurface,
         )
+        JoinButton(onJoinClick)
         Button(
           onClick = onNewGroupClick,
           colors = ButtonDefaults.buttonColors(

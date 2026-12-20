@@ -90,7 +90,7 @@ import koko.shared.generated.resources.ic_arrow_forward
 import koko.shared.generated.resources.ic_history
 import koko.shared.generated.resources.list_last_two
 import koko.shared.generated.resources.list_separator
-import koko.shared.generated.resources.ic_link
+import koko.shared.generated.resources.ic_share
 import koko.shared.generated.resources.ic_more_vert
 import koko.shared.generated.resources.group_detail_more
 import koko.shared.generated.resources.group_receipt_title
@@ -361,7 +361,7 @@ private fun GroupDetailTopBar(
       }
       IconButton(onClick = onShareClick) {
         Icon(
-          painter = painterResource(Res.drawable.ic_link),
+          painter = painterResource(Res.drawable.ic_share),
           contentDescription = stringResource(Res.string.group_detail_share),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
