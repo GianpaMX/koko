@@ -108,7 +108,11 @@ Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
 the tag and the run number, which only goes up, as Play needs), signs the APK with `zipalign` +
 `apksigner` and the App Bundle (which `apksigner` can't sign) with `jarsigner`, with the same key, and
 publishes `koko-<version>.apk`, `koko-<version>.aab` (the one to upload to Google Play) and
-`koko-<version>-mapping.txt` to a GitHub Release whose notes are the first line of each commit since the previous `v*` tag. Gradle
+`koko-<version>-mapping.txt` to a GitHub Release whose notes are the first line of each commit since the previous `v*` tag.
+Then it uploads the bundle to Google Play's closed testing track (`alpha`, rolled out at once;
+`r0adkll/upload-google-play`) with those notes, cut to whole lines within Play's 500 characters, as
+"What's new" (`en-US`) and the mapping. Version codes are the workflow's run number, so they only
+go up, but they must stay above any bundle uploaded to Play by hand. Gradle
 never sees the keystore. Release builds are shrunk and obfuscated by R8 (`isMinifyEnabled`,
 `isShrinkResources`; rules in `androidApp/proguard-rules.pro`, where the libraries' own consumer
 rules suffice so far): its mapping travels in the bundle, so Play deobfuscates crashes, and the
@@ -118,7 +122,9 @@ installs with its own, so `assetlinks.json` also needs Play's app-signing certif
 (Play Console → App integrity) for App Links to verify on Play installs. Repository
 secrets: `FIREBASE_PROPERTIES` (the whole file), `ANDROID_KEYSTORE_BASE64`
 (`base64 -i release.jks | pbcopy`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-`ANDROID_KEY_PASSWORD`.
+`ANDROID_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` (the JSON key of a Google Cloud service account,
+with the Google Play Android Developer API on, invited in Play Console → Users and permissions with
+"Release apps to testing tracks" for Koko).
 
 Gradle configuration cache and build cache are on (`gradle.properties`). The daemon JVM is pinned to
 Azul 21 via `gradle/gradle-daemon-jvm.properties` and auto-provisioned by foojay; Kotlin/Java

@@ -1,10 +1,12 @@
 # Builds the Android release APK and App Bundle (the .aab Google Play takes), shrunk and obfuscated
 # by R8, signs them with the same key and publishes both, with R8's mapping (to read the APK's stack
 # traces; the bundle carries its own for Play), to a GitHub Release whose notes are the first line
-# of every commit since the previous v* tag. Push a tag (git tag v1.0.0 && git push
+# of every commit since the previous v* tag. Then it uploads the bundle to Google Play's closed
+# testing track (alpha), rolled out, with those notes as "What's new" and the mapping. Push a tag (git tag v1.0.0 && git push
 # origin v1.0.0) or run it by hand with an existing tag. Needs the repository secrets
 # FIREBASE_PROPERTIES (the whole firebase.properties file), ANDROID_KEYSTORE_BASE64,
-# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON
+# (the JSON key of a service account allowed to release Koko to testing tracks in Play Console).
 name: Android release
 
 on:
@@ -111,6 +113,16 @@ jobs:
           echo "Commits in $range"
           git log --reverse --no-merges --pretty='- %s' "$range" > notes.md
           cat notes.md
+          # Play's "What's new": the same notes, whole lines up to its 500-character limit.
+          mkdir -p whatsnew
+          python3 - <<'PY'
+          notes, limit = [], 500
+          for line in open("notes.md", encoding="utf-8").read().splitlines():
+              if len("\n".join(notes + [line])) > limit:
+                  break
+              notes.append(line)
+          open("whatsnew/whatsnew-en-US", "w", encoding="utf-8").write("\n".join(notes))
+          PY
 
       - name: Publish the GitHub Release
         env:
@@ -122,3 +134,24 @@ jobs:
           else
             gh release create "$TAG" "$APK" "$AAB" "$MAPPING" --title "$TAG" --notes-file notes.md --verify-tag
           fi
+
+      - name: Check the Play service account
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::The PLAY_SERVICE_ACCOUNT_JSON secret is missing; the bundle is on the GitHub Release but wasn't sent to Google Play."
+            exit 1
+          fi
+
+      - name: Upload to Google Play (closed testing)
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.gianpamx.koko
+          releaseFiles: ${{ env.AAB }}
+          releaseName: ${{ env.VERSION }}
+          track: alpha
+          status: completed
+          whatsNewDirectory: whatsnew
+          mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
