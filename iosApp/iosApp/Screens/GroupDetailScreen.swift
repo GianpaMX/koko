@@ -83,6 +83,8 @@ struct GroupDetailContent: View {
             }
             .frame(maxHeight: .infinity)
         }
+        // Nothing here takes text, so a keyboard left from a form's sheet mustn't lift the FAB.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .overlay(alignment: .bottomTrailing) {
             SwiftUI.Group {
                 switch tab {
