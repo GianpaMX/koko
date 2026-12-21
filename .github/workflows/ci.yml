@@ -1,4 +1,4 @@
-# Runs the tests and builds the web app on every push to master and every pull request; the tests
+# Runs the tests and builds the web and iOS apps on every push to master and every pull request; the tests
 # need no secrets (without firebase.properties everything compiles, only starting the app fails).
 # Once they pass on a push to master, deploy-web builds the React app with the real Firebase options
 # and deploys it to Firebase Hosting (firebase.json; Hosting only, not the Firestore rules). That
@@ -53,6 +53,28 @@ jobs:
       - name: Build the React app
         working-directory: reactApp
         run: npm run build
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Bridge tests on Kotlin/Native
+        run: ./gradlew :bridge:iosSimulatorArm64Test
+
+      # The Xcode build phase builds KokoKit and the string catalog with Gradle.
+      - name: Build the iOS app
+        run: >-
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build
 
   firestore-rules:
     runs-on: ubuntu-latest

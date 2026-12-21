@@ -31,14 +31,14 @@ including offline.
   (old links stop working) and remove people.
 - **Offline first**: everything is cached on the device and syncs when it's back online, with a
   marker on what hasn't reached the server yet.
-- **Runs everywhere**: Android, iOS, desktop (macOS, Windows, Linux) and the browser (React app).
+- **Runs everywhere**: Android, iOS, desktop (macOS, Windows, Linux) and the browser (React app); SwiftUI on iOS.
 - **Settings**: choose the default currency new groups start with; the React web app also lets you pick System/English/Español immediately. Both apps offer a System/Light/Dark theme setting.
 
 ## Tech stack
 
 | | |
 |---|---|
-| Language & UI | [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html), [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/), Material 3; plus a React + MUI web app |
+| Language & UI | [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html), [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/), Material 3; plus a React + MUI web app and a SwiftUI iOS app |
 | Navigation | Navigation 3 |
 | DI | [Koin](https://insert-koin.io/) |
 | Backend | Firebase (Firestore with offline persistence, Anonymous Auth, Hosting) through the [GitLive Firebase Kotlin SDK](https://github.com/GitLiveApp/firebase-kotlin-sdk) |
@@ -51,10 +51,10 @@ including offline.
 domain/       Pure Kotlin: entities, balance & settle-up rules, repository interfaces, use cases
 data/         Firestore repositories, Firebase setup and the Koin bindings for use cases (no Compose)
 shared/       Compose UI, ViewModels, Compose resources — shared by every Compose platform
-bridge/       Kotlin/JS and iOS library exposing data's use cases to JavaScript as JSON DTOs and subscriptions
+bridge/       Kotlin/JS and iOS library exposing data's use cases to React and Swift as JSON DTOs and subscriptions
 reactApp/     React + TypeScript + MUI web app that recreates the UI on top of bridge
 androidApp/   Android launcher
-iosApp/       Xcode project hosting the shared UI
+iosApp/       SwiftUI app that recreates the UI on top of bridge
 desktopApp/   Desktop (JVM) launcher
 design/       Product spec and screen mockups
 firestore.rules  Who can read and write what

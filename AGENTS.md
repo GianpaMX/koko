@@ -6,9 +6,10 @@ repository.
 ## What this is
 
 Koko is an expense-sharing app (groups, participants, expenses, balances, settle-up) built with
-Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS and Desktop (JVM). The web app
-is a React + TypeScript + MUI app (`reactApp/`) that recreates the whole UI and reuses the KMP use
-cases through the Kotlin/JS `:bridge` module. Package:
+Kotlin Multiplatform, with a Compose Multiplatform UI on Android and Desktop (JVM). The web app
+is a React + TypeScript + MUI app (`reactApp/`) and the iOS app a SwiftUI app (`iosApp/`); both
+recreate the whole UI and reuse the KMP use cases through the `:bridge` module (Kotlin/JS for React,
+the `KokoKit` framework for Swift). Package:
 `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`; with no groups on
@@ -48,18 +49,21 @@ to `master` and on pull requests. No lint/formatter is configured.
 cd reactApp && npm install && npm run dev      # React web app (Vite; syncs the bridge first)
 cd reactApp && npm run build                   # typecheck + production build (reactApp/dist)
 cd reactApp && npm test                        # Vitest (syncs the bridge first)
-# iOS: open iosApp/ in Xcode and run from there
+# iOS: open iosApp/ in Xcode and run from there (its build phase runs the two tasks below)
+./gradlew :bridge:embedAndSignAppleFrameworkForXcode  # the KokoKit framework (Xcode calls it)
+./gradlew :shared:syncIosStrings               # generate iosApp/iosApp/Generated/Strings.swift
+python3 iosApp/scripts/icons.py                # redraw the iOS icon assets from composeResources
 
 # Tests (put them in <module>/src/commonTest; kotlin-test is wired in each KMP module)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
 ./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
 ./gradlew :bridge:jsNodeTest              # the JSON the bridge and React exchange
+./gradlew :bridge:iosSimulatorArm64Test        # the same, on Kotlin/Native
 cd firestore-tests && npm install && npm test  # firestore.rules, on the Firestore emulator (Java 21)
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
 ./gradlew :shared:testAndroidHostTest          # Android host (JVM) unit tests
-./gradlew :shared:iosSimulatorArm64Test        # Kotlin/Native
 ./gradlew :shared:allTests                     # every target
 ./gradlew :shared:connectedAndroidDeviceTest   # instrumented, needs a device
 ```
@@ -133,7 +137,7 @@ bytecode target is 17.
 ## Architecture
 
 Business rules live in `:domain`, non-UI data and DI in `:data`, Compose UI in `:shared`, and the
-React UI in `reactApp/` (via the `:bridge` JS facade); the platform modules are thin
+React UI in `reactApp/` and the SwiftUI one in `iosApp/` (both via `:bridge`); the platform modules are thin
 per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
@@ -151,11 +155,15 @@ per-platform launchers that only call the shared `App()` composable:
   `jvm` target (also consumed by Android), `android`, `js` (for `:bridge`) and iOS targets.
 - `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
   and ViewModels; platform source sets hold Compose-specific actuals (`dynamicColorScheme()`,
-  `SystemBarsAppearance()`, `rememberShareText()`, `rememberShareImage()`). Builds a static `Shared`
-  framework for iOS.
-- `:bridge` — Kotlin/JS library module depending on `:data`. Its `@JsExport` facade in
-  `src/jsMain/.../bridge/ReactBridge.kt` (thin delegates to `commonMain/.../bridge/KokoBridge.kt`, the same object the iOS framework exports) exposes every use case as Promise-returning functions or
-  Flow-backed `Subscription`s, with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
+  `SystemBarsAppearance()`, `rememberShareText()`, `rememberShareImage()`). It has no iOS targets:
+  iOS is the SwiftUI app.
+- `:bridge` — KMP library (JS and iOS targets) depending on `:data`. `commonMain/.../bridge/KokoBridge.kt`
+  (an `object`) exposes every use case as suspend functions returning JSON and Flow-backed
+  `Subscription`s (`onData`/`onError` callbacks); `src/jsMain/.../bridge/ReactBridge.kt` is its
+  `@JsExport` face for React (Promises, `Double` for `Long`), and the iOS targets build it as the
+  static `KokoKit` framework, where Swift calls `KokoBridge.shared` (suspend functions are `async
+  throws`; anything that can fail is `@Throws`, or an exception would crash the app; the DTOs are
+  internal, so only JSON crosses), with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
   `:bridge:syncReactAppBridge` copies the production ES-module distribution into
   `reactApp/src/kmp/generated/` (gitignored); the React typed wrapper is `reactApp/src/kmp/bridge.ts`.
   It also exports the pure rules the forms need (`splitEqually`, `initialsOf` and the amount
@@ -182,8 +190,19 @@ per-platform launchers that only call the shared `App()` composable:
   gives the app 1116×768 dp (`InitialContentSize`: size with the `Wide` layout),
   then it reopens at its last floating size, which `WindowSizeStore` keeps in java.util.prefs
   (node `io/github/gianpamx/koko/window`; remove it to start over).
-- `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
-  from `shared/src/iosMain`.
+- `iosApp/` — Xcode project (not a Gradle module): the SwiftUI app, iOS 18.2+. Its folders are
+  synchronized, so a new `.swift` file joins the target by itself. `KokoApp.swift` initializes the
+  bridge, waits for sign-in and handles `onOpenURL`. `Bridge/` is the counterpart of `bridge.ts`:
+  `Bridge.swift` (typed `async` wrappers), `Models.swift` (`Codable` mirrors of `types.ts`) and
+  `Live.swift` (`Live<T>` and `.live(_:id:_:)`, the counterpart of `useLive`). `Design/` holds the
+  theme (`K`, copied from `theme.ts`), `L10n` (strings from the generated `Generated/Strings.swift`,
+  committed so a fresh clone builds: rerun `:shared:syncIosStrings` after changing `strings.xml`),
+  currencies and money format, components and the receipt (`Receipt.swift`). `Navigation/` is the
+  `Router` (open group, routes pushed over it, a `Sheet` for forms, Settings and Join; a stack on
+  narrow windows, list-detail on wide ones) and `RootView`. `Screens/` mirrors
+  `reactApp/src/screens`. Icons are the `composeResources` vectors as SVG assets, made by
+  `iosApp/scripts/icons.py`; fonts are in `iosApp/iosApp/Fonts/`. Like React, it never rewrites a
+  domain rule: it calls the bridge's.
 - `reactApp/` is the only web app; its production build in `reactApp/dist` is what Firebase Hosting
   serves (see `firebase.json`).
   The build is split by how often code changes (`codeSplitting` in `reactApp/vite.config.ts`: screens in
@@ -192,10 +211,11 @@ per-platform launchers that only call the shared `App()` composable:
   demand: they're a small part, and everything else is needed at start-up.
 
 So rules and entities go in `domain/src/commonMain`, data/Firebase/use-case wiring in
-`data/src/commonMain`, Compose screens in `shared/src/commonMain`, and React screens in
-`reactApp/src/screens`; touch a launcher module only for platform bootstrap concerns. `:shared`
+`data/src/commonMain`, Compose screens in `shared/src/commonMain`, React screens in
+`reactApp/src/screens` and SwiftUI screens in `iosApp/iosApp/Screens`; touch a launcher module only for platform bootstrap concerns. `:shared`
 depends on `:data` and `:domain`; `:bridge` depends on `:data` and `:domain`; nothing in
-`:domain`/`:data` depends on `:shared` or the React app.
+`:domain`/`:data` depends on `:shared` or the React and iOS apps. A screen or behaviour lives in
+three UIs (Compose, React, SwiftUI): change them together.
 
 Things that differ from older Android/KMP projects:
 
@@ -221,8 +241,8 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `internal fun firebaseOptions(FirebaseTarget)`; each platform's `actual val firebaseTarget` picks
   its options); without the file they're null and the app fails at start-up saying so.
 - Each launcher calls `initializeFirebase()` (`data/.../firebase/KokoFirebase.kt`) before `App()`:
-  `MainActivity` (with `applicationContext`), desktop `main.kt`, web `main.kt` and iOS
-  `MainViewController()`. Options are passed in code, so there's no `google-services.json` or
+  `MainActivity` (with `applicationContext`), desktop `main.kt`, and the bridge's `initialize()` for web
+  and iOS. Options are passed in code, so there's no `google-services.json` or
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
   key-value store, which holds the signed-in account, is `~/.koko/firebase/platform.properties`;
   Firestore's cache goes in `~/.koko/firebase` too); it's a fat jar bundling an old `androidx.savedstate`, which
@@ -234,7 +254,7 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   dependencies' Swift package requirements and the Xcode project links it (versions pinned in
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
   dependency with Swift packages, rerun
-  `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :shared:integrateLinkagePackage`.
+  `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :bridge:integrateLinkagePackage`.
 - Auth: Firebase Anonymous Auth (enable the Anonymous provider in the console), through
   `AuthRepository` (`FirebaseAuthRepository`). `App()` wraps everything in `SignInGate`
   (`signin/`), which waits for `SignIn` the first time an install runs (that needs the network;
@@ -275,7 +295,7 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `linkHostOrNull` and also read by `androidApp/build.gradle.kts` for the manifest's App Links
   filter). The invite token is the secret; a link without one (from before invites) doesn't join.
   Opening the link calls `openLink(url)` (Android
-  `MainActivity`, singleTask; iOS `ContentView`'s `onOpenURL`; web `openLaunchLink()` in `main.kt`),
+  `MainActivity`, singleTask; iOS `KokoApp`'s `onOpenURL`, which opens `JoinGroupScreen`; web `openLaunchLink()` in `main.kt`),
   and `KokoNavDisplay` pushes `JoinGroupRoute(groupId, inviteToken)` (`joingroup/`), which joins
   and replaces itself with `GroupDetailRoute`, whose "Who are you?" stores the "me" or, with
   "Not on the list", adds a participant (`AddMeParticipant`, `GroupRepository.addParticipant`, an
@@ -303,7 +323,7 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `ActivityType` and `ActivityChangeKind` are stored by name; unknown ones read as `Unknown`.
   `GetGroupHistory` / `GetExpenseHistory` work out who did each (joining comes before saying who you
   are, so it's whoever that account said it was next). The texts are put together in `HistoryMapper`
-  (Compose) and `reactApp/src/history.tsx`: change both together. Apps from before this write no entries.
+  (Compose), `reactApp/src/history.tsx` and `iosApp/iosApp/Screens/HistoryScreen.swift`: change them together. Apps from before this write no entries.
 - Data layout and rules: `groups/{groupId}` is the only top-level collection; participants,
   expenses, settlements, members and activity are its subcollections (`groupCollection(groupId, name)` in
   `FirestoreDocuments.kt`; expense and settlement documents still repeat `groupId`). `firestore.rules`
@@ -356,7 +376,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 | `navigation/`             | `KokoNavDisplay`: `@Serializable` `NavKey` routes and the back stack     |
 | `sharing/`                | `GroupLinks` (build/parse join links), `IncomingLinks`/`openLink`,       |
 |                           | `rememberShareText()` and `rememberShareImage()` (`expect`: share sheet  |
-|                           | on Android/iOS; clipboard on desktop)                                    |
+|                           | on Android; clipboard on desktop)                                        |
 | `signin/`                 | `SignInGate`: waits for this install's account before the app starts     |
 | `groupform/`              | Form model (`GroupForm`) and composables shared by New/Edit group        |
 | `expenseform/`            | Form model (`ExpenseForm`), amount fields and composables for expenses   |
@@ -371,7 +391,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **Receipts.** Expense details, Balance details, Group receipt and Balances receipt are printed on the same paper (torn zigzag
   edges, monospaced text, dashed lines, double line above the total, Koko logo at the foot) from
   `designsystem/component/Receipt.kt` (`ReceiptScaffold` and the `Receipt…` composables) and
-  `reactApp/src/receipt.tsx`: change both together. "Ticket" only means the expense category.
+  `reactApp/src/receipt.tsx` and `iosApp/iosApp/Design/Receipt.swift`: change them together. "Ticket" only means the expense category.
   The receipt is drawn twice, the second time for the shared image, where nothing may be clickable.
   Images are 3× size, less when that would be taller than 16,000 px (about 90 expenses), which devices can't draw.
 - **Receipt image sharing.** The image is the receipt on a light palette
@@ -380,8 +400,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   (`ReceiptRecorder`, at a fixed width, density and font scale so every device shares the same image,
   except for amounts, which follow the sender's number format)
   and shares the PNG via the `rememberShareImage()` actuals: Android `FileProvider`
-  (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, iOS
-  `UIActivityViewController`, desktop clipboard. React uses `html-to-image` and
+  (`androidApp/src/main/res/xml/share_paths.xml`) + `ACTION_SEND`, desktop clipboard. SwiftUI draws
+  it with `ImageRenderer` in the light scheme and shares it with `UIActivityViewController`. React uses `html-to-image` and
   `reactApp/src/shareImage.ts` (Web Share, with clipboard/download fallbacks). `html-to-image` copies
   the exported element's own position and drops CSS variables inside an `<svg>`: export an
   unpositioned child of the off-screen wrapper, and set SVG colors on the `<svg>` itself.
@@ -461,7 +481,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   cases; add a region by adding an entry. The Settings screens are `settings/` in `:shared` and
   `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is
   React-only, stored in browser `localStorage` under `koko.language`, and applied immediately by
-  `I18nProvider`; Compose follows the device/browser language via `values-es`.
+  `I18nProvider`; Compose and SwiftUI follow the device/browser language via `values-es`.
 - **Fonts** go in `composeResources/font/` with their license in `licenses/`: Manrope Bold (the
   wordmark) and Inter Medium (the lockup's tagline), static instances cut from Google Fonts'
   variable fonts with fontTools. Everything else uses `KokoTypography`.
