@@ -1,5 +1,4 @@
 import SwiftUI
-struct GroupDetailScreen: View { var groupId: String; var inPane: Bool; var body: some View { Text(groupId) } }
 struct ExpenseDetailsScreen: View { var groupId: String; var expenseId: String; var body: some View { Text(expenseId) } }
 struct BalanceDetailsScreen: View { var groupId: String; var participantId: String; var body: some View { Text(participantId) } }
 struct GroupReceiptScreen: View { var groupId: String; var body: some View { Text(groupId) } }

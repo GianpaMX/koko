@@ -442,3 +442,114 @@ extension View {
         }
     }
 }
+
+/// Lays its children out in rows, wrapping to the next one when a row is full (chips).
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(proposal.width ?? .infinity, subviews)
+        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(bounds.width, subviews) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: .unspecified)
+                x += size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(_ maxWidth: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if needed > maxWidth, !rows[rows.count - 1].indices.isEmpty {
+                rows.append(Row())
+            }
+            var row = rows[rows.count - 1]
+            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.indices.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows
+    }
+}
+
+/// A Material filter chip: outlined, or tonal with a check when selected.
+struct KokoChip<Leading: View>: View {
+    var label: String
+    var selected: Bool
+    var action: () -> Void
+    @ViewBuilder var leading: () -> Leading
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if selected { KIcon("check", size: 18) } else { leading() }
+                Text(label).font(.kokoTitleSmall)
+            }
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+            .frame(height: 32)
+            .foregroundStyle(selected ? K.onSecondaryContainer : K.onSurface)
+            .background(selected ? K.secondaryContainer : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? .clear : K.outline))
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// A short message at the bottom of the screen that goes away by itself, as Material's snackbar.
+struct Snackbar: ViewModifier {
+    @Binding var message: String?
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if let message {
+                Text(message)
+                    .font(.kokoBodySmall)
+                    .foregroundStyle(K.surface)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                    .background(K.onSurface, in: RoundedRectangle(cornerRadius: 4))
+                    .padding(16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: message) {
+                        try? await Task.sleep(for: .seconds(2.5))
+                        withAnimation { self.message = nil }
+                    }
+            }
+        }
+        .animation(.default, value: message)
+    }
+}
+
+extension View {
+    func snackbar(_ message: Binding<String?>) -> some View { modifier(Snackbar(message: message)) }
+}
+
+/// "Ana", "Ana and Luis", "Ana, Luis and Sofía".
+func joinNames(_ names: [String]) -> String {
+    guard let last = names.last else { return "" }
+    if names.count == 1 { return last }
+    return L10n.t(.list_last_two, names.dropLast().joined(separator: L10n.t(.list_separator)), last)
+}
