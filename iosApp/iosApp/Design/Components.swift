@@ -553,3 +553,100 @@ func joinNames(_ names: [String]) -> String {
     if names.count == 1 { return last }
     return L10n.t(.list_last_two, names.dropLast().joined(separator: L10n.t(.list_separator)), last)
 }
+
+/// A Material outlined text field: its label above, a helper or error text below.
+struct KokoTextField<Leading: View>: View {
+    var label: String
+    @Binding var text: String
+    var placeholder: String = ""
+    var helper: String? = nil
+    var error: String? = nil
+    var keyboard: UIKeyboardType = .default
+    var onSubmit: () -> Void = {}
+    @ViewBuilder var leading: () -> Leading
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.kokoCaption)
+                .foregroundStyle(error != nil ? K.error : focused ? K.primary : K.onSurfaceVariant)
+                .padding(.horizontal, 4)
+            HStack(spacing: 12) {
+                leading()
+                TextField(placeholder, text: $text)
+                    .font(.kokoBody)
+                    .keyboardType(keyboard)
+                    .focused($focused)
+                    .onSubmit(onSubmit)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(error != nil ? K.error : focused ? K.primary : K.outline, lineWidth: focused ? 2 : 1)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
+            if let note = error ?? helper {
+                Text(note).font(.kokoCaption).foregroundStyle(error != nil ? K.error : K.onSurfaceVariant).padding(.horizontal, 16)
+            }
+        }
+    }
+}
+
+extension KokoTextField where Leading == EmptyView {
+    init(label: String, text: Binding<String>, placeholder: String = "", helper: String? = nil, error: String? = nil,
+         keyboard: UIKeyboardType = .default, onSubmit: @escaping () -> Void = {}) {
+        self.init(label: label, text: text, placeholder: placeholder, helper: helper, error: error, keyboard: keyboard,
+                  onSubmit: onSubmit, leading: { EmptyView() })
+    }
+}
+
+/// A form's labeled picker, drawn as an outlined field that opens a menu.
+struct KokoMenuField<Value: Hashable>: View {
+    var label: String
+    var selection: Binding<Value>
+    var options: [Value]
+    var title: (Value) -> String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 4)
+            Menu {
+                Picker(label, selection: selection) {
+                    ForEach(options, id: \.self) { Text(title($0)).tag($0) }
+                }
+            } label: {
+                HStack {
+                    Text(title(selection.wrappedValue)).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
+                    Spacer()
+                    KIcon("arrow_drop_down").foregroundStyle(K.onSurfaceVariant)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(K.outline))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// The forms' content: centered, at most 600 wide (`FormMaxWidth`).
+struct FormColumn<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24, content: content)
+                .frame(maxWidth: 600)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(K.surface)
+    }
+}
