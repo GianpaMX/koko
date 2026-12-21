@@ -1,7 +1,10 @@
 package io.github.gianpamx.koko.store
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,18 +28,33 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
+import io.github.gianpamx.koko.designsystem.KokoSymbol
 import io.github.gianpamx.koko.designsystem.KokoTheme
+import io.github.gianpamx.koko.designsystem.KokoWordmark
 import io.github.gianpamx.koko.website.Shots
 import java.io.File
 import java.util.Locale
 import kotlin.test.Test
+import koko.shared.generated.resources.Res
+import koko.shared.generated.resources.welcome_body
+import koko.shared.generated.resources.welcome_title
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Surface
 
 /**
- * The phone screenshots of the Play Store listing (`store/play/phone/`): one per step of the
- * website's "How it works", with its title, its text and the real screen in a phone, 1080×1920 PNGs
- * in English and in Spanish (`es/`). Only runs with `KOKO_PLAY_SCREENSHOTS_DIR` set to where they go:
- * `KOKO_PLAY_SCREENSHOTS_DIR=store/play/phone ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`.
+ * The Play Store listing's graphics, in English and in Spanish (`es/`), drawn from the real screens:
+ * - `phone/`: one phone screenshot per step of the website's "How it works", with its title, its text
+ *   and the screen in a phone, 1080×1920 PNGs.
+ * - `feature-graphic.png`: the logo, the welcome title and text and the group list in a phone,
+ *   1024×500, opaque (Play takes no alpha in it).
+ *
+ * Only runs with `KOKO_PLAY_DIR` set to where they go:
+ * `KOKO_PLAY_DIR=store/play ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`.
  */
 class PlayStoreScreenshots {
   /** A step: its screen in [Shots] and, by language, its title and text. */
@@ -83,20 +101,22 @@ class PlayStoreScreenshots {
 
   @Test
   fun render() {
-    val dir = System.getenv("KOKO_PLAY_SCREENSHOTS_DIR")?.takeIf { it.isNotBlank() } ?: return
+    val dir = System.getenv("KOKO_PLAY_DIR")?.takeIf { it.isNotBlank() } ?: return
     // Gradle runs tests in the module's folder; a relative path is from the repository's root.
     val root = File(dir).let { if (it.isAbsolute) it else File(File(System.getProperty("user.dir")).parentFile, dir) }
     val default = Locale.getDefault()
     try {
       listOf(Locale.US to root, Locale.forLanguageTag("es-MX") to File(root, "es")).forEach { (locale, folder) ->
         Locale.setDefault(locale)
-        folder.mkdirs()
+        val phone = File(root, "phone").let { if (folder == root) it else File(it, "es") }.apply { mkdirs() }
         steps.forEachIndexed { index, step ->
           val (title, text) = if (locale.language == "es") step.es else step.en
-          File(folder, "${index + 1}-${step.shot}.png").writeBytes(
-            image { StoreImage(number = index + 1, title = title, text = text, screen = Shots.screen(step.shot)) },
+          File(phone, "${index + 1}-${step.shot}.png").writeBytes(
+            image(1080, 1920) { StoreImage(number = index + 1, title = title, text = text, screen = Shots.screen(step.shot)) },
           )
         }
+        folder.mkdirs()
+        File(folder, "feature-graphic.png").writeBytes(image(1024, 500, density = FeatureDensity, opaque = true) { FeatureGraphic() })
       }
     } finally {
       Locale.setDefault(default)
@@ -133,29 +153,70 @@ class PlayStoreScreenshots {
           style = MaterialTheme.typography.bodyLarge,
           textAlign = TextAlign.Center,
         )
-        Phone(Modifier.padding(top = 28.dp), screen)
+        Phone(Modifier.padding(top = 28.dp), PhoneWidth, screen)
       }
     }
   }
 
-  /** [screen] at a phone's size (390×844 dp), drawn at [PhoneWidth] in a navy frame, sharp at any scale. */
+  /**
+   * The feature graphic: the logo, the welcome title and text on the left, the group list in a phone
+   * on the right, running off the bottom.
+   */
   @Composable
-  private fun Phone(modifier: Modifier, screen: @Composable () -> Unit) {
+  private fun FeatureGraphic() {
+    KokoTheme(darkTheme = false, dynamicColor = false) {
+      val colors = MaterialTheme.colorScheme
+      Row(
+        Modifier.fillMaxSize().background(colors.background).padding(start = 40.dp),
+        verticalAlignment = Alignment.Top,
+      ) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            KokoSymbol(Modifier.size(width = 48.dp, height = 29.dp), contentDescription = null)
+            KokoWordmark(Modifier.padding(start = 8.dp), fontSize = 32.sp)
+          }
+          Text(
+            stringResource(Res.string.welcome_title),
+            Modifier.padding(top = 18.dp),
+            color = colors.onSurface,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(
+            stringResource(Res.string.welcome_body),
+            Modifier.padding(top = 6.dp),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+          )
+        }
+        Phone(Modifier.padding(start = 24.dp, end = 36.dp, top = 24.dp), FeaturePhoneWidth, Shots.screen("groups"))
+      }
+    }
+  }
+
+  /**
+   * [screen] at a phone's size (390×844 dp), drawn [width] dp wide in a navy frame, sharp at any
+   * scale. The frame's border and corners scale with [width], from their size at [PhoneWidth].
+   */
+  @Composable
+  private fun Phone(modifier: Modifier, width: Float, screen: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val outer = LocalDensity.current
-    val scale = (PhoneWidth - Bezel * 2) / ScreenWidth
+    val frame = width / PhoneWidth
+    val bezel = Bezel * frame
+    val scale = (width - bezel * 2) / ScreenWidth
     Box(
       modifier
         .wrapContentHeight(Alignment.Top, unbounded = true)
-        .shadow(24.dp, RoundedCornerShape(44.dp))
-        .clip(RoundedCornerShape(44.dp))
+        .shadow((24 * frame).dp, RoundedCornerShape((44 * frame).dp))
+        .clip(RoundedCornerShape((44 * frame).dp))
         .background(colors.primary)
-        .padding(Bezel.dp),
+        .padding(bezel.dp),
     ) {
       Box(
         Modifier
           .size((ScreenWidth * scale).dp, (ScreenHeight * scale).dp)
-          .clip(RoundedCornerShape(34.dp))
+          .clip(RoundedCornerShape((34 * frame).dp))
           .background(colors.surface),
       ) {
         CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, outer.fontScale)) {
@@ -165,19 +226,36 @@ class PlayStoreScreenshots {
     }
   }
 
-  /** [content] at 1080×1920 px, as a PNG. */
-  private fun image(content: @Composable () -> Unit): ByteArray =
-    ImageComposeScene(width = 1080, height = 1920, density = Density(Density_), content = content).use { scene ->
+  /** [content] at [width]×[height] px and [density], as a PNG; without an alpha channel if [opaque]. */
+  private fun image(
+    width: Int,
+    height: Int,
+    density: Float = Density_,
+    opaque: Boolean = false,
+    content: @Composable () -> Unit,
+  ): ByteArray =
+    ImageComposeScene(width = width, height = height, density = Density(density), content = content).use { scene ->
       // A few frames, for resources, layout and animations to settle.
       var image = scene.render(0)
       repeat(Frames) { image = scene.render((it + 1) * FrameNanos) }
+      if (opaque) image = image.opaque()
       requireNotNull(image.encodeToData(EncodedImageFormat.PNG)).bytes
+    }
+
+  /** This image's pixels marked opaque, so its PNG has no alpha channel. */
+  private fun Image.opaque(): Image =
+    Surface.makeRaster(ImageInfo(width, height, ColorType.N32, ColorAlphaType.OPAQUE)).use { surface ->
+      surface.canvas.drawImage(this, 0f, 0f)
+      surface.makeImageSnapshot()
     }
 
   private companion object {
     /** 1080 px is 432 dp wide. */
     const val Density_ = 2.5f
+    /** The feature graphic is 512×250 dp. */
+    const val FeatureDensity = 2f
     const val PhoneWidth = 320f
+    const val FeaturePhoneWidth = 170f
     const val Bezel = 10f
     const val ScreenWidth = 390f
     const val ScreenHeight = 844f

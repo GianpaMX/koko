@@ -84,12 +84,15 @@ without its bundled `androidx.savedstate`, like the desktop app: both apply
 `gradle/strip-bundled-savedstate.gradle.kts`. The App Store button is "Coming soon" until its URL is
 filled in (`APP_STORE_URL` comment in both pages).
 
-Store assets: `store/play/phone/` (English) and `store/play/phone/es/` are the Play Store listing's
-phone screenshots, one 1080×1920 PNG per step of the website's "How it works" (its title, the first
-paragraph of its text and the real screen in a phone), rendered by `PlayStoreScreenshots`
-(`shared/src/jvmTest`) with
-`KOKO_PLAY_SCREENSHOTS_DIR=store/play/phone ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`.
+Store assets: `store/play/` holds the Play Store listing's graphics, in English and in Spanish
+(`es/`), drawn from the real screens by `PlayStoreScreenshots` (`shared/src/jvmTest`) with
+`KOKO_PLAY_DIR=store/play ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`: the phone
+screenshots in `phone/` (and `phone/es/`), one 1080×1920 PNG per step of the website's "How it works"
+(its title, the first paragraph of its text and the screen in a phone), and `feature-graphic.png`
+(1024×500, no alpha: the logo, Welcome's title and text, and the group list).
 Its text mirrors the website's steps, and both use the screens in `website/Shots.kt`: change them together.
+`store/play/icon.png` is the listing's 512×512 icon, drawn from the launcher icon by
+`python3 store/play/icon.py store/play/icon.png`: redraw it if that icon changes.
 
 Privacy policy: `website/privacy/index.html` (English) and `website/privacy/es/index.html`
 (Spanish), pages of the website, so they're live at `https://gianpamx.github.io/koko/privacy/` (the
