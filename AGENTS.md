@@ -107,9 +107,13 @@ Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
 `:androidApp:bundleRelease` (unsigned; `KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from
 the tag and the run number, which only goes up, as Play needs), signs the APK with `zipalign` +
 `apksigner` and the App Bundle (which `apksigner` can't sign) with `jarsigner`, with the same key, and
-publishes `koko-<version>.apk` and `koko-<version>.aab` (the one to upload to Google Play) to a
-GitHub Release whose notes are the first line of each commit since the previous `v*` tag. Gradle
-never sees the keystore. With Play App Signing that key is only Play's upload key: Play signs what it
+publishes `koko-<version>.apk`, `koko-<version>.aab` (the one to upload to Google Play) and
+`koko-<version>-mapping.txt` to a GitHub Release whose notes are the first line of each commit since the previous `v*` tag. Gradle
+never sees the keystore. Release builds are shrunk and obfuscated by R8 (`isMinifyEnabled`,
+`isShrinkResources`; rules in `androidApp/proguard-rules.pro`, where the libraries' own consumer
+rules suffice so far): its mapping travels in the bundle, so Play deobfuscates crashes, and the
+release's `-mapping.txt` reads the APK's (`retrace`). R8 only breaks things at run time, so try a
+release build on a device after adding a library or anything reflective. With Play App Signing that key is only Play's upload key: Play signs what it
 installs with its own, so `assetlinks.json` also needs Play's app-signing certificate's SHA-256
 (Play Console → App integrity) for App Links to verify on Play installs. Repository
 secrets: `FIREBASE_PROPERTIES` (the whole file), `ANDROID_KEYSTORE_BASE64`

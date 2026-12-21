@@ -1,6 +1,7 @@
-# Builds the Android release APK and App Bundle (the .aab Google Play takes), signs them with the
-# same key and publishes both to a GitHub Release whose notes are the first line of every commit
-# since the previous v* tag. Push a tag (git tag v1.0.0 && git push
+# Builds the Android release APK and App Bundle (the .aab Google Play takes), shrunk and obfuscated
+# by R8, signs them with the same key and publishes both, with R8's mapping (to read the APK's stack
+# traces; the bundle carries its own for Play), to a GitHub Release whose notes are the first line
+# of every commit since the previous v* tag. Push a tag (git tag v1.0.0 && git push
 # origin v1.0.0) or run it by hand with an existing tag. Needs the repository secrets
 # FIREBASE_PROPERTIES (the whole firebase.properties file), ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
@@ -45,6 +46,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "APK=koko-$version.apk" >> "$GITHUB_ENV"
           echo "AAB=koko-$version.aab" >> "$GITHUB_ENV"
+          echo "MAPPING=koko-$version-mapping.txt" >> "$GITHUB_ENV"
 
       - name: Write firebase.properties
         env:
@@ -60,7 +62,9 @@ jobs:
         env:
           KOKO_VERSION_NAME: ${{ env.VERSION }}
           KOKO_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+        run: |
+          ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+          cp androidApp/build/outputs/mapping/release/mapping.txt "$MAPPING"
 
       - name: Sign the APK and the App Bundle
         env:
@@ -114,7 +118,7 @@ jobs:
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --notes-file notes.md
-            gh release upload "$TAG" "$APK" "$AAB" --clobber
+            gh release upload "$TAG" "$APK" "$AAB" "$MAPPING" --clobber
           else
-            gh release create "$TAG" "$APK" "$AAB" --title "$TAG" --notes-file notes.md --verify-tag
+            gh release create "$TAG" "$APK" "$AAB" "$MAPPING" --title "$TAG" --notes-file notes.md --verify-tag
           fi

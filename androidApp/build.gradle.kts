@@ -55,7 +55,9 @@ android {
   }
   buildTypes {
     release {
-      isMinifyEnabled = false
+      // R8 shrinks, optimizes and obfuscates release builds (Play flags unoptimized DEX).
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(
         getDefaultProguardFile("proguard-android-optimize.txt"),
         "proguard-rules.pro"
