@@ -53,7 +53,7 @@ import io.github.gianpamx.koko.designsystem.component.formatMoney
 import io.github.gianpamx.koko.groupform.CurrencyField
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.ic_arrow_back
-import koko.shared.generated.resources.privacy_policy_path
+import koko.shared.generated.resources.privacy_policy_url
 import koko.shared.generated.resources.settings_back
 import koko.shared.generated.resources.settings_privacy_policy
 import koko.shared.generated.resources.settings_default_currency
@@ -200,7 +200,7 @@ fun SettingsScreen(
             onSelect = onDefaultCurrencySelect,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
           )
-          val privacyPolicyUrl = state.webAppUrl + stringResource(Res.string.privacy_policy_path)
+          val privacyPolicyUrl = stringResource(Res.string.privacy_policy_url)
           TextButton(
             onClick = { onPrivacyPolicy(privacyPolicyUrl) },
             modifier = Modifier.padding(top = if (compact) 8.dp else 16.dp),
@@ -274,7 +274,6 @@ private fun previewState() = CurrencyRepository().let { currencies ->
     numberLocales = listOf(PreviewNumberLocale),
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
-    webAppUrl = "https://koko.web.app/",
   )
 }
 

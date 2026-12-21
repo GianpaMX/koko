@@ -72,7 +72,7 @@ Firebase Hosting (live channel, project from `firebase.properties`). Hosting onl
 
 Website: `website/` is Koko's landing page, for people who might use the app (the URL for the
 store listings), not for developers: what Koko does as a walk-through, its features, that it's open
-source, and where to get it. Static HTML/CSS, no build: `index.html` (English) and `es/index.html`
+source, and where to get it. Its privacy policy is in `website/privacy/` (see below). Static HTML/CSS, no build: `index.html` (English) and `es/index.html`
 (Spanish) say the same thing, so change both together. `.github/workflows/pages.yml` publishes it to
 GitHub Pages (`https://gianpamx.github.io/koko/`) on pushes to master that touch it, so every
 path in it is relative. Its pictures in `website/img/` (and `img/es/`) are the real Compose screens
@@ -84,12 +84,11 @@ without its bundled `androidx.savedstate`, like the desktop app: both apply
 `gradle/strip-bundled-savedstate.gradle.kts`. The App Store button is "Coming soon" until its URL is
 filled in (`APP_STORE_URL` comment in both pages).
 
-Privacy policy: `reactApp/public/privacy/index.html` (English) and `privacy/es/index.html`
-(Spanish), static pages that Vite copies into `dist`, so they're live at
-`https://<linkHost>/privacy/` (the URL for the store listings) after the next deploy. Settings links
-to them in both UIs (`privacy_policy_path` in `strings.xml`, on `GroupLinks.webPage`). Keep the two
-languages saying the same thing, and update them, and their date, when the app starts storing
-or sending anything new.
+Privacy policy: `website/privacy/index.html` (English) and `website/privacy/es/index.html`
+(Spanish), pages of the website, so they're live at `https://gianpamx.github.io/koko/privacy/` (the
+URL for the store listings) once the Pages workflow runs. Settings links to them in both UIs
+(`privacy_policy_url` in `strings.xml`). Keep the two languages saying the same thing, and update
+them, and their date, when the app starts storing or sending anything new.
 
 Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
 `.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` (unsigned;

@@ -171,10 +171,10 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
             </TextField>
           </Box>
           <Box>
-            {/* A page of the web app (reactApp/public/privacy/), so it's on this origin. */}
+            {/* A page of the website (website/privacy/), in the language shown. */}
             <Button
               component="a"
-              href={`/${t('privacy_policy_path')}`}
+              href={t('privacy_policy_url')}
               target="_blank"
               rel="noopener"
               sx={{ textTransform: 'none', borderRadius: '20px', px: 1.5 }}

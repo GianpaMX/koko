@@ -12,9 +12,6 @@ class GroupLinks(private val host: String) {
   /** The link that shares group [groupId] with its current [inviteToken]. */
   fun linkTo(groupId: String, inviteToken: String): String = "https://$host/join/$groupId/$inviteToken"
 
-  /** The web app's page at [path] (such as `privacy/`, the privacy policy). */
-  fun webPage(path: String): String = "https://$host/${path.removePrefix("/")}"
-
   /**
    * The invite in a link the app was opened with, from any host, or in what someone pasted (a
    * message with a link in it). Null if there's no join link in it.

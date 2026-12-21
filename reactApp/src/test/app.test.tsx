@@ -617,9 +617,9 @@ it('remembers the open group, and none once back on the list', async () => {
 it('links Settings to the privacy policy in the language shown', async () => {
   open('/settings', 390, 844);
   const link = await screen.findByRole('link', { name: 'Privacy policy' });
-  expect(link.getAttribute('href')).toBe('/privacy/');
+  expect(link.getAttribute('href')).toBe('https://gianpamx.github.io/koko/privacy/');
   cleanup();
   open('/settings', 390, 844, 'es');
   const enlace = await screen.findByRole('link', { name: 'Política de privacidad' });
-  expect(enlace.getAttribute('href')).toBe('/privacy/es/');
+  expect(enlace.getAttribute('href')).toBe('https://gianpamx.github.io/koko/privacy/es/');
 });

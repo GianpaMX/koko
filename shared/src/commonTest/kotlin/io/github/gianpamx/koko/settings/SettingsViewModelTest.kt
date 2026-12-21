@@ -11,7 +11,6 @@ import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
-import io.github.gianpamx.koko.sharing.GroupLinks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,14 +58,8 @@ class SettingsViewModelTest {
     SetNumberLocale(repository),
     SetDefaultCurrency(repository),
     CurrencyRepository(),
-    GroupLinks("koko.web.app"),
     TestAppDispatchers(dispatcher),
   )
-
-  @Test
-  fun linksToTheWebApp() {
-    assertEquals("https://koko.web.app/", viewModel().state.value.webAppUrl)
-  }
 
   @Test
   fun startsFromStoredCurrency() {
