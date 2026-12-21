@@ -134,6 +134,10 @@ jobs:
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
+        env:
+          # npx installs firebase-tools here, and npm warns about its own dependencies, which only
+          # its maintainers can update; errors still show.
+          NPM_CONFIG_LOGLEVEL: error
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ env.PROJECT_ID }}
