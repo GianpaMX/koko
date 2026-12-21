@@ -151,7 +151,7 @@ jobs:
           packageName: io.github.gianpamx.koko
           releaseFiles: ${{ env.AAB }}
           releaseName: ${{ env.VERSION }}
-          track: alpha
+          tracks: alpha
           status: completed
           whatsNewDirectory: whatsnew
           mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
