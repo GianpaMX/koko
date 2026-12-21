@@ -158,7 +158,7 @@ fun GroupsScreen(
   onJoinDismiss: () -> Unit = {},
 ) {
   state.join?.let { JoinDialog(it, onJoinLinkChange, onJoinConfirm, onJoinDismiss) }
-  if (state.showsWelcome) {
+  if (state.showsWelcome(openGroupId = detailPane?.selectedGroupId)) {
     WelcomeContent(onTemplateClick, onBlankGroupClick = onNewGroupClick, onJoinClick = onJoinClick, onSettingsClick = onSettingsClick)
     return
   }

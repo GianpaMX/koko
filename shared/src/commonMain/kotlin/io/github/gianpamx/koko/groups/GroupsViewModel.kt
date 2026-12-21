@@ -38,8 +38,12 @@ class GroupsViewModel(
     /** The groups have been read once; until then the screen is neither the list nor Welcome. */
     val isLoaded: Boolean = false,
   ) {
-    /** No groups on this device: Welcome shows in place of the list. */
-    val showsWelcome: Boolean get() = isLoaded && groups.isEmpty()
+    /**
+     * No groups on this device: Welcome shows in place of the list. Not while a group is open
+     * beside the list ([openGroupId], on wide windows): one just joined isn't listed until it's said
+     * who you are, which it asks there.
+     */
+    fun showsWelcome(openGroupId: String? = null): Boolean = isLoaded && groups.isEmpty() && openGroupId == null
   }
 
   /** The "Join a group" dialog: what was pasted into it, and why it can't be joined, if so. */

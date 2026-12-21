@@ -210,13 +210,22 @@ class GroupsViewModelTest {
   fun showsWelcomeOnceItKnowsThereAreNoGroups() = runTest(dispatcher) {
     val viewModel = viewModel()
     // Not read yet: neither the list nor Welcome.
-    assertFalse(viewModel.state.value.showsWelcome)
+    assertFalse(viewModel.state.value.showsWelcome())
 
     advanceUntilIdle()
-    assertTrue(viewModel.state.value.showsWelcome)
+    assertTrue(viewModel.state.value.showsWelcome())
 
     repository.groups.value = listOf(flat)
     advanceUntilIdle()
-    assertFalse(viewModel.state.value.showsWelcome)
+    assertFalse(viewModel.state.value.showsWelcome())
+  }
+
+  @Test
+  fun keepsAGroupJustJoinedOpenInPlaceOfWelcome() = runTest(dispatcher) {
+    val viewModel = viewModel()
+    advanceUntilIdle()
+    // It isn't listed until it's said who you are, which the open group asks.
+    assertFalse(viewModel.state.value.showsWelcome(openGroupId = "trip"))
+    assertTrue(viewModel.state.value.showsWelcome(openGroupId = null))
   }
 }
