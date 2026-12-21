@@ -204,7 +204,7 @@ struct ReceiptScaffold<Receipt: View, Below: View, Actions: View>: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if isPending { SyncPendingIcon() }
-                Button(action: share) { KIcon("share") }.accessibilityLabel(shareLabel)
+                Button(action: share) { ShareSymbol() }.accessibilityLabel(shareLabel)
                 actions()
             }
         }

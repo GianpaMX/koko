@@ -650,3 +650,16 @@ struct FormColumn<Content: View>: View {
         .background(K.surface)
     }
 }
+
+/// The system share symbol, which iOS users know, in place of Material's.
+struct ShareSymbol: View {
+    var body: some View {
+        // As tall as the Material glyphs beside it, which leave a margin in their 24 pt box.
+        Image(systemName: "square.and.arrow.up")
+            .resizable()
+            .scaledToFit()
+            .fontWeight(.medium)
+            .frame(width: 24, height: 21)
+            .accessibilityHidden(true)
+    }
+}

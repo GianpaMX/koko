@@ -116,7 +116,7 @@ struct GroupDetailContent: View {
             Button { router.push(.groupReceipt(groupId: group.id)) } label: { KIcon("receipt_long") }
                 .accessibilityLabel(L10n.t(.group_receipt_title))
             ShareLink(item: L10n.t(.group_detail_share_text, group.name, Bridge.buildJoinLink(group.id, inviteToken: group.inviteToken))) {
-                KIcon("share")
+                ShareSymbol()
             }
             .accessibilityLabel(L10n.t(.group_detail_share))
             Menu {
