@@ -51,8 +51,8 @@ including offline.
 domain/       Pure Kotlin: entities, balance & settle-up rules, repository interfaces, use cases
 data/         Firestore repositories, Firebase setup and the Koin bindings for use cases (no Compose)
 shared/       Compose UI, ViewModels, Compose resources — shared by every Compose platform
-reactBridge/  Kotlin/JS library exposing data's use cases to JavaScript as JSON DTOs and subscriptions
-reactApp/     React + TypeScript + MUI web app that recreates the UI on top of reactBridge
+bridge/       Kotlin/JS and iOS library exposing data's use cases to JavaScript as JSON DTOs and subscriptions
+reactApp/     React + TypeScript + MUI web app that recreates the UI on top of bridge
 androidApp/   Android launcher
 iosApp/       Xcode project hosting the shared UI
 desktopApp/   Desktop (JVM) launcher
@@ -62,7 +62,7 @@ firestore.rules  Who can read and write what
 
 Business rules live in `:domain` and have no UI or platform dependencies; `:data` owns the data and
 DI layer, `:shared` depends on it for the Compose UI, and the platform modules only start the shared
-`App()`. `reactApp` reuses the same use cases through the `:reactBridge` Kotlin/JS facade.
+`App()`. `reactApp` reuses the same use cases through the `:bridge` Kotlin/JS facade.
 
 ## Getting started
 
@@ -92,13 +92,13 @@ DI layer, `:shared` depends on it for the Compose UI, and the platform modules o
 
 cd reactApp
 npm install
-npm run dev                                     # React web app (Vite; syncs :reactBridge first)
+npm run dev                                     # React web app (Vite; syncs :bridge first)
 npm run build                                   # typecheck + production build into reactApp/dist
 ```
 
 iOS: open `iosApp/` in Xcode and run.
 
-`reactApp`'s `dev`/`build` scripts run `:reactBridge:syncReactAppBridge` and
+`reactApp`'s `dev`/`build` scripts run `:bridge:syncReactAppBridge` and
 `:shared:syncReactStrings` first, which build the Kotlin/JS bridge into
 `reactApp/src/kmp/generated/` and generate the React string catalog from the Compose
 `composeResources` XML (both gitignored). It needs JDK 17+ and network access the first time Gradle
@@ -110,7 +110,7 @@ under `shared/src/commonMain/composeResources/values-<lang>/`.
 ```bash
 ./gradlew :domain:jvmTest :data:jvmTest :shared:jvmTest   # fastest
 ./gradlew :shared:allTests                                # every Compose target
-./gradlew :reactBridge:jsNodeTest                         # the JSON the bridge and React exchange
+./gradlew :bridge:jsNodeTest                         # the JSON the bridge and React exchange
 cd reactApp && npm test                                   # React app (syncs the bridge first)
 cd firestore-tests && npm install && npm test             # security rules, on the emulator (Java 21)
 ```

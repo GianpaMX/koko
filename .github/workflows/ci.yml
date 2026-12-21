@@ -39,7 +39,7 @@ jobs:
 
       - name: Kotlin tests and translations
         run: >-
-          ./gradlew :domain:jvmTest :data:jvmTest :shared:jvmTest :reactBridge:jsNodeTest
+          ./gradlew :domain:jvmTest :data:jvmTest :shared:jvmTest :bridge:jsNodeTest
           :shared:verifyLocalizedStrings
 
       - name: Install the React app

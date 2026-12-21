@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "sync-bridge": "cd .. && ./gradlew :reactBridge:syncReactAppBridge :shared:syncReactStrings",
+    "sync-bridge": "cd .. && ./gradlew :bridge:syncReactAppBridge :shared:syncReactStrings",
     "predev": "npm run sync-bridge",
     "dev": "vite",
     "prebuild": "npm run sync-bridge",

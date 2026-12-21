@@ -36,10 +36,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MoneyDto(val minorUnits: Long, val currency: String)
+internal data class MoneyDto(val minorUnits: Long, val currency: String)
 
 @Serializable
-data class ParticipantDto(
+internal data class ParticipantDto(
   val id: String,
   val name: String,
   val color: String,
@@ -47,7 +47,7 @@ data class ParticipantDto(
 )
 
 @Serializable
-data class GroupDto(
+internal data class GroupDto(
   val id: String,
   val name: String,
   val description: String,
@@ -61,17 +61,17 @@ data class GroupDto(
 )
 
 @Serializable
-data class GroupSummaryDto(
+internal data class GroupSummaryDto(
   val group: GroupDto,
   val totalSpent: MoneyDto,
   val syncStatus: String,
 )
 
 @Serializable
-data class PayerDto(val participantId: String, val amount: MoneyDto)
+internal data class PayerDto(val participantId: String, val amount: MoneyDto)
 
 @Serializable
-data class ExpenseDto(
+internal data class ExpenseDto(
   val id: String,
   val groupId: String,
   val name: String,
@@ -84,7 +84,7 @@ data class ExpenseDto(
 )
 
 @Serializable
-data class BalanceDto(
+internal data class BalanceDto(
   val participantId: String,
   val paid: MoneyDto,
   val spent: MoneyDto,
@@ -92,7 +92,7 @@ data class BalanceDto(
 )
 
 @Serializable
-data class SettleUpItemDto(
+internal data class SettleUpItemDto(
   val fromId: String,
   val toId: String,
   val amount: MoneyDto,
@@ -101,7 +101,7 @@ data class SettleUpItemDto(
 )
 
 @Serializable
-data class GroupBalancesDto(
+internal data class GroupBalancesDto(
   val group: GroupDto,
   val balances: List<BalanceDto>,
   val settleUp: List<SettleUpItemDto>,
@@ -110,13 +110,13 @@ data class GroupBalancesDto(
 )
 
 @Serializable
-data class BalanceExpenseDto(val expense: ExpenseDto, val amount: MoneyDto)
+internal data class BalanceExpenseDto(val expense: ExpenseDto, val amount: MoneyDto)
 
 @Serializable
-data class BalancePaymentDto(val settlementId: String, val otherId: String, val amount: MoneyDto)
+internal data class BalancePaymentDto(val settlementId: String, val otherId: String, val amount: MoneyDto)
 
 @Serializable
-data class BalanceDetailsDto(
+internal data class BalanceDetailsDto(
   val group: GroupDto,
   val participant: ParticipantDto,
   val balance: BalanceDto,
@@ -128,7 +128,7 @@ data class BalanceDetailsDto(
 )
 
 @Serializable
-data class GroupReceiptDto(
+internal data class GroupReceiptDto(
   val group: GroupDto,
   val expenses: List<ExpenseDto>,
   val total: MoneyDto,
@@ -136,23 +136,23 @@ data class GroupReceiptDto(
 )
 
 @Serializable
-data class MemberDto(val uid: String, val participantId: String?, val isMe: Boolean)
+internal data class MemberDto(val uid: String, val participantId: String?, val isMe: Boolean)
 
 @Serializable
-data class GroupMemberDto(val member: MemberDto, val participant: ParticipantDto?)
+internal data class GroupMemberDto(val member: MemberDto, val participant: ParticipantDto?)
 
 @Serializable
-data class EditableGroupDto(val group: GroupDto, val lockedParticipantIds: List<String>)
+internal data class EditableGroupDto(val group: GroupDto, val lockedParticipantIds: List<String>)
 
 @Serializable
-data class EditableExpenseDto(val group: GroupDto, val expense: ExpenseDto)
+internal data class EditableExpenseDto(val group: GroupDto, val expense: ExpenseDto)
 
 @Serializable
-data class ExpenseDetailsDto(val group: GroupDto, val expense: ExpenseDto)
+internal data class ExpenseDetailsDto(val group: GroupDto, val expense: ExpenseDto)
 
 /** What changed; see `ActivityChange`. */
 @Serializable
-data class HistoryChangeDto(
+internal data class HistoryChangeDto(
   val kind: String,
   val person: String?,
   val from: String?,
@@ -163,7 +163,7 @@ data class HistoryChangeDto(
 
 /** An entry of a group's history; see `ActivityEntry` and `ActivityEvent`. */
 @Serializable
-data class HistoryItemDto(
+internal data class HistoryItemDto(
   val id: String,
   /** Who did it, or null if it isn't known. */
   val actor: ParticipantDto?,
@@ -182,7 +182,7 @@ data class HistoryItemDto(
 )
 
 @Serializable
-data class GroupHistoryDto(
+internal data class GroupHistoryDto(
   val items: List<HistoryItemDto>,
   val hasMore: Boolean,
   val isUpToDate: Boolean,
@@ -191,15 +191,15 @@ data class GroupHistoryDto(
 )
 
 @Serializable
-data class InviteDto(val groupId: String, val token: String)
+internal data class InviteDto(val groupId: String, val token: String)
 
 // ---- Inputs (decoded from JSON sent by the React app) ----
 
 @Serializable
-data class NewParticipantInput(val name: String, val color: String)
+internal data class NewParticipantInput(val name: String, val color: String)
 
 @Serializable
-data class NewGroupInput(
+internal data class NewGroupInput(
   val name: String,
   val description: String,
   val icon: String,
@@ -209,10 +209,10 @@ data class NewGroupInput(
 )
 
 @Serializable
-data class EditedParticipantInput(val id: String? = null, val name: String, val color: String)
+internal data class EditedParticipantInput(val id: String? = null, val name: String, val color: String)
 
 @Serializable
-data class GroupEditInput(
+internal data class GroupEditInput(
   val id: String,
   val name: String,
   val description: String,
@@ -223,10 +223,10 @@ data class GroupEditInput(
 )
 
 @Serializable
-data class DraftPayerInput(val participantId: String, val minorUnits: Long)
+internal data class DraftPayerInput(val participantId: String, val minorUnits: Long)
 
 @Serializable
-data class ExpenseDraftInput(
+internal data class ExpenseDraftInput(
   val groupId: String,
   val name: String,
   val icon: String,
@@ -237,13 +237,13 @@ data class ExpenseDraftInput(
 
 // ---- Domain -> DTO ----
 
-fun Money.toDto() = MoneyDto(minorUnits, currency)
+internal fun Money.toDto() = MoneyDto(minorUnits, currency)
 
-fun SyncStatus.toDto() = name
+internal fun SyncStatus.toDto() = name
 
-fun Participant.toDto() = ParticipantDto(id, name, color.name, initials)
+internal fun Participant.toDto() = ParticipantDto(id, name, color.name, initials)
 
-fun Group.toDto() = GroupDto(
+internal fun Group.toDto() = GroupDto(
   id = id,
   name = name,
   description = description,
@@ -256,12 +256,12 @@ fun Group.toDto() = GroupDto(
   inviteToken = inviteToken,
 )
 
-fun GroupSummary.toDto() = GroupSummaryDto(group.toDto(), totalSpent.toDto(), syncStatus.toDto())
+internal fun GroupSummary.toDto() = GroupSummaryDto(group.toDto(), totalSpent.toDto(), syncStatus.toDto())
 
-fun Payer.toDto(currency: String) = PayerDto(participantId, MoneyDto(minorUnits, currency))
+internal fun Payer.toDto(currency: String) = PayerDto(participantId, MoneyDto(minorUnits, currency))
 
 /** [currency] is its group's: an expense's amounts have none of their own. */
-fun Expense.toDto(currency: String) = ExpenseDto(
+internal fun Expense.toDto(currency: String) = ExpenseDto(
   id = id,
   groupId = groupId,
   name = name,
@@ -273,11 +273,11 @@ fun Expense.toDto(currency: String) = ExpenseDto(
   syncStatus = syncStatus.toDto(),
 )
 
-fun Balance.toDto() = BalanceDto(participantId, paid.toDto(), spent.toDto(), net.toDto())
+internal fun Balance.toDto() = BalanceDto(participantId, paid.toDto(), spent.toDto(), net.toDto())
 
-fun SettleUpItem.toDto() = SettleUpItemDto(fromId, toId, amount.toDto(), settlementId, isSettled)
+internal fun SettleUpItem.toDto() = SettleUpItemDto(fromId, toId, amount.toDto(), settlementId, isSettled)
 
-fun GroupBalances.toDto() = GroupBalancesDto(
+internal fun GroupBalances.toDto() = GroupBalancesDto(
   group = group.toDto(),
   balances = balances.map { it.toDto() },
   settleUp = settleUp.map { it.toDto() },
@@ -285,11 +285,11 @@ fun GroupBalances.toDto() = GroupBalancesDto(
   syncStatus = syncStatus.toDto(),
 )
 
-fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(amount.currency), amount.toDto())
+internal fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(amount.currency), amount.toDto())
 
-fun BalancePayment.toDto() = BalancePaymentDto(settlementId, otherId, amount.toDto())
+internal fun BalancePayment.toDto() = BalancePaymentDto(settlementId, otherId, amount.toDto())
 
-fun BalanceDetails.toDto() = BalanceDetailsDto(
+internal fun BalanceDetails.toDto() = BalanceDetailsDto(
   group = group.toDto(),
   participant = participant.toDto(),
   balance = balance.toDto(),
@@ -300,26 +300,26 @@ fun BalanceDetails.toDto() = BalanceDetailsDto(
   syncStatus = syncStatus.toDto(),
 )
 
-fun GroupReceipt.toDto() = GroupReceiptDto(
+internal fun GroupReceipt.toDto() = GroupReceiptDto(
   group = group.toDto(),
   expenses = expenses.map { it.toDto(group.currency) },
   total = total.toDto(),
   syncStatus = syncStatus.toDto(),
 )
 
-fun Member.toDto() = MemberDto(uid, participantId, isMe)
+internal fun Member.toDto() = MemberDto(uid, participantId, isMe)
 
-fun GroupMember.toDto() = GroupMemberDto(member.toDto(), participant?.toDto())
+internal fun GroupMember.toDto() = GroupMemberDto(member.toDto(), participant?.toDto())
 
-fun EditableGroup.toDto() = EditableGroupDto(group.toDto(), lockedParticipantIds.toList())
+internal fun EditableGroup.toDto() = EditableGroupDto(group.toDto(), lockedParticipantIds.toList())
 
-fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto(group.currency))
+internal fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto(group.currency))
 
-fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto(group.currency))
+internal fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto(group.currency))
 
-fun GroupHistory.toDto() = GroupHistoryDto(items.map { it.toDto() }, hasMore, isUpToDate, isLate, isOlderThanHistory)
+internal fun GroupHistory.toDto() = GroupHistoryDto(items.map { it.toDto() }, hasMore, isUpToDate, isLate, isOlderThanHistory)
 
-fun HistoryItem.toDto() = HistoryItemDto(
+internal fun HistoryItem.toDto() = HistoryItemDto(
   id = entry.id,
   actor = actor?.toDto(),
   type = entry.event.type.name,
@@ -337,11 +337,11 @@ fun HistoryItem.toDto() = HistoryItemDto(
 )
 
 /** [currency] is its group's: a settlement's amount has none of its own. */
-fun Settlement.toDto(currency: String) =
+internal fun Settlement.toDto(currency: String) =
   SettlementDto(id, groupId, fromId, toId, MoneyDto(minorUnits, currency), syncStatus.toDto())
 
 @Serializable
-data class SettlementDto(
+internal data class SettlementDto(
   val id: String,
   val groupId: String,
   val fromId: String,
@@ -352,7 +352,7 @@ data class SettlementDto(
 
 // ---- Inputs -> Domain ----
 
-fun NewGroupInput.toDomain() = NewGroup(
+internal fun NewGroupInput.toDomain() = NewGroup(
   name = name,
   description = description,
   icon = GroupIcon.valueOf(icon),
@@ -361,7 +361,7 @@ fun NewGroupInput.toDomain() = NewGroup(
   meIndex = meIndex,
 )
 
-fun GroupEditInput.toDomain() = GroupEdit(
+internal fun GroupEditInput.toDomain() = GroupEdit(
   id = id,
   name = name,
   description = description,
@@ -371,7 +371,7 @@ fun GroupEditInput.toDomain() = GroupEdit(
   meIndex = meIndex,
 )
 
-fun ExpenseDraftInput.toDomain() = ExpenseDraft(
+internal fun ExpenseDraftInput.toDomain() = ExpenseDraft(
   groupId = groupId,
   name = name,
   icon = ExpenseIcon.valueOf(icon),
@@ -380,8 +380,8 @@ fun ExpenseDraftInput.toDomain() = ExpenseDraft(
   beneficiaryIds = beneficiaryIds.toSet(),
 )
 
-fun JoinResult.toDto() = name
+internal fun JoinResult.toDto() = name
 
 /** A choice for how numbers are written; no [tag] or [name] means the browser's region. */
 @Serializable
-data class NumberLocaleDto(val key: String, val tag: String?, val name: String?)
+internal data class NumberLocaleDto(val key: String, val tag: String?, val name: String?)

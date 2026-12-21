@@ -8,7 +8,7 @@ repository.
 Koko is an expense-sharing app (groups, participants, expenses, balances, settle-up) built with
 Kotlin Multiplatform + Compose Multiplatform, targeting Android, iOS and Desktop (JVM). The web app
 is a React + TypeScript + MUI app (`reactApp/`) that recreates the whole UI and reuses the KMP use
-cases through the Kotlin/JS `:reactBridge` module. Package:
+cases through the Kotlin/JS `:bridge` module. Package:
 `io.github.gianpamx.koko`.
 
 Current state: the theme, logo, Navigation 3, the group list screen (`groups/`; with no groups on
@@ -42,7 +42,7 @@ to `master` and on pull requests. No lint/formatter is configured.
 ./gradlew :androidApp:installDebug             # install on connected device/emulator
 ./gradlew :desktopApp:run                      # Desktop
 ./gradlew :desktopApp:hotRun --auto            # Desktop with Compose hot reload (fastest UI iteration loop)
-./gradlew :reactBridge:syncReactAppBridge      # build the Kotlin/JS bridge and copy it into reactApp
+./gradlew :bridge:syncReactAppBridge      # build the Kotlin/JS bridge and copy it into reactApp
 ./gradlew :shared:syncReactStrings             # generate the React string catalog from composeResources
 ./gradlew :shared:verifyLocalizedStrings       # check every values-* strings.xml against the default
 cd reactApp && npm install && npm run dev      # React web app (Vite; syncs the bridge first)
@@ -53,7 +53,7 @@ cd reactApp && npm test                        # Vitest (syncs the bridge first)
 # Tests (put them in <module>/src/commonTest; kotlin-test is wired in each KMP module)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
 ./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
-./gradlew :reactBridge:jsNodeTest              # the JSON the bridge and React exchange
+./gradlew :bridge:jsNodeTest              # the JSON the bridge and React exchange
 cd firestore-tests && npm install && npm test  # firestore.rules, on the Firestore emulator (Java 21)
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
@@ -133,7 +133,7 @@ bytecode target is 17.
 ## Architecture
 
 Business rules live in `:domain`, non-UI data and DI in `:data`, Compose UI in `:shared`, and the
-React UI in `reactApp/` (via the `:reactBridge` JS facade); the platform modules are thin
+React UI in `reactApp/` (via the `:bridge` JS facade); the platform modules are thin
 per-platform launchers that only call the shared `App()` composable:
 
 - `:domain` — pure Kotlin KMP library (package `io.github.gianpamx.koko.domain`): `entity/` entities
@@ -147,16 +147,16 @@ per-platform launchers that only call the shared `App()` composable:
 - `:data` — KMP library (package `io.github.gianpamx.koko`): `data/` (Firestore repositories and
   documents, auth, settings, ID generators), `firebase/` (`initializeFirebase()` and generated
   options), `sharing/GroupLinks`, `AppDispatchers`, `Today`, `ToLocal`, and `di/DataModule.kt` (repositories and infrastructure) and
-  `di/DomainModule.kt` (all use cases). No Compose or UI types, so both `:shared` and `:reactBridge` can depend on it. Has a
-  `jvm` target (also consumed by Android), `android`, `js` (for `:reactBridge`) and iOS targets.
+  `di/DomainModule.kt` (all use cases). No Compose or UI types, so both `:shared` and `:bridge` can depend on it. Has a
+  `jvm` target (also consumed by Android), `android`, `js` (for `:bridge`) and iOS targets.
 - `:shared` — KMP library. Depends on `:data` (`api`) and `:domain`. `commonMain` holds the Compose UI
   and ViewModels; platform source sets hold Compose-specific actuals (`dynamicColorScheme()`,
   `SystemBarsAppearance()`, `rememberShareText()`, `rememberShareImage()`). Builds a static `Shared`
   framework for iOS.
-- `:reactBridge` — Kotlin/JS library module depending on `:data`. Its `@JsExport` facade in
-  `src/jsMain/.../bridge/ReactBridge.kt` exposes every use case as Promise-returning functions or
+- `:bridge` — Kotlin/JS library module depending on `:data`. Its `@JsExport` facade in
+  `src/jsMain/.../bridge/ReactBridge.kt` (thin delegates to `commonMain/.../bridge/KokoBridge.kt`, the same object the iOS framework exports) exposes every use case as Promise-returning functions or
   Flow-backed `Subscription`s, with `@Serializable` JSON DTOs in `src/commonMain/.../bridge/BridgeDtos.kt`.
-  `:reactBridge:syncReactAppBridge` copies the production ES-module distribution into
+  `:bridge:syncReactAppBridge` copies the production ES-module distribution into
   `reactApp/src/kmp/generated/` (gitignored); the React typed wrapper is `reactApp/src/kmp/bridge.ts`.
   It also exports the pure rules the forms need (`splitEqually`, `initialsOf` and the amount
   functions of `:domain`'s `AmountText.kt`): never rewrite a domain rule in TypeScript. A subscription
@@ -194,7 +194,7 @@ per-platform launchers that only call the shared `App()` composable:
 So rules and entities go in `domain/src/commonMain`, data/Firebase/use-case wiring in
 `data/src/commonMain`, Compose screens in `shared/src/commonMain`, and React screens in
 `reactApp/src/screens`; touch a launcher module only for platform bootstrap concerns. `:shared`
-depends on `:data` and `:domain`; `:reactBridge` depends on `:data` and `:domain`; nothing in
+depends on `:data` and `:domain`; `:bridge` depends on `:data` and `:domain`; nothing in
 `:domain`/`:data` depends on `:shared` or the React app.
 
 Things that differ from older Android/KMP projects:
@@ -405,7 +405,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
 - **DI (Koin).** Bindings live in `data/.../di/DataModule.kt` (`single` for repositories, Firebase
   setup, `AppDispatchers`, settings, clocks and ID generators) and `data/.../di/DomainModule.kt`
   (`factoryOf(::X)` for use cases); `shared/.../di/AppModule.kt` includes `dataModule` and
-  `domainModule` and adds `CurrencyRepository` and ViewModels. `:reactBridge` starts Koin with
+  `domainModule` and adds `CurrencyRepository` and ViewModels. `:bridge` starts Koin with
   `dataModule` and `domainModule` only.
   Id generators are one `FirestoreIdGenerator` per collection, bound `named(collection)`; use cases
   that take one are bound with an explicit `factory { … get(named(…)) }` (`CreateGroup` takes the

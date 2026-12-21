@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 /**
  * Everything that isn't UI: Firestore repositories, Firebase setup and the Koin modules for data and
  * domain use cases. Kept free of Compose so it can also be exported to the React app through
- * `:reactBridge`.
+ * `:bridge`.
  */
 plugins {
   alias(libs.plugins.kotlinMultiplatform)

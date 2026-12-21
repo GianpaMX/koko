@@ -1,8 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JsModuleKind
 
 /**
- * Exports Koko's use cases to JavaScript as a library the React app imports. It owns no business
- * logic: it maps domain entities to JSON DTOs and wraps the Koin use cases from `:data`.
+ * Exports Koko's use cases to the UIs written outside Kotlin: to JavaScript, as a library the React
+ * app imports, and to Swift, as the `KokoBridge` framework the SwiftUI app links. It owns no
+ * business logic: it maps domain entities to JSON DTOs and wraps the Koin use cases from `:data`.
  */
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
@@ -10,6 +11,15 @@ plugins {
 }
 
 kotlin {
+  listOf(
+    iosArm64(),
+    iosSimulatorArm64(),
+  ).forEach { iosTarget ->
+    iosTarget.binaries.framework {
+      baseName = "KokoBridge"
+      isStatic = true
+    }
+  }
   js {
     browser()
     // Only to run the tests without a browser.
