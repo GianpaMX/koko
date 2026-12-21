@@ -405,7 +405,7 @@ struct FormToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(action: onClose) { KIcon("xmark") }.accessibilityLabel(L10n.t(.form_close)).tint(K.onSurface)
+            Button(action: onClose) { Image(systemName: "xmark") }.accessibilityLabel(L10n.t(.form_close)).tint(K.onSurface)
         }
         ToolbarItem(placement: .principal) {
             Text(title).font(.kokoTitleLarge).lineLimit(1)

@@ -344,7 +344,7 @@ struct EditExpenseScreen: View {
                         actionEnabled: (values?.canSave ?? false) && !saving,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
             ToolbarItem(placement: .topBarTrailing) {
-                Button { deleteVisible = true } label: { KIcon("trash") }
+                Button { deleteVisible = true } label: { Image(systemName: "trash") }
                     .disabled(saving)
                     .accessibilityLabel(L10n.t(.edit_expense_delete))
             }

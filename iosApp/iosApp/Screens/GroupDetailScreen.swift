@@ -115,11 +115,12 @@ struct GroupDetailContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { router.push(.groupReceipt(groupId: group.id)) } label: { KIcon("receipt") }
+            Button { router.push(.groupReceipt(groupId: group.id)) } label: { Image(systemName: "receipt") }
                 .accessibilityLabel(L10n.t(.group_receipt_title))
-            ShareLink(item: L10n.t(.group_detail_share_text, group.name, Bridge.buildJoinLink(group.id, inviteToken: group.inviteToken))) {
-                KIcon("square.and.arrow.up")
-            }
+            // A Button like its neighbours: the toolbar doesn't style a ShareLink as it does them.
+            Button {
+                presentShareSheet([L10n.t(.group_detail_share_text, group.name, Bridge.buildJoinLink(group.id, inviteToken: group.inviteToken))])
+            } label: { Image(systemName: "square.and.arrow.up") }
             .accessibilityLabel(L10n.t(.group_detail_share))
             Menu {
                 Button { router.push(.history(groupId: group.id)) } label: {
@@ -129,7 +130,7 @@ struct GroupDetailContent: View {
                     Label { Text(L10n.t(.group_detail_edit)) } icon: { Image(systemName: "pencil") }
                 }
             } label: {
-                KIcon("ellipsis")
+                Image(systemName: "ellipsis")
             }
             .accessibilityLabel(L10n.t(.group_detail_more))
         }

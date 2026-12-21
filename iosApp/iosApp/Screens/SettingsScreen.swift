@@ -39,7 +39,7 @@ struct SettingsScreen: View {
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button { router.sheet = nil } label: { KIcon("xmark") }
+                Button { router.sheet = nil } label: { Image(systemName: "xmark") }
                     .accessibilityLabel(L10n.t(.settings_back))
                     .tint(K.onSurface)
             }
@@ -96,7 +96,7 @@ struct JoinGroupScreen: View {
         .kokoNavigationBar()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button { router.sheet = nil } label: { KIcon("xmark") }
+                Button { router.sheet = nil } label: { Image(systemName: "xmark") }
                     .accessibilityLabel(L10n.t(.join_close))
                     .tint(K.onSurface)
             }
