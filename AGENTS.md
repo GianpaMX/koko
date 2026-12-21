@@ -125,7 +125,10 @@ per-platform launchers that only call the shared `App()` composable:
   and show `LoadingState` (a spinner, or an error with a retry) until they answer. Anything clickable
   is an MUI button or a `ButtonBase`, so it works from the keyboard.
 - `:androidApp` — `MainActivity` → `App()`. Plain `com.android.application` module (not KMP).
-- `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module.
+- `:desktopApp` — `main.kt` opens a `Window { App() }`. Plain Kotlin/JVM module. The first window
+  gives the app 1116×768 dp (`InitialContentSize`: size with the `Wide` layout),
+  then it reopens at its last floating size, which `WindowSizeStore` keeps in java.util.prefs
+  (node `io/github/gianpamx/koko/window`; remove it to start over).
 - `iosApp/` — Xcode project (not a Gradle module); `ContentView.swift` hosts `MainViewController()`
   from `shared/src/iosMain`.
 - `reactApp/` is the only web app; its production build in `reactApp/dist` is what Firebase Hosting
