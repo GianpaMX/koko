@@ -84,6 +84,13 @@ without its bundled `androidx.savedstate`, like the desktop app: both apply
 `gradle/strip-bundled-savedstate.gradle.kts`. The App Store button is "Coming soon" until its URL is
 filled in (`APP_STORE_URL` comment in both pages).
 
+Store assets: `store/play/phone/` (English) and `store/play/phone/es/` are the Play Store listing's
+phone screenshots, one 1080×1920 PNG per step of the website's "How it works" (its title, the first
+paragraph of its text and the real screen in a phone), rendered by `PlayStoreScreenshots`
+(`shared/src/jvmTest`) with
+`KOKO_PLAY_SCREENSHOTS_DIR=store/play/phone ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`.
+Its text mirrors the website's steps, and both use the screens in `website/Shots.kt`: change them together.
+
 Privacy policy: `website/privacy/index.html` (English) and `website/privacy/es/index.html`
 (Spanish), pages of the website, so they're live at `https://gianpamx.github.io/koko/privacy/` (the
 URL for the store listings) once the Pages workflow runs. Settings links to them in both UIs

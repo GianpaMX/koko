@@ -5,24 +5,10 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import io.github.gianpamx.koko.designsystem.KokoTheme
-import io.github.gianpamx.koko.groupdetail.GroupDetailPreviewState
-import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
-import io.github.gianpamx.koko.groupdetail.GroupDetailViewModel
-import io.github.gianpamx.koko.groupreceipt.GroupReceiptScreen
-import io.github.gianpamx.koko.groups.GroupsScreen
-import io.github.gianpamx.koko.groups.GroupsViewModel
-import io.github.gianpamx.koko.history.HistoryScreen
-import io.github.gianpamx.koko.newexpense.NewExpenseScreen
-import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import java.io.File
 import java.util.Locale
 import kotlin.test.Test
 import org.jetbrains.skia.EncodedImageFormat
-import io.github.gianpamx.koko.groupreceipt.previewState as groupReceiptState
-import io.github.gianpamx.koko.groups.PreviewState as groupsState
-import io.github.gianpamx.koko.history.previewState as historyState
-import io.github.gianpamx.koko.newexpense.PreviewState as newExpenseState
-import io.github.gianpamx.koko.newgroup.previewState as newGroupState
 
 /**
  * The screenshots of the website (`website/img/`): the real screens with the previews' sample data,
@@ -31,16 +17,7 @@ import io.github.gianpamx.koko.newgroup.previewState as newGroupState
  * `KOKO_SCREENSHOTS_DIR=website/img ./gradlew :shared:jvmTest --tests "*WebsiteScreenshots*"`.
  */
 class WebsiteScreenshots {
-  private val shots: List<Pair<String, @Composable () -> Unit>> = listOf(
-    "welcome" to { GroupsScreen(GroupsViewModel.State(isLoaded = true)) },
-    "new-group" to { NewGroupScreen(newGroupState()) },
-    "group" to { GroupDetailScreen(GroupDetailPreviewState) },
-    "new-expense" to { NewExpenseScreen(newExpenseState, focusNameOnOpen = false) },
-    "balances" to { GroupDetailScreen(GroupDetailPreviewState.copy(selectedTab = GroupDetailViewModel.Tab.Balances)) },
-    "receipt" to { GroupReceiptScreen(groupReceiptState()) },
-    "history" to { HistoryScreen(historyState()) },
-    "groups" to { GroupsScreen(groupsState) },
-  )
+  private val shots = Shots.all
 
   @Test
   fun render() {
