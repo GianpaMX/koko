@@ -232,15 +232,6 @@ tasks.matching { it.name == "check" }.configureEach {
 }
 
 kotlin {
-  listOf(
-    iosArm64(),
-    iosSimulatorArm64()
-  ).forEach { iosTarget ->
-    iosTarget.binaries.framework {
-      baseName = "Shared"
-      isStatic = true
-    }
-  }
   jvm {
     compilerOptions {
       jvmTarget = JvmTarget.JVM_17

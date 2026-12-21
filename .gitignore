@@ -32,3 +32,6 @@ reactApp/src/i18n/generated/
 
 # Firebase emulator logs
 *-debug.log
+
+# Swift Package Manager locks from the Kotlin/Native Swift package linkage
+.swiftpm-locks/
