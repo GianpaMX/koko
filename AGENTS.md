@@ -445,6 +445,14 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   arrow (`inPane`). The selected group is still the `GroupDetailRoute`, so links, deletes and
   resizing need nothing special; picking another one replaces it rather than stacking, and the
   first group is picked once if none is.
+  At launch, on every window size, the app reopens the group that was open when it was left
+  (`KokoNavDisplay` starts the back stack at `GroupsRoute, GroupDetailRoute(last)`): the topmost
+  `GroupDetailRoute` is saved on every change (`SetLastOpenedGroup`, Settings key `koko.lastGroup`;
+  none when left on the list), and a reopened group this device no longer lists (`IsGroupListed`:
+  no "me" for it) is taken off again. The React app does the same through the bridge
+  (`getLastOpenedGroup`, `setLastOpenedGroup`, `isGroupListed`): `ReopenLastGroup` in
+  `reactApp/src/navigation.ts` opens `/groups/<last>` when the app is opened on `/` (in place of
+  it on wide windows, pushed over it on narrow ones), and `GroupsLayout` saves the open group.
 - Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
   and Balances tabs (and `EmptyGroup`), expense details, new/edit expense.
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping

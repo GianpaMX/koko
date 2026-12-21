@@ -128,6 +128,9 @@ vi.mock('../kmp/bridge', async (importActual) => ({
   isSignedIn: () => true,
   getDefaultCurrency: () => 'MXN',
   getThemePreference: () => 'Light',
+  getLastOpenedGroup: vi.fn(),
+  setLastOpenedGroup: vi.fn(),
+  isGroupListed: vi.fn(),
   buildJoinLink: () => 'https://koko.example/join/oaxaca/token',
   getNumberLocale: vi.fn(),
   setNumberLocale: vi.fn(),
@@ -154,6 +157,9 @@ beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.mocked(bridge.getNumberLocale).mockReturnValue('System');
+  vi.mocked(bridge.getLastOpenedGroup).mockReturnValue(null);
+  vi.mocked(bridge.setLastOpenedGroup).mockResolvedValue();
+  vi.mocked(bridge.isGroupListed).mockResolvedValue(true);
   vi.mocked(bridge.getGroup).mockResolvedValue(group);
   vi.mocked(bridge.observeGroupSummaries).mockImplementation((onValue) => (onValue([summary]), subscription));
   vi.mocked(bridge.observeGroupSummary).mockImplementation((_, onValue) => (onValue(summary), subscription));
@@ -574,4 +580,36 @@ it("shows an expense's own history under its receipt, and not in its image", asy
   expect(screen.getByText(/^Yesterday, 8:00\sAM$/)).toBeTruthy();
   // The receipt is drawn twice, once for the image. Its history is only there once.
   expect(screen.getAllByText('History').length).toBe(1);
+});
+
+it('reopens the group that was open when the app was last left', async () => {
+  vi.mocked(bridge.getLastOpenedGroup).mockReturnValue('oaxaca');
+  open('/', 390, 844);
+  expect(await screen.findByRole('tab', { name: 'Balances' })).toBeTruthy();
+  expect(window.location.pathname).toBe('/groups/oaxaca');
+  expect(bridge.isGroupListed).toHaveBeenCalledWith('oaxaca');
+});
+
+it('takes a reopened group off again when this device no longer lists it', async () => {
+  vi.mocked(bridge.getLastOpenedGroup).mockReturnValue('oaxaca');
+  vi.mocked(bridge.isGroupListed).mockResolvedValue(false);
+  open('/', 390, 844);
+  await waitFor(() => expect(window.location.pathname).toBe('/'));
+  await waitFor(() => expect(bridge.setLastOpenedGroup).toHaveBeenLastCalledWith(null));
+});
+
+it('opens a link it was opened with instead of the last group', async () => {
+  vi.mocked(bridge.getLastOpenedGroup).mockReturnValue('flat');
+  open('/settings', 390, 844);
+  expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
+  expect(window.location.pathname).toBe('/settings');
+  expect(bridge.isGroupListed).not.toHaveBeenCalled();
+});
+
+it('remembers the open group, and none once back on the list', async () => {
+  const user = open('/groups/oaxaca', 390, 844);
+  await screen.findByRole('tab', { name: 'Balances' });
+  expect(bridge.setLastOpenedGroup).toHaveBeenLastCalledWith('oaxaca');
+  await user.click(screen.getByRole('button', { name: 'Back to groups' }));
+  await waitFor(() => expect(bridge.setLastOpenedGroup).toHaveBeenLastCalledWith(null));
 });

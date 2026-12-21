@@ -10,6 +10,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -22,17 +28,20 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import io.github.gianpamx.koko.designsystem.WindowLayout
-import io.github.gianpamx.koko.designsystem.windowLayout
 import io.github.gianpamx.koko.balancedetails.BalanceDetailsScreen
 import io.github.gianpamx.koko.balancesreceipt.BalancesReceiptScreen
+import io.github.gianpamx.koko.designsystem.WindowLayout
+import io.github.gianpamx.koko.designsystem.windowLayout
+import io.github.gianpamx.koko.domain.usecase.GetLastOpenedGroup
+import io.github.gianpamx.koko.domain.usecase.IsGroupListed
+import io.github.gianpamx.koko.domain.usecase.SetLastOpenedGroup
 import io.github.gianpamx.koko.editexpense.EditExpenseScreen
 import io.github.gianpamx.koko.editgroup.EditGroupScreen
 import io.github.gianpamx.koko.expensedetails.ExpenseDetailsScreen
 import io.github.gianpamx.koko.groupdetail.GroupDetailScreen
+import io.github.gianpamx.koko.groupreceipt.GroupReceiptScreen
 import io.github.gianpamx.koko.groups.GroupDetailPane
 import io.github.gianpamx.koko.groups.GroupsScreen
-import io.github.gianpamx.koko.groupreceipt.GroupReceiptScreen
 import io.github.gianpamx.koko.history.HistoryScreen
 import io.github.gianpamx.koko.joingroup.JoinGroupScreen
 import io.github.gianpamx.koko.newexpense.NewExpenseScreen
@@ -41,6 +50,7 @@ import io.github.gianpamx.koko.newgroup.NewGroupScreen
 import io.github.gianpamx.koko.settings.SettingsScreen
 import io.github.gianpamx.koko.sharing.GroupLinks
 import io.github.gianpamx.koko.sharing.IncomingLinks
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -116,10 +126,37 @@ private val NavConfiguration = SavedStateConfiguration {
   }
 }
 
-/** The app's screens and the back stack between them, starting at the group list. */
+/**
+ * The app's screens and the back stack between them, starting at the group list, with the group
+ * that was open when the app was last left on top of it.
+ */
 @Composable
 fun KokoNavDisplay() {
-  val backStack = rememberNavBackStack(NavConfiguration, GroupsRoute)
+  val getLastOpenedGroup = koinInject<GetLastOpenedGroup>()
+  val setLastOpenedGroup = koinInject<SetLastOpenedGroup>()
+  // Only a fresh start uses these: a back stack restored after the process was killed keeps its own.
+  val initialKeys = remember {
+    listOfNotNull(GroupsRoute, getLastOpenedGroup()?.let(::GroupDetailRoute)).toTypedArray()
+  }
+  val backStack = rememberNavBackStack(NavConfiguration, *initialKeys)
+  // It's put back without waiting, so it shows at once; a group this device no longer lists (left
+  // from elsewhere, or that never said who it is here) is taken off again. Checked once: saveable,
+  // so a back stack restored after the process was killed isn't checked again.
+  val isGroupListed = koinInject<IsGroupListed>()
+  var reopenChecked by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    if (reopenChecked) return@LaunchedEffect
+    reopenChecked = true
+    val reopened = initialKeys.firstNotNullOfOrNull { it as? GroupDetailRoute } ?: return@LaunchedEffect
+    if (!isGroupListed(reopened.groupId)) backStack.remove(reopened)
+  }
+  // The open group (beside the list on wide windows, or under a form) is the one to reopen; none
+  // when the app is left on the list. Popping a deleted or removed group forgets it too.
+  LaunchedEffect(backStack) {
+    snapshotFlow { (backStack.lastOrNull { it is GroupDetailRoute } as? GroupDetailRoute)?.groupId }
+      .distinctUntilChanged()
+      .collect { setLastOpenedGroup(it) }
+  }
   val groupLinks = koinInject<GroupLinks>()
   // A group link the app was opened with joins that group and then opens it, which asks "Who are
   // you?" if needed.
@@ -133,8 +170,8 @@ fun KokoNavDisplay() {
   BoxWithConstraints {
     // design/README.md: on expanded windows the group list and the selected group share the screen
     // (list-detail), and the forms open as dialogs over it instead of full screen: New group and
-    // Edit group 440dp wide, New expense and Edit expense 480dp. Deciding it here, per composition, lets a resized window switch between layouts with
-    // the screens' state kept.
+    // Edit group 440dp wide, New expense and Edit expense 480dp. Deciding it here, per composition,
+    // lets a resized window switch between layouts with the screens' state kept.
     val wide = windowLayout(maxWidth, maxHeight) == WindowLayout.Wide
     val formDialogHeight = (maxHeight - 80.dp).coerceAtMost(820.dp)
     val formMetadata = if (wide) FormDialogMetadata else emptyMap()
@@ -195,9 +232,14 @@ fun KokoNavDisplay() {
             groupId = route.groupId,
             inviteToken = route.inviteToken,
             onClose = { backStack.removeLastOrNull() },
-            // The group takes its place, so going back from it doesn't join again.
+            // The group takes its place, so going back from it doesn't join again. Beside the list,
+            // it takes the place of whatever was open there (e.g. the group reopened at launch).
             onJoined = {
               backStack.removeAll { it == route }
+              if (wide) {
+                val list = backStack.indexOf(GroupsRoute)
+                while (backStack.lastIndex > list) backStack.removeAt(backStack.lastIndex)
+              }
               backStack.add(GroupDetailRoute(route.groupId))
             },
           )

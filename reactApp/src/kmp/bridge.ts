@@ -62,6 +62,9 @@ interface RawBridge {
   getNumberLocales(): string;
   getNumberLocale(): string;
   setNumberLocale(key: string): Promise<void>;
+  getLastOpenedGroup(): string | null | undefined;
+  setLastOpenedGroup(groupId: string | null): Promise<void>;
+  isGroupListed(groupId: string): Promise<boolean>;
   getThemePreference(): string;
   setThemePreference(preference: string): Promise<void>;
   observeGroupSummaries(onData: (json: string) => void, onError: OnError): RawSubscription;
@@ -194,6 +197,21 @@ export function getDefaultCurrency(): string {
 
 export function setDefaultCurrency(code: string): Promise<void> {
   return raw.setDefaultCurrency(code);
+}
+
+/** The group that was open when the app was last left, to reopen it; null if it was on the list. */
+export function getLastOpenedGroup(): string | null {
+  return raw.getLastOpenedGroup() ?? null;
+}
+
+/** Remembers the open group (null: none is), for the next launch to reopen. */
+export function setLastOpenedGroup(groupId: string | null): Promise<void> {
+  return raw.setLastOpenedGroup(groupId);
+}
+
+/** Whether this device lists the group (it has a "me" there): only a listed group is reopened. */
+export function isGroupListed(groupId: string): Promise<boolean> {
+  return raw.isGroupListed(groupId);
 }
 
 export function getNumberLocales(): NumberLocale[] {

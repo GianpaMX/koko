@@ -4,6 +4,7 @@ package io.github.gianpamx.koko.bridge
 
 import io.github.gianpamx.koko.di.dataModule
 import io.github.gianpamx.koko.di.domainModule
+import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.entity.formatAmountInput as formatAmountInputRule
@@ -16,35 +17,38 @@ import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
 import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
-import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.GetExpenseHistory
-import io.github.gianpamx.koko.domain.usecase.GetGroupHistory
-import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
-import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.GetGroup
 import io.github.gianpamx.koko.domain.usecase.GetGroupBalances
 import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
+import io.github.gianpamx.koko.domain.usecase.GetGroupHistory
 import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
+import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.GetLastOpenedGroup
+import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
+import io.github.gianpamx.koko.domain.usecase.GetThemePreference
+import io.github.gianpamx.koko.domain.usecase.IsGroupListed
 import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.SetLastOpenedGroup
+import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
-import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SignIn
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
 import io.github.gianpamx.koko.domain.usecase.UpdateGroup
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.firebase.initializeFirebase
 import io.github.gianpamx.koko.sharing.GroupLinks
+import kotlin.js.JsExport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,7 +63,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 import org.koin.core.logger.Level
 import org.koin.mp.KoinPlatform
-import kotlin.js.JsExport
 
 private val json = Json {
   ignoreUnknownKeys = true
@@ -200,6 +203,20 @@ fun getDefaultCurrency(): String = koin().get<GetDefaultCurrency>()()
 suspend fun setDefaultCurrency(code: String) {
   koin().get<SetDefaultCurrency>()(code)
 }
+
+/** The group that was open when the app was last left, to reopen it; null if it was on the list. */
+@JsExport
+fun getLastOpenedGroup(): String? = koin().get<GetLastOpenedGroup>()()
+
+/** Remembers the open group (null: none is), for the next launch to reopen. */
+@JsExport
+suspend fun setLastOpenedGroup(groupId: String?) {
+  koin().get<SetLastOpenedGroup>()(groupId)
+}
+
+/** Whether this device lists the group (it has a "me" there): only a listed group is reopened. */
+@JsExport
+suspend fun isGroupListed(groupId: String): Boolean = koin().get<IsGroupListed>()(groupId)
 
 @JsExport
 fun getThemePreference(): String = koin().get<GetThemePreference>()().name

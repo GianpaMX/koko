@@ -40,7 +40,7 @@ import { JoinGroupScreen } from './screens/JoinGroupScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { I18nProvider, useI18n } from './i18n';
 import type { LanguageSetting, NumberLocale, ThemePreference } from './types';
-import { useCloseForm, type RouteState } from './navigation';
+import { ReopenLastGroup, useCloseForm, useRememberOpenGroup, type RouteState } from './navigation';
 import {
   AppSettingsContext,
   readStoredLanguage,
@@ -178,6 +178,7 @@ function GroupsLayout() {
   const match = useMatch('/groups/:groupId/*');
   // New group and Settings have their own path; they say which group was open behind them.
   const groupId = match?.params.groupId ?? (location.state as RouteState | null)?.groupId ?? null;
+  useRememberOpenGroup(groupId);
   return (
     <>
       <GroupsScreen
@@ -414,6 +415,7 @@ export default function App() {
             }}
           >
             <BrowserRouter>
+              <ReopenLastGroup />
               <Box sx={{ height: '100dvh', width: '100vw', overflow: 'hidden', backgroundColor: C.background }}>
                 <Routes>
                   <Route element={<GroupsLayout />}>

@@ -7,6 +7,9 @@ import io.github.gianpamx.koko.domain.usecase.CreateGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
 import io.github.gianpamx.koko.domain.usecase.DeleteGroup
 import io.github.gianpamx.koko.domain.usecase.DeleteSettlement
+import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
+import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
 import io.github.gianpamx.koko.domain.usecase.GetExpenseForEdit
 import io.github.gianpamx.koko.domain.usecase.GetExpenseHistory
 import io.github.gianpamx.koko.domain.usecase.GetGroup
@@ -15,21 +18,21 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupExpenses
 import io.github.gianpamx.koko.domain.usecase.GetGroupForEdit
 import io.github.gianpamx.koko.domain.usecase.GetGroupHistory
 import io.github.gianpamx.koko.domain.usecase.GetGroupMembers
-import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
-import io.github.gianpamx.koko.domain.usecase.GetBalanceDetails
 import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
-import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
-import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
+import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
+import io.github.gianpamx.koko.domain.usecase.GetLastOpenedGroup
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
+import io.github.gianpamx.koko.domain.usecase.IsGroupListed
+import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.ObserveNumberLocale
 import io.github.gianpamx.koko.domain.usecase.ObserveThemePreference
-import io.github.gianpamx.koko.domain.usecase.JoinGroup
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.RemoveMember
 import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.domain.usecase.SetLastOpenedGroup
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
@@ -46,6 +49,9 @@ import org.koin.dsl.module
  */
 val domainModule = module {
   factoryOf(::GetDefaultCurrency)
+  factoryOf(::GetLastOpenedGroup)
+  factoryOf(::IsGroupListed)
+  factoryOf(::SetLastOpenedGroup)
   factoryOf(::SetDefaultCurrency)
   factoryOf(::GetThemePreference)
   factoryOf(::GetNumberLocale)

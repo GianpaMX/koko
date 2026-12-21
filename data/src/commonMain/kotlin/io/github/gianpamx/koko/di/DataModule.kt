@@ -13,6 +13,7 @@ import io.github.gianpamx.koko.data.FirestoreGroupRepository
 import io.github.gianpamx.koko.data.FirestoreIdGenerator
 import io.github.gianpamx.koko.data.FirestoreSettlementRepository
 import io.github.gianpamx.koko.data.SettingsAppSettingsRepository
+import io.github.gianpamx.koko.data.SettingsLastOpenedGroupRepository
 import io.github.gianpamx.koko.data.SettingsMeParticipantRepository
 import io.github.gianpamx.koko.data.firestore.FirestoreCollections
 import io.github.gianpamx.koko.data.firestore.FirestoreWrites
@@ -22,6 +23,7 @@ import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import io.github.gianpamx.koko.domain.repository.AuthRepository
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
+import io.github.gianpamx.koko.domain.repository.LastOpenedGroupRepository
 import io.github.gianpamx.koko.domain.repository.MeParticipantRepository
 import io.github.gianpamx.koko.domain.repository.SettlementRepository
 import io.github.gianpamx.koko.firebase.linkHostOrNull
@@ -43,6 +45,7 @@ val dataModule = module {
   single<Settings> { Settings() }
   single<MeParticipantRepository> { SettingsMeParticipantRepository(get()) }
   single<AppSettingsRepository> { SettingsAppSettingsRepository(get()) }
+  single<LastOpenedGroupRepository> { SettingsLastOpenedGroupRepository(get()) }
   single<Clock> { Clock.System }
   // Writes outlive the screen that started them, so saving doesn't wait for the server.
   single { FirestoreWrites(get()) }
