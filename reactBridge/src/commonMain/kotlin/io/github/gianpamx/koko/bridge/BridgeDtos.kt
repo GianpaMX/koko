@@ -258,17 +258,18 @@ fun Group.toDto() = GroupDto(
 
 fun GroupSummary.toDto() = GroupSummaryDto(group.toDto(), totalSpent.toDto(), syncStatus.toDto())
 
-fun Payer.toDto() = PayerDto(participantId, amount.toDto())
+fun Payer.toDto(currency: String) = PayerDto(participantId, MoneyDto(minorUnits, currency))
 
-fun Expense.toDto() = ExpenseDto(
+/** [currency] is its group's: an expense's amounts have none of their own. */
+fun Expense.toDto(currency: String) = ExpenseDto(
   id = id,
   groupId = groupId,
   name = name,
   icon = icon.name,
   date = date.toString(),
-  payers = payers.map { it.toDto() },
+  payers = payers.map { it.toDto(currency) },
   beneficiaryIds = beneficiaryIds,
-  total = total.toDto(),
+  total = MoneyDto(total, currency),
   syncStatus = syncStatus.toDto(),
 )
 
@@ -284,7 +285,7 @@ fun GroupBalances.toDto() = GroupBalancesDto(
   syncStatus = syncStatus.toDto(),
 )
 
-fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(), amount.toDto())
+fun BalanceExpense.toDto() = BalanceExpenseDto(expense.toDto(amount.currency), amount.toDto())
 
 fun BalancePayment.toDto() = BalancePaymentDto(settlementId, otherId, amount.toDto())
 
@@ -301,7 +302,7 @@ fun BalanceDetails.toDto() = BalanceDetailsDto(
 
 fun GroupReceipt.toDto() = GroupReceiptDto(
   group = group.toDto(),
-  expenses = expenses.map { it.toDto() },
+  expenses = expenses.map { it.toDto(group.currency) },
   total = total.toDto(),
   syncStatus = syncStatus.toDto(),
 )
@@ -312,9 +313,9 @@ fun GroupMember.toDto() = GroupMemberDto(member.toDto(), participant?.toDto())
 
 fun EditableGroup.toDto() = EditableGroupDto(group.toDto(), lockedParticipantIds.toList())
 
-fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto())
+fun EditableExpense.toDto() = EditableExpenseDto(group.toDto(), expense.toDto(group.currency))
 
-fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto())
+fun ExpenseDetails.toDto() = ExpenseDetailsDto(group.toDto(), expense.toDto(group.currency))
 
 fun GroupHistory.toDto() = GroupHistoryDto(items.map { it.toDto() }, hasMore, isUpToDate, isLate, isOlderThanHistory)
 
@@ -335,7 +336,9 @@ fun HistoryItem.toDto() = HistoryItemDto(
   recordedAt = entry.recordedAt?.toEpochMilliseconds(),
 )
 
-fun Settlement.toDto() = SettlementDto(id, groupId, fromId, toId, amount.toDto(), syncStatus.toDto())
+/** [currency] is its group's: a settlement's amount has none of its own. */
+fun Settlement.toDto(currency: String) =
+  SettlementDto(id, groupId, fromId, toId, MoneyDto(minorUnits, currency), syncStatus.toDto())
 
 @Serializable
 data class SettlementDto(

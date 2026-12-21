@@ -19,7 +19,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.GetExpenseDetails
@@ -65,7 +64,7 @@ class ExpenseDetailsViewModelTest {
     name = "Mezcal tasting",
     icon = ExpenseIcon.Drinks,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(140_000, "MXN")), Payer(sofia.id, Money(100_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 140_000), Payer(sofia.id, 100_000)),
     beneficiaryIds = listOf(ana.id, luis.id, sofia.id, diego.id),
   )
   private val groups = FakeGroupRepository(listOf(oaxaca))
@@ -137,7 +136,7 @@ class ExpenseDetailsViewModelTest {
   fun keepsPendingStatusAndSplitsRemainders() = runTest(dispatcher) {
     expenses.expenses.value = listOf(
       mezcal.copy(
-        payers = listOf(Payer(ana.id, Money(10_000, "MXN"))),
+        payers = listOf(Payer(ana.id, 10_000)),
         beneficiaryIds = listOf(ana.id, luis.id, sofia.id),
         syncStatus = io.github.gianpamx.koko.domain.entity.SyncStatus.Pending,
       ),
@@ -160,7 +159,7 @@ class ExpenseDetailsViewModelTest {
   fun leavesOutParticipantsThatHaveNotArrivedYet() = runTest(dispatcher) {
     expenses.expenses.value = listOf(
       mezcal.copy(
-        payers = listOf(Payer(ana.id, Money(10_000, "MXN")), Payer("new", Money(2_000, "MXN"))),
+        payers = listOf(Payer(ana.id, 10_000), Payer("new", 2_000)),
         beneficiaryIds = listOf(ana.id, "new"),
       ),
     )
@@ -175,7 +174,7 @@ class ExpenseDetailsViewModelTest {
   fun listsItsHistoryWithoutNamingIt() = runTest(dispatcher) {
     activity.entries.value = listOf(
       ActivityEntry(
-        "a", "uid", ana.id, ActivityEvent.expenseAdded(mezcal),
+        "a", "uid", ana.id, ActivityEvent.expenseAdded(oaxaca, mezcal),
         at = Instant.parse("2024-11-09T10:42:00Z"), recordedAt = null,
       ),
       ActivityEntry("b", "uid", ana.id, ActivityEvent.linkReset(), Instant.DISTANT_PAST, null),

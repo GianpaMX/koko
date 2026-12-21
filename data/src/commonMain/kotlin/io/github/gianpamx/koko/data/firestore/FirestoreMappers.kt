@@ -46,8 +46,7 @@ fun Expense.toDocument() = ExpenseDocument(
   name = name,
   icon = icon.name,
   date = date.toString(),
-  currency = total.currency,
-  payers = payers.map { PayerDocument(it.participantId, it.amount.minorUnits) },
+  payers = payers.map { PayerDocument(it.participantId, it.minorUnits) },
   beneficiaryIds = beneficiaryIds,
 )
 
@@ -55,8 +54,7 @@ fun Settlement.toDocument(createdAt: Long) = SettlementDocument(
   groupId = groupId,
   fromId = fromId,
   toId = toId,
-  amount = amount.minorUnits,
-  currency = amount.currency,
+  amount = minorUnits,
   createdAt = createdAt,
 )
 
@@ -156,7 +154,7 @@ fun ExpenseDocument.toExpense(id: String, syncStatus: SyncStatus = SyncStatus.Sy
   name = name,
   icon = ExpenseIcon.entries.firstOrNull { it.name == icon } ?: ExpenseIcon.Receipt,
   date = LocalDate.parse(date),
-  payers = payers.map { Payer(it.participantId, Money(it.amount, currency)) },
+  payers = payers.map { Payer(it.participantId, it.amount) },
   beneficiaryIds = beneficiaryIds,
   syncStatus = syncStatus,
 )
@@ -166,7 +164,7 @@ fun SettlementDocument.toSettlement(id: String, syncStatus: SyncStatus = SyncSta
   groupId = groupId,
   fromId = fromId,
   toId = toId,
-  amount = Money(amount, currency),
+  minorUnits = amount,
   syncStatus = syncStatus,
 )
 

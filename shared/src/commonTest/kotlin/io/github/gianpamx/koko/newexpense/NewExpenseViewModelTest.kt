@@ -12,7 +12,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
@@ -130,7 +129,7 @@ class NewExpenseViewModelTest {
 
     viewModel.onSave()
     advanceUntilIdle()
-    assertEquals(Money(1_250, "EUR"), expenses.expenses.value.single().total)
+    assertEquals(1_250, expenses.expenses.value.single().total)
   }
 
   @Test
@@ -279,7 +278,7 @@ class NewExpenseViewModelTest {
           name = "Mezcal",
           icon = ExpenseIcon.Drinks,
           date = LocalDate(2024, 11, 8),
-          payers = listOf(Payer("luis", Money(1_400, "EUR")), Payer("sofia", Money(1_050, "EUR"))),
+          payers = listOf(Payer("luis", 1_400), Payer("sofia", 1_050)),
           beneficiaryIds = listOf("ana", "sofia"),
         ),
       ),

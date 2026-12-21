@@ -20,7 +20,7 @@ class ActivityTest {
       name = "Supper",
       icon = ExpenseIcon.Restaurant,
       date = LocalDate(2024, 11, 10),
-      payers = listOf(Payer("ana", mxn(45_000))),
+      payers = listOf(Payer("ana", 45_000)),
       beneficiaryIds = listOf("ana", "sofia"),
     )
 
@@ -45,7 +45,7 @@ class ActivityTest {
         ActivityChange(ActivityChangeKind.Payer, "Ana López", fromAmount = mxn(40_000), toAmount = mxn(10_000)),
         ActivityChange(ActivityChangeKind.Payer, "Luis Méndez", fromAmount = mxn(0), toAmount = mxn(30_000)),
       ),
-      dinner.copy(payers = listOf(Payer("ana", mxn(10_000)), Payer("luis", mxn(30_000)))).changes(),
+      dinner.copy(payers = listOf(Payer("ana", 10_000), Payer("luis", 30_000))).changes(),
     )
   }
 

@@ -3,7 +3,6 @@ package io.github.gianpamx.koko.domain.usecase
 import io.github.gianpamx.koko.domain.FakeExpenseRepository
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import kotlinx.coroutines.flow.flowOf
@@ -20,7 +19,7 @@ class GetGroupExpensesTest {
     name = id,
     icon = ExpenseIcon.Receipt,
     date = LocalDate(2024, 11, day),
-    payers = listOf(Payer("ana", Money(100, "MXN"))),
+    payers = listOf(Payer("ana", 100)),
     beneficiaryIds = listOf("ana"),
   )
 

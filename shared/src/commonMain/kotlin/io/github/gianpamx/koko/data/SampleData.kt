@@ -74,9 +74,12 @@ internal val SampleGroups = listOf(
   ),
 )
 
-private fun mxn(pesos: Long, centavos: Long = 0) = Money(pesos * 100 + centavos, "MXN")
+private fun mxn(pesos: Long, centavos: Long = 0) = pesos * 100 + centavos
 
-private fun eur(euros: Long, cents: Long = 0) = Money(euros * 100 + cents, "EUR")
+private fun eur(euros: Long, cents: Long = 0) = euros * 100 + cents
+
+/** An amount in the history, which keeps the currency it was in. */
+private fun pesos(pesos: Long) = Money(mxn(pesos), "MXN")
 
 private val Everyone = listOf("ana", "luis", "sofia", "diego")
 
@@ -199,14 +202,14 @@ private val SampleDinnerHistory = listOf(
     ActivityEvent(
       ActivityType.ExpenseChanged, "dinner", "Dinner",
       changes = listOf(
-        ActivityChange(ActivityChangeKind.Total, fromAmount = mxn(400), toAmount = mxn(450)),
+        ActivityChange(ActivityChangeKind.Total, fromAmount = pesos(400), toAmount = pesos(450)),
         ActivityChange(ActivityChangeKind.SplitAdded, "Luis Méndez"),
       ),
     ),
   ),
   activity(
     "h2", Ana, "2024-11-08T21:03:00Z", "2024-11-08T21:03:01Z",
-    ActivityEvent(ActivityType.ExpenseAdded, "dinner", "Dinner", mxn(400)),
+    ActivityEvent(ActivityType.ExpenseAdded, "dinner", "Dinner", pesos(400)),
   ),
 )
 
@@ -214,12 +217,12 @@ internal val SampleHistory = listOf(
   SampleDinnerHistory.first(),
   activity(
     "h3", Luis, "2024-11-08T19:15:00Z", "2024-11-09T09:30:00Z",
-    ActivityEvent(ActivityType.ExpenseDeleted, "taxi", "Taxi", mxn(120)),
+    ActivityEvent(ActivityType.ExpenseDeleted, "taxi", "Taxi", pesos(120)),
   ),
   SampleDinnerHistory.last(),
   activity(
     "h4", Sofia, "2024-11-08T20:10:00Z", "2024-11-08T20:10:00Z",
-    ActivityEvent(ActivityType.PaymentRecorded, amount = mxn(500), from = "Ana López", to = "Diego Paredes"),
+    ActivityEvent(ActivityType.PaymentRecorded, amount = pesos(500), from = "Ana López", to = "Diego Paredes"),
   ),
   activity("h5", null, "2024-11-07T18:02:00Z", "2024-11-07T18:02:00Z", ActivityEvent.joined()),
 ).map { SampleHistoryMapper.toHistoryEntry(it) }

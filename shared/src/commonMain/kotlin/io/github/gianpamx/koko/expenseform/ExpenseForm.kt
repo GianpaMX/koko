@@ -165,7 +165,7 @@ internal data class ExpenseForm(
       name = expense.name,
       date = expense.date,
       payers = expense.payers.mapIndexed { index, payer ->
-        FormPayer(index + 1, payer.participantId, formatAmountInput(payer.amount.minorUnits, decimalMark))
+        FormPayer(index + 1, payer.participantId, formatAmountInput(payer.minorUnits, decimalMark))
       },
       checkedIds = expense.beneficiaryIds.toSet(),
       decimalMark = decimalMark,

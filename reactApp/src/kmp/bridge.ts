@@ -44,7 +44,7 @@ interface RawBridge {
   createExpense(inputJson: string): Promise<string>;
   updateExpense(groupId: string, expenseId: string, inputJson: string): Promise<string>;
   deleteExpense(groupId: string, expenseId: string): Promise<void>;
-  recordSettlement(groupId: string, fromId: string, toId: string, minorUnits: number, currency: string): Promise<string>;
+  recordSettlement(groupId: string, fromId: string, toId: string, minorUnits: number): Promise<string>;
   deleteSettlement(groupId: string, settlementId: string): Promise<void>;
   setMeParticipant(groupId: string, participantId: string): Promise<void>;
   addMeParticipant(groupId: string, name: string): Promise<string>;
@@ -149,14 +149,9 @@ export function deleteExpense(groupId: string, expenseId: string): Promise<void>
   return raw.deleteExpense(groupId, expenseId);
 }
 
-export async function recordSettlement(
-  groupId: string,
-  fromId: string,
-  toId: string,
-  minorUnits: number,
-  currency: string,
-): Promise<Settlement> {
-  return JSON.parse(await raw.recordSettlement(groupId, fromId, toId, minorUnits, currency));
+/** [minorUnits] are of the group's currency. */
+export async function recordSettlement(groupId: string, fromId: string, toId: string, minorUnits: number): Promise<Settlement> {
+  return JSON.parse(await raw.recordSettlement(groupId, fromId, toId, minorUnits));
 }
 
 export function deleteSettlement(groupId: string, settlementId: string): Promise<void> {

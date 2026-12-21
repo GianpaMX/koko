@@ -15,7 +15,7 @@ class CreateExpense(
   suspend operator fun invoke(draft: ExpenseDraft): Expense {
     val group = requireNotNull(groupRepository.getGroup(draft.groupId)) { "No such group" }
     val expense = group.buildExpense(idGenerator.newId(), draft)
-    expenseRepository.createExpense(expense, ActivityEvent.expenseAdded(expense))
+    expenseRepository.createExpense(expense, ActivityEvent.expenseAdded(group, expense))
     return expense
   }
 }

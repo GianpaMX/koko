@@ -8,7 +8,6 @@ import io.github.gianpamx.koko.domain.IdGenerator
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.testExpense
@@ -84,7 +83,7 @@ class UpdateGroupTest {
 
   @Test
   fun rejectsRemovingAParticipantWhoSettledUp() = runTest {
-    settlements.settlements.value = listOf(Settlement("s", "trip", ana.id, luis.id, Money(500, "MXN")))
+    settlements.settlements.value = listOf(Settlement("s", "trip", ana.id, luis.id, 500))
 
     assertFailsWith<IllegalArgumentException> {
       updateGroup(valid.copy(participants = valid.participants.take(1), meIndex = 0))

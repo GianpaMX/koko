@@ -10,7 +10,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.DeleteExpense
@@ -53,10 +52,10 @@ class EditExpenseViewModelTest {
     name = "Mezcal tasting",
     icon = ExpenseIcon.Drinks,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(140_000, "MXN")), Payer(sofia.id, Money(100_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 140_000), Payer(sofia.id, 100_000)),
     beneficiaryIds = listOf(ana.id, luis.id, sofia.id, diego.id),
   )
-  private val gas = mezcal.copy(id = "gas", name = "Gas", payers = listOf(Payer(luis.id, Money(120_000, "MXN"))))
+  private val gas = mezcal.copy(id = "gas", name = "Gas", payers = listOf(Payer(luis.id, 120_000)))
   private val groups = FakeGroupRepository(listOf(oaxaca))
   private val expenses = FakeExpenseRepository(listOf(mezcal, gas))
 
@@ -71,7 +70,7 @@ class EditExpenseViewModelTest {
     expenseId,
     GetExpenseForEdit(groups, expenses),
     UpdateExpense(groups, expenses),
-    DeleteExpense(expenses),
+    DeleteExpense(groups, expenses),
     CurrencyRepository(),
     DecimalMark { decimalMark },
     TestAppDispatchers(dispatcher),
@@ -87,7 +86,7 @@ class EditExpenseViewModelTest {
       mezcal.id,
       GetExpenseForEdit(groups, expenses),
       UpdateExpense(groups, expenses),
-      DeleteExpense(expenses),
+      DeleteExpense(groups, expenses),
       CurrencyRepository(),
       DecimalMark { '.' },
       TestAppDispatchers(dispatcher),
@@ -142,7 +141,7 @@ class EditExpenseViewModelTest {
 
     val expected = mezcal.copy(
       name = "Mezcal and snacks",
-      payers = listOf(Payer(ana.id, Money(140_000, "MXN")), Payer(sofia.id, Money(120_000, "MXN"))),
+      payers = listOf(Payer(ana.id, 140_000), Payer(sofia.id, 120_000)),
       beneficiaryIds = listOf(ana.id, luis.id, sofia.id),
     )
     assertEquals(listOf(expected, gas), expenses.expenses.value)

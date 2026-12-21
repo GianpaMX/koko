@@ -6,6 +6,7 @@ import io.github.gianpamx.koko.domain.entity.GroupSummary
 import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.entity.balances
+import io.github.gianpamx.koko.domain.entity.money
 import io.github.gianpamx.koko.domain.entity.settleUp
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -59,7 +60,7 @@ class GetGroupBalances(
     ) { found, expenses, settlements ->
       found ?: return@combine null
       val balances = found.balances(expenses, settlements)
-      val recorded = settlements.map { SettleUpItem(it.fromId, it.toId, it.amount, it.id) }
+      val recorded = settlements.map { SettleUpItem(it.fromId, it.toId, found.money(it.minorUnits), it.id) }
       val suggested = balances.settleUp().map { SettleUpItem(it.fromId, it.toId, it.amount, null) }
       val order = found.participants.withIndex().associate { (index, participant) -> participant.id to index }
       // A stable sort: two settlements between the same people stay in the order they were recorded.

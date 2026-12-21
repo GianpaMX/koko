@@ -28,7 +28,7 @@ class GetGroupSummariesTest {
     val expenses = FakeExpenseRepository(
       listOf(
         testExpense("b1", "b", 1_000),
-        testExpense("a1", "a", 250, currency = "EUR"),
+        testExpense("a1", "a", 250),
         testExpense("b2", "b", 500),
       ),
     )
@@ -53,7 +53,7 @@ class GetGroupSummariesTest {
       listOf(testExpense("a1", "a", 100).copy(syncStatus = SyncStatus.Pending), testExpense("b1", "b", 100)),
     )
     val settlements = FakeSettlementRepository(
-      listOf(Settlement("s", "c", ana.id, luis.id, Money(50, "MXN"), SyncStatus.Pending)),
+      listOf(Settlement("s", "c", ana.id, luis.id, 50, SyncStatus.Pending)),
     )
 
     val summaries = GetGroupSummaries(groups, expenses, settlements)().first()
@@ -74,5 +74,18 @@ class GetGroupSummariesTest {
     expenses.expenses.value = listOf(testExpense("a1", "a", 700))
 
     assertEquals(Money(700, "MXN"), getGroupSummaries().first().single().totalSpent)
+  }
+
+  @Test
+  fun aNewCurrencyRelabelsWhatWasSpent() = runTest {
+    val groups = FakeGroupRepository(listOf(group("a")))
+    val expenses = FakeExpenseRepository(listOf(testExpense("a1", "a", 700)))
+    val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
+    val settlements = FakeSettlementRepository(listOf(Settlement("s", "a", ana.id, luis.id, 50)))
+    val getGroupSummaries = GetGroupSummaries(groups, expenses, settlements)
+
+    groups.groups.value = listOf(group("a", "USD"))
+
+    assertEquals(GroupSummary(group("a", "USD"), Money(700, "USD")), getGroupSummaries().first().single())
   }
 }

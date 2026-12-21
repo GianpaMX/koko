@@ -7,7 +7,6 @@ import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.entity.AvatarColor
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.testExpense
@@ -33,7 +32,7 @@ class GetGroupForEditTest {
     ),
   )
   private val settlements = FakeSettlementRepository(
-    listOf(Settlement("paid", "other", diego.id, sofia.id, Money(500, "MXN"))),
+    listOf(Settlement("paid", "other", diego.id, sofia.id, 500)),
   )
   private val getGroupForEdit = GetGroupForEdit(groups, expenses, settlements)
 
@@ -44,7 +43,7 @@ class GetGroupForEditTest {
 
   @Test
   fun alsoLocksEveryoneWhoSettledUpInTheGroup() = runTest {
-    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN"))
+    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, 500)
 
     assertEquals(EditableGroup(group, setOf(ana.id, luis.id, sofia.id, diego.id)), getGroupForEdit("trip"))
   }
@@ -57,7 +56,7 @@ class GetGroupForEditTest {
   @Test
   fun deleteGroupForgetsItsMeAndLeavesIt() = runTest {
     val me = FakeMeParticipantRepository(mapOf("trip" to ana.id, "other" to sofia.id))
-    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, Money(500, "MXN"))
+    settlements.settlements.value += Settlement("s", "trip", sofia.id, diego.id, 500)
 
     DeleteGroup(groups, me)("trip")
 

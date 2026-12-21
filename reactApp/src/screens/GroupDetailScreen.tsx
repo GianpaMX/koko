@@ -677,7 +677,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
     const item = balances.settleUp[index];
     if (!item || item.isSettled) return;
     try {
-      await recordSettlement(groupId, item.fromId, item.toId, item.amount.minorUnits, item.amount.currency);
+      await recordSettlement(groupId, item.fromId, item.toId, item.amount.minorUnits);
     } catch (error) {
       console.error('Could not record settlement', error);
       setMessage(t('error_generic'));

@@ -8,7 +8,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import kotlinx.coroutines.test.runTest
@@ -47,7 +46,7 @@ class CreateExpenseTest {
       name = "Mezcal tasting",
       icon = ExpenseIcon.Drinks,
       date = date,
-      payers = listOf(Payer(sofia.id, Money(100_000, "EUR")), Payer(ana.id, Money(140_000, "EUR"))),
+      payers = listOf(Payer(sofia.id, 100_000), Payer(ana.id, 140_000)),
       beneficiaryIds = listOf(ana.id, sofia.id),
     )
     assertEquals(expected, expense)

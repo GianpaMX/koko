@@ -3,7 +3,6 @@ package io.github.gianpamx.koko.domain.usecase
 import io.github.gianpamx.koko.domain.FakeGroupRepository
 import io.github.gianpamx.koko.domain.FakeSettlementRepository
 import io.github.gianpamx.koko.domain.IdGenerator
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.oaxaca
 import kotlinx.coroutines.test.runTest
@@ -19,15 +18,15 @@ class RecordSettlementTest {
 
   @Test
   fun storesThePayment() = runTest {
-    val settlement = recordSettlement(oaxaca.id, "ana", "diego", Money(161_500, "MXN"))
+    val settlement = recordSettlement(oaxaca.id, "ana", "diego", 161_500)
 
-    assertEquals(Settlement("s1", oaxaca.id, "ana", "diego", Money(161_500, "MXN")), settlement)
+    assertEquals(Settlement("s1", oaxaca.id, "ana", "diego", 161_500), settlement)
     assertEquals(listOf(settlement), settlements.settlements.value)
   }
 
   @Test
   fun deleteSettlementForgetsIt() = runTest {
-    recordSettlement(oaxaca.id, "ana", "diego", Money(161_500, "MXN"))
+    recordSettlement(oaxaca.id, "ana", "diego", 161_500)
 
     DeleteSettlement(groups, settlements)(oaxaca.id, "s1")
 
@@ -36,12 +35,11 @@ class RecordSettlementTest {
 
   @Test
   fun rejectsWhatIsNotAPaymentBetweenTwoParticipants() = runTest {
-    val mxn = Money(100, "MXN")
-    assertFailsWith<IllegalArgumentException> { recordSettlement("nope", "ana", "diego", mxn) }
-    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "stranger", mxn) }
-    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "ana", mxn) }
-    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "diego", Money(0, "MXN")) }
-    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "diego", Money(100, "EUR")) }
+    val amount = 100L
+    assertFailsWith<IllegalArgumentException> { recordSettlement("nope", "ana", "diego", amount) }
+    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "stranger", amount) }
+    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "ana", amount) }
+    assertFailsWith<IllegalArgumentException> { recordSettlement(oaxaca.id, "ana", "diego", 0) }
     assertTrue(settlements.settlements.value.isEmpty())
   }
 }

@@ -23,15 +23,16 @@ enum class ExpenseIcon {
   Sports,
 }
 
-/** Someone who paid [amount] towards an expense. */
-data class Payer(val participantId: String, val amount: Money)
+/** Someone who paid [minorUnits] (of the group's currency) towards an expense. */
+data class Payer(val participantId: String, val minorUnits: Long)
 
-/** What [participantId]'s part of an expense costs them. */
-data class Share(val participantId: String, val amount: Money)
+/** What [participantId]'s part of an expense costs them, in minor units of the group's currency. */
+data class Share(val participantId: String, val minorUnits: Long)
 
 /**
  * Something paid for in a group. Its [total] is what the [payers] put in, split equally between
- * the [beneficiaryIds]. Every amount is in the group's currency.
+ * the [beneficiaryIds]. Amounts are minor units with no currency of their own: they're in the
+ * group's, whatever it is now ([Group.money]), so changing it relabels them without converting.
  */
 data class Expense(
   val id: String,
@@ -49,11 +50,12 @@ data class Expense(
     require(beneficiaryIds.isNotEmpty()) { "An expense needs someone to split it between" }
   }
 
-  val total: Money get() = payers.map { it.amount }.reduce(Money::plus)
+  /** In minor units of the group's currency. */
+  val total: Long get() = payers.sumOf { it.minorUnits }
 
   /** The [total] split equally between the [beneficiaryIds], in their order; they add up exactly to it. */
   val shares: List<Share>
-    get() = beneficiaryIds.zip(total.splitEqually(beneficiaryIds.size)) { id, amount -> Share(id, amount) }
+    get() = beneficiaryIds.zip(splitEqually(total, beneficiaryIds.size)) { id, amount -> Share(id, amount) }
 
   /** Everyone who paid for or shares in it. */
   val participantIds: Set<String> get() = payers.map { it.participantId }.toSet() + beneficiaryIds

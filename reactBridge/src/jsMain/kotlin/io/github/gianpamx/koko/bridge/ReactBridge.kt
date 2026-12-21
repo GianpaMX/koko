@@ -4,12 +4,12 @@ package io.github.gianpamx.koko.bridge
 
 import io.github.gianpamx.koko.di.dataModule
 import io.github.gianpamx.koko.di.domainModule
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
 import io.github.gianpamx.koko.domain.entity.formatAmountInput as formatAmountInputRule
 import io.github.gianpamx.koko.domain.entity.initialsOf as initialsOfRule
 import io.github.gianpamx.koko.domain.entity.parseMinorUnits as parseMinorUnitsRule
+import io.github.gianpamx.koko.domain.entity.splitEqually as splitEquallyRule
 import io.github.gianpamx.koko.domain.usecase.AddMeParticipant
 import io.github.gianpamx.koko.domain.usecase.CreateExpense
 import io.github.gianpamx.koko.domain.usecase.CreateGroup
@@ -56,7 +56,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -146,13 +150,15 @@ suspend fun deleteGroup(groupId: String) {
 @JsExport
 suspend fun createExpense(inputJson: String): String {
   val input = json.decodeFromString<ExpenseDraftInput>(inputJson)
-  return json.encodeToString(koin().get<CreateExpense>()(input.toDomain()).toDto())
+  val expense = koin().get<CreateExpense>()(input.toDomain())
+  return json.encodeToString(expense.toDto(currencyOf(expense.groupId)))
 }
 
 @JsExport
 suspend fun updateExpense(groupId: String, expenseId: String, inputJson: String): String {
   val input = json.decodeFromString<ExpenseDraftInput>(inputJson)
-  return json.encodeToString(koin().get<UpdateExpense>()(groupId, expenseId, input.toDomain()).toDto())
+  val expense = koin().get<UpdateExpense>()(groupId, expenseId, input.toDomain())
+  return json.encodeToString(expense.toDto(currencyOf(groupId)))
 }
 
 @JsExport
@@ -161,10 +167,14 @@ suspend fun deleteExpense(groupId: String, expenseId: String) {
 }
 
 @JsExport
-suspend fun recordSettlement(groupId: String, fromId: String, toId: String, minorUnits: Double, currency: String): String =
+suspend fun recordSettlement(groupId: String, fromId: String, toId: String, minorUnits: Double): String =
   json.encodeToString(
-    koin().get<RecordSettlement>()(groupId, fromId, toId, Money(minorUnits.toLong(), currency)).toDto(),
+    koin().get<RecordSettlement>()(groupId, fromId, toId, minorUnits.toLong()).toDto(currencyOf(groupId)),
   )
+
+/** The currency group [groupId]'s amounts are in; they have none of their own. */
+private suspend fun currencyOf(groupId: String): String =
+  requireNotNull(koin().get<GetGroup>()(groupId)) { "No group $groupId" }.currency
 
 @JsExport
 suspend fun deleteSettlement(groupId: String, settlementId: String) {
@@ -241,10 +251,10 @@ suspend fun setNumberLocale(key: String) {
 
 // ---- Rules the forms apply as the user types ----
 
-/** Equal shares of [minorUnits], in order; see [Money.splitEqually]. */
+/** Equal shares of [minorUnits], in order; see [splitEquallyRule]. */
 @JsExport
 fun splitEqually(minorUnits: Double, parts: Int): Array<Double> =
-  Money(minorUnits.toLong(), "").splitEqually(parts).map { it.minorUnits.toDouble() }.toTypedArray()
+  splitEquallyRule(minorUnits.toLong(), parts).map { it.toDouble() }.toTypedArray()
 
 @JsExport
 fun initialsOf(name: String): String = initialsOfRule(name)
@@ -294,8 +304,12 @@ fun observeGroupSummary(groupId: String, onData: (String) -> Unit, onError: (Str
 @JsExport
 fun observeGroupExpenses(groupId: String, onData: (String) -> Unit, onError: (String) -> Unit): Subscription =
   subscribe(
-    koin().get<GetGroupExpenses>().invoke(groupId),
-    { json.encodeToString(it.map { expense -> expense.toDto() }) },
+    // With the group's currency, which the amounts are in: from the group, as it changes.
+    combine(
+      koin().get<GetGroupExpenses>().invoke(groupId),
+      koin().get<GetGroupSummary>().invoke(groupId).map { it?.group?.currency }.filterNotNull().distinctUntilChanged(),
+    ) { expenses, currency -> expenses.map { it.toDto(currency) } },
+    { json.encodeToString(it) },
     onData,
     onError,
   )

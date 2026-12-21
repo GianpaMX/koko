@@ -10,7 +10,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
@@ -47,7 +46,7 @@ class GroupReceiptViewModelTest {
     name = "Dinner",
     icon = ExpenseIcon.Restaurant,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(40_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 40_000)),
     beneficiaryIds = listOf(ana.id, luis.id),
   )
   private val groups = FakeGroupRepository(listOf(oaxaca))
@@ -97,7 +96,7 @@ class GroupReceiptViewModelTest {
   fun followsChangesAndLeavesOutWhoIsMissing() = runTest(dispatcher) {
     val viewModel = viewModel()
     advanceUntilIdle()
-    val payers = listOf(Payer("joining", Money(30_000, "MXN")), Payer(luis.id, Money(30_000, "MXN")))
+    val payers = listOf(Payer("joining", 30_000), Payer(luis.id, 30_000))
     expenses.expenses.value = listOf(dinner.copy(payers = payers, beneficiaryIds = listOf("joining", luis.id), syncStatus = SyncStatus.Pending))
     advanceUntilIdle()
 

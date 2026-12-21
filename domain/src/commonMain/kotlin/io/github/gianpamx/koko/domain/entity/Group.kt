@@ -17,7 +17,10 @@ data class Group(
   val name: String,
   val description: String,
   val icon: GroupIcon,
-  /** ISO 4217 code, e.g. "MXN". Every expense in the group uses it. */
+  /**
+   * ISO 4217 code, e.g. "MXN". Every amount in the group is in it: expenses and settlements only
+   * hold minor units, so a new currency relabels them all (nothing is converted).
+   */
   val currency: String,
   val participants: List<Participant>,
   /**
@@ -36,6 +39,9 @@ data class Group(
   val inviteToken: String = "",
 )
 
+/** [minorUnits] of an expense or settlement of this group, in its currency. */
+fun Group.money(minorUnits: Long) = Money(minorUnits, currency)
+
 /** A group together with what has been spent in it so far. */
 data class GroupSummary(
   val group: Group,
@@ -48,7 +54,7 @@ data class GroupSummary(
     fun of(group: Group, expenses: List<Expense>, settlements: List<Settlement> = emptyList()) =
       GroupSummary(
         group = group,
-        totalSpent = expenses.map { it.total }.sum(group.currency),
+        totalSpent = group.money(expenses.sumOf { it.total }),
         syncStatus = (listOf(group.syncStatus) + expenses.map { it.syncStatus } + settlements.map { it.syncStatus }).combined(),
       )
   }

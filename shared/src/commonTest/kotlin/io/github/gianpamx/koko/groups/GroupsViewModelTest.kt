@@ -94,7 +94,7 @@ class GroupsViewModelTest {
     expenseRepository.expenses.value = listOf(
       testExpense("rent", "flat", 3_000_000),
       testExpense("groceries", "flat", 821_550),
-      testExpense("flights", "berlin", 128_440, payerId = luis.id, currency = "EUR"),
+      testExpense("flights", "berlin", 128_440, payerId = luis.id)
     )
 
     val viewModel = viewModel()

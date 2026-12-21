@@ -12,7 +12,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
@@ -92,7 +91,7 @@ class GroupDetailViewModelTest {
   private fun expense(
     id: String,
     day: Int,
-    payers: List<Payer> = listOf(Payer(ana.id, Money(10_000, "EUR"))),
+    payers: List<Payer> = listOf(Payer(ana.id, 10_000)),
     beneficiaryIds: List<String> = listOf(ana.id, luis.id),
     groupId: String = trip.id,
   ) = Expense(id, groupId, "Expense $id", ExpenseIcon.Drinks, LocalDate(2024, 11, day), payers, beneficiaryIds)
@@ -123,7 +122,7 @@ class GroupDetailViewModelTest {
       expense(
         id = "old",
         day = 7,
-        payers = listOf(Payer(ana.id, Money(140_000, "EUR")), Payer(luis.id, Money(100_000, "EUR"))),
+        payers = listOf(Payer(ana.id, 140_000), Payer(luis.id, 100_000)),
       ),
       expense(id = "new", day = 9, beneficiaryIds = listOf(ana.id)),
       expense(id = "elsewhere", day = 8, groupId = "other"),
@@ -181,8 +180,8 @@ class GroupDetailViewModelTest {
   @Test
   fun mapsTheGroupToTheHeaderWithTheSumOfItsExpenses() = runTest(dispatcher) {
     expenseRepository.expenses.value = listOf(
-      expense(id = "a", day = 7, payers = listOf(Payer(ana.id, Money(1_000_000, "EUR")))),
-      expense(id = "b", day = 8, payers = listOf(Payer(luis.id, Money(174_000, "EUR")))),
+      expense(id = "a", day = 7, payers = listOf(Payer(ana.id, 1_000_000))),
+      expense(id = "b", day = 8, payers = listOf(Payer(luis.id, 174_000))),
       expense(id = "elsewhere", day = 8, groupId = "other"),
     )
 
@@ -253,7 +252,7 @@ class GroupDetailViewModelTest {
     repository.groups.value = listOf(trip.copy(participants = listOf(ana, luis, sofia)))
     expenseRepository.expenses.value = listOf(
       expense(id = "a", day = 7),
-      expense(id = "b", day = 8, payers = listOf(Payer(luis.id, Money(2_000, "EUR"))), beneficiaryIds = listOf(luis.id, sofia.id)),
+      expense(id = "b", day = 8, payers = listOf(Payer(luis.id, 2_000)), beneficiaryIds = listOf(luis.id, sofia.id)),
     )
     return loaded()
   }
@@ -291,7 +290,7 @@ class GroupDetailViewModelTest {
     viewModel.onMarkPaid(0)
     advanceUntilIdle()
 
-    assertEquals(listOf(Settlement("s0", trip.id, luis.id, ana.id, Money(4_000, "EUR"))), settlementRepository.settlements.value)
+    assertEquals(listOf(Settlement("s0", trip.id, luis.id, ana.id, 4_000)), settlementRepository.settlements.value)
     val state = viewModel.state.value
     assertEquals(listOf(true, false), state.settleUp.map { it.isSettled })
     assertEquals(1, state.settledCount)

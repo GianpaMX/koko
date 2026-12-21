@@ -7,7 +7,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import kotlinx.coroutines.flow.first
@@ -27,7 +26,7 @@ class GetExpenseDetailsTest {
     name = "Dinner",
     icon = ExpenseIcon.Restaurant,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(10_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 10_000)),
     beneficiaryIds = listOf(ana.id, luis.id),
   )
   private val groups = FakeGroupRepository(listOf(trip))

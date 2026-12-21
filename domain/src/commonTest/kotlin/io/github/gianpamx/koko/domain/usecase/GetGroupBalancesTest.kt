@@ -44,7 +44,7 @@ class GetGroupBalancesTest {
 
   @Test
   fun aRecordedSettlementKeepsItsPlaceInTheList() = runTest {
-    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500))
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", 85_500)
 
     assertEquals(
       listOf(
@@ -62,7 +62,7 @@ class GetGroupBalancesTest {
     assertEquals(mxn(1_174_000), before.total)
     assertEquals(SyncStatus.Synced, before.syncStatus)
 
-    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", mxn(85_500), SyncStatus.Pending)
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", 85_500, SyncStatus.Pending)
     val after = getGroupBalances(oaxaca.id).first()!!
     assertEquals(mxn(1_174_000), after.total)
     assertEquals(SyncStatus.Pending, after.syncStatus)
@@ -75,8 +75,8 @@ class GetGroupBalancesTest {
       getGroupBalances(oaxaca.id).toList(emitted)
     }
 
-    settlements.settlements.value += Settlement("other", "other", "ana", "diego", mxn(100)) // Another group.
-    settlements.settlements.value += Settlement("s1", oaxaca.id, "ana", "diego", mxn(161_500))
+    settlements.settlements.value += Settlement("other", "other", "ana", "diego", 100) // Another group.
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "ana", "diego", 161_500)
     expenses.expenses.value = expenses.expenses.value.filterNot { it.id == "airbnb" }
     groups.deleteGroup(oaxaca.id)
 
@@ -98,5 +98,17 @@ class GetGroupBalancesTest {
   @Test
   fun emitsNullForAnUnknownGroup() = runTest {
     assertNull(getGroupBalances("nope").first())
+  }
+
+  @Test
+  fun aNewCurrencyRelabelsEveryAmount() = runTest {
+    settlements.settlements.value += Settlement("s1", oaxaca.id, "luis", "diego", 85_500)
+    groups.groups.value = listOf(oaxaca.copy(currency = "USD"))
+
+    val balances = getGroupBalances(oaxaca.id).first()!!
+
+    assertEquals(setOf("USD"), balances.balances.flatMap { listOf(it.paid, it.spent, it.net) }.map { it.currency }.toSet())
+    assertEquals(setOf("USD"), balances.settleUp.map { it.amount.currency }.toSet())
+    assertEquals("USD", balances.total.currency)
   }
 }

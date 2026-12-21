@@ -11,7 +11,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
@@ -48,7 +47,7 @@ class BalancesReceiptViewModelTest {
     name = "Dinner",
     icon = ExpenseIcon.Restaurant,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(40_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 40_000)),
     beneficiaryIds = listOf(ana.id, luis.id),
   )
   private val groups = FakeGroupRepository(listOf(oaxaca))
@@ -71,7 +70,7 @@ class BalancesReceiptViewModelTest {
   private fun mxn(minorUnits: Long) = MoneyAmount(minorUnits, "MXN", Res.string.currency_symbol_mxn)
 
   private fun payment(minorUnits: Long, syncStatus: SyncStatus = SyncStatus.Synced) =
-    Settlement("s1", oaxaca.id, luis.id, ana.id, Money(minorUnits, "MXN"), syncStatus)
+    Settlement("s1", oaxaca.id, luis.id, ana.id, minorUnits, syncStatus)
 
   @Test
   fun mapsWhatTheReceiptShows() = runTest(dispatcher) {

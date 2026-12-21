@@ -55,8 +55,8 @@ class GetGroupHistoryTest {
   @Test
   fun knowsWhichExpensesAreStillThereAndWhetherThereIsMore() = runTest {
     activity.entries.value = listOf(
-      entry("a", ActivityEvent.expenseAdded(dinner), "ana"),
-      entry("b", ActivityEvent.expenseDeleted(dinner.copy(id = "gone")), "ana"),
+      entry("a", ActivityEvent.expenseAdded(oaxaca, dinner), "ana"),
+      entry("b", ActivityEvent.expenseDeleted(oaxaca, dinner.copy(id = "gone")), "ana"),
       entry("c", ActivityEvent.linkReset(), "ana"),
     )
 

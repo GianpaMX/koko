@@ -76,8 +76,9 @@ data class ParticipantDocument(
 )
 
 /**
- * An expense, in its group's [FirestoreCollections.Expenses]. Amounts are minor units of [currency].
- * [groupId] repeats the path's group; the rules check that they match.
+ * An expense, in its group's [FirestoreCollections.Expenses]. Amounts are minor units of the group's
+ * currency, whatever it is now. [groupId] repeats the path's group; the rules check that they match.
+ * Documents from before this have a `currency` too, which is ignored.
  */
 @Serializable
 data class ExpenseDocument(
@@ -87,7 +88,6 @@ data class ExpenseDocument(
   val icon: String = "",
   /** ISO 8601 calendar date, e.g. "2024-11-08". */
   val date: String = "",
-  val currency: String = "",
   val payers: List<PayerDocument> = emptyList(),
   /** Ids in [FirestoreCollections.Participants], in the group's order. */
   val beneficiaryIds: List<String> = emptyList(),
@@ -102,7 +102,8 @@ data class PayerDocument(
 
 /**
  * A settlement, in its group's [FirestoreCollections.Settlements]: [fromId] paid [toId] [amount] minor
- * units. [groupId] repeats the path's group; the rules check that they match.
+ * units of the group's currency, whatever it is now. [groupId] repeats the path's group; the rules
+ * check that they match. Documents from before this have a `currency` too, which is ignored.
  */
 @Serializable
 data class SettlementDocument(
@@ -110,7 +111,6 @@ data class SettlementDocument(
   val fromId: String = "",
   val toId: String = "",
   val amount: Long = 0,
-  val currency: String = "",
   /** When it was recorded, in epoch milliseconds. A group's settlements are listed in this order. */
   val createdAt: Long = 0,
 )

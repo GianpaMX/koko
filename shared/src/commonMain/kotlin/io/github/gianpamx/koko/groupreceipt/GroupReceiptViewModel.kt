@@ -8,6 +8,7 @@ import io.github.gianpamx.koko.designsystem.component.MoneyAmount
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
 import io.github.gianpamx.koko.domain.usecase.GroupReceipt
+import io.github.gianpamx.koko.domain.entity.money
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.toMoneyAmount
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,7 +88,7 @@ internal fun GroupReceipt.toDetails(currencies: CurrencyRepository): GroupReceip
         payers = expense.payers.mapNotNull { initials[it.participantId] },
         beneficiaries = expense.beneficiaryIds.mapNotNull { initials[it] },
         isForEveryone = expense.beneficiaryIds.containsAll(initials.keys),
-        amount = expense.total.toMoneyAmount(symbol),
+        amount = group.money(expense.total).toMoneyAmount(symbol),
       )
     },
     total = total.toMoneyAmount(symbol),

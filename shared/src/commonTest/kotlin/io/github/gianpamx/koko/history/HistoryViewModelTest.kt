@@ -21,7 +21,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.GetGroupHistory
@@ -59,7 +58,7 @@ class HistoryViewModelTest {
   private val oaxaca = Group("oaxaca", "Oaxaca", "", GroupIcon.Landscape, "MXN", listOf(ana), ana.id)
   private val taxi = Expense(
     "taxi", oaxaca.id, "Taxi", ExpenseIcon.Travel, LocalDate(2024, 11, 8),
-    listOf(Payer(ana.id, Money(12_000, "MXN"))), listOf(ana.id),
+    listOf(Payer(ana.id, 12_000)), listOf(ana.id),
   )
   private val activity = FakeActivityRepository()
 
@@ -139,7 +138,7 @@ class HistoryViewModelTest {
       ),
     )
     activity.entries.value = listOf(
-      entry("a", "2024-11-09T12:00:00Z", event = ActivityEvent.expenseAdded(taxi)),
+      entry("a", "2024-11-09T12:00:00Z", event = ActivityEvent.expenseAdded(oaxaca, taxi)),
       entry("b", "2024-11-09T12:00:00Z", event = changed),
       entry("c", "2024-11-09T12:00:00Z", event = ActivityEvent.joined(), participantId = "gone"),
     )

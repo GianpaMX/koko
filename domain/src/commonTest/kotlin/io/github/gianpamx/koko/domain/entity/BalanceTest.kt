@@ -65,7 +65,7 @@ class BalanceTest {
 
   @Test
   fun settlementsMoveTheNetButNotPaidOrSpent() {
-    val settlements = listOf(Settlement("s", "oaxaca", "ana", "diego", mxn(161_500)))
+    val settlements = listOf(Settlement("s", "oaxaca", "ana", "diego", 161_500))
 
     val balances = oaxaca.balances(oaxacaExpenses, settlements)
 
@@ -79,7 +79,7 @@ class BalanceTest {
 
   @Test
   fun payingTooMuchFlipsWhoOwes() {
-    val settlements = listOf(Settlement("s", "oaxaca", "ana", "diego", mxn(200_000)))
+    val settlements = listOf(Settlement("s", "oaxaca", "ana", "diego", 200_000))
 
     val balances = oaxaca.balances(oaxacaExpenses, settlements)
 

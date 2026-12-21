@@ -18,9 +18,9 @@ class ExpenseTest {
 
   @Test
   fun totalIsWhatEveryPayerPutIn() {
-    val expense = expense(listOf(Payer("ana", Money(140_000, "MXN")), Payer("sofia", Money(100_000, "MXN"))))
+    val expense = expense(listOf(Payer("ana", 140_000), Payer("sofia", 100_000)))
 
-    assertEquals(Money(240_000, "MXN"), expense.total)
+    assertEquals(240_000, expense.total)
   }
 
   @Test
@@ -31,7 +31,7 @@ class ExpenseTest {
   @Test
   fun needsABeneficiary() {
     assertFailsWith<IllegalArgumentException> {
-      expense(listOf(Payer("ana", Money(100, "MXN"))), beneficiaryIds = emptyList())
+      expense(listOf(Payer("ana", 100)), beneficiaryIds = emptyList())
     }
   }
 }

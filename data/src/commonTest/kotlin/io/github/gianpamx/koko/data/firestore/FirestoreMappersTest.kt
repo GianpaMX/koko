@@ -42,7 +42,7 @@ class FirestoreMappersTest {
     name = "Mezcal tasting",
     icon = ExpenseIcon.Drinks,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(140_000, "MXN")), Payer(sofia.id, Money(100_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 140_000), Payer(sofia.id, 100_000)),
     beneficiaryIds = listOf(ana.id, luis.id, sofia.id),
   )
 
@@ -125,7 +125,6 @@ class FirestoreMappersTest {
         name = "Mezcal tasting",
         icon = "Drinks",
         date = "2024-11-08",
-        currency = "MXN",
         payers = listOf(PayerDocument("ana", 140_000), PayerDocument("sofia", 100_000)),
         beneficiaryIds = listOf("ana", "luis", "sofia"),
       ),
@@ -136,9 +135,9 @@ class FirestoreMappersTest {
 
   @Test
   fun aSettlementRoundTrips() {
-    val settlement = Settlement("s1", oaxaca.id, ana.id, luis.id, Money(161_500, "MXN"))
+    val settlement = Settlement("s1", oaxaca.id, ana.id, luis.id, 161_500)
 
-    assertEquals(SettlementDocument("oaxaca", "ana", "luis", 161_500, "MXN", 42), settlement.toDocument(createdAt = 42))
+    assertEquals(SettlementDocument("oaxaca", "ana", "luis", 161_500, 42), settlement.toDocument(createdAt = 42))
     assertEquals(settlement, settlement.toDocument(42).toSettlement("s1"))
   }
 

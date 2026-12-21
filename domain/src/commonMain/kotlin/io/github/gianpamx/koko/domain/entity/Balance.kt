@@ -18,12 +18,12 @@ fun Group.balances(expenses: Iterable<Expense>, settlements: Iterable<Settlement
   val spent = mutableMapOf<String, Long>()
   val settled = mutableMapOf<String, Long>()
   expenses.forEach { expense ->
-    expense.payers.forEach { paid[it.participantId] = (paid[it.participantId] ?: 0) + it.amount.minorUnits }
-    expense.shares.forEach { spent[it.participantId] = (spent[it.participantId] ?: 0) + it.amount.minorUnits }
+    expense.payers.forEach { paid[it.participantId] = (paid[it.participantId] ?: 0) + it.minorUnits }
+    expense.shares.forEach { spent[it.participantId] = (spent[it.participantId] ?: 0) + it.minorUnits }
   }
   settlements.forEach {
-    settled[it.fromId] = (settled[it.fromId] ?: 0) + it.amount.minorUnits
-    settled[it.toId] = (settled[it.toId] ?: 0) - it.amount.minorUnits
+    settled[it.fromId] = (settled[it.fromId] ?: 0) + it.minorUnits
+    settled[it.toId] = (settled[it.toId] ?: 0) - it.minorUnits
   }
   return participants.map { participant ->
     val id = participant.id

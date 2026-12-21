@@ -49,9 +49,9 @@ import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.entity.balances
 import io.github.gianpamx.koko.domain.entity.settleUp
-import io.github.gianpamx.koko.domain.entity.sum
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
+import io.github.gianpamx.koko.domain.entity.money
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.balance_details_title
 import koko.shared.generated.resources.balances_all_settled
@@ -332,14 +332,14 @@ private fun TextStyle.tabular() = copy(fontFeatureSettings = "tnum")
 internal val PreviewBalances: GroupBalances = SampleGroups.first().let { oaxaca ->
   val expenses = SampleExpenses.filter { it.groupId == oaxaca.id }
   val settled = oaxaca.balances(expenses, emptyList()).settleUp().first()
-  val settlement = Settlement("preview", oaxaca.id, settled.fromId, settled.toId, settled.amount)
+  val settlement = Settlement("preview", oaxaca.id, settled.fromId, settled.toId, settled.amount.minorUnits)
   val balances = oaxaca.balances(expenses, listOf(settlement))
   GroupBalances(
     group = oaxaca,
     balances = balances,
     settleUp = listOf(SettleUpItem(settled.fromId, settled.toId, settled.amount, settlement.id)) +
       balances.settleUp().map { SettleUpItem(it.fromId, it.toId, it.amount, null) },
-    total = expenses.map { it.total }.sum(oaxaca.currency),
+    total = oaxaca.money(expenses.sumOf { it.total }),
     syncStatus = SyncStatus.Synced,
   )
 }

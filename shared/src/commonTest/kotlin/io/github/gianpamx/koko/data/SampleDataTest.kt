@@ -24,7 +24,6 @@ class SampleDataTest {
     SampleExpenses.forEach { expense ->
       val group = SampleGroups.single { it.id == expense.groupId }
       assertTrue(group.participants.map { it.id }.containsAll(expense.participantIds), expense.id)
-      assertTrue(expense.payers.all { it.amount.currency == group.currency }, expense.id)
     }
   }
 

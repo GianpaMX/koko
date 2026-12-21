@@ -9,6 +9,7 @@ import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.entity.SyncStatus
 import io.github.gianpamx.koko.domain.entity.balances
 import io.github.gianpamx.koko.domain.entity.combined
+import io.github.gianpamx.koko.domain.entity.money
 import io.github.gianpamx.koko.domain.entity.sum
 import io.github.gianpamx.koko.domain.repository.ExpenseRepository
 import io.github.gianpamx.koko.domain.repository.GroupRepository
@@ -74,24 +75,25 @@ fun Group.balanceDetails(
     group = this,
     participant = participant,
     balance = balances(expenses, settlements).first { it.participantId == participantId },
-    paid = involved.linesOf { expense ->
-      expense.payers.filter { it.participantId == participantId }.map { it.amount }
+    paid = linesOf(involved) { expense ->
+      expense.payers.filter { it.participantId == participantId }.map { it.minorUnits }
     },
-    shares = involved.linesOf { expense ->
-      expense.shares.filter { it.participantId == participantId }.map { it.amount }
+    shares = linesOf(involved) { expense ->
+      expense.shares.filter { it.participantId == participantId }.map { it.minorUnits }
     },
     payments = settled.map {
       if (it.fromId == participantId) {
-        BalancePayment(it.id, it.toId, it.amount)
+        BalancePayment(it.id, it.toId, money(it.minorUnits))
       } else {
-        BalancePayment(it.id, it.fromId, -it.amount)
+        BalancePayment(it.id, it.fromId, money(-it.minorUnits))
       }
     },
     syncStatus = (involved.map { it.syncStatus } + settled.map { it.syncStatus }).combined(),
   )
 }
 
-/** One line per expense [amounts] finds something in. */
-private fun List<Expense>.linesOf(amounts: (Expense) -> List<Money>): List<BalanceExpense> = mapNotNull { expense ->
-  amounts(expense).takeIf { it.isNotEmpty() }?.let { BalanceExpense(expense, it.reduce(Money::plus)) }
-}
+/** One line per expense [amounts] finds something in, in this group's currency. */
+private fun Group.linesOf(expenses: List<Expense>, amounts: (Expense) -> List<Long>): List<BalanceExpense> =
+  expenses.mapNotNull { expense ->
+    amounts(expense).takeIf { it.isNotEmpty() }?.let { BalanceExpense(expense, money(it.sum())) }
+  }

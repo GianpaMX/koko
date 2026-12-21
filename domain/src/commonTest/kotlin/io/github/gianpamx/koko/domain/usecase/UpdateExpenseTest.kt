@@ -7,7 +7,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import kotlinx.coroutines.test.runTest
@@ -29,7 +28,7 @@ class UpdateExpenseTest {
     name = "Mezcal tasting",
     icon = ExpenseIcon.Drinks,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(140_000, "EUR"))),
+    payers = listOf(Payer(ana.id, 140_000)),
     beneficiaryIds = listOf(ana.id, luis.id, sofia.id),
   )
   private val groups = FakeGroupRepository(listOf(trip, other))
@@ -53,7 +52,7 @@ class UpdateExpenseTest {
       name = "Mezcal and snacks",
       icon = ExpenseIcon.Restaurant,
       date = LocalDate(2024, 11, 9),
-      payers = listOf(Payer(sofia.id, Money(100_000, "EUR")), Payer(ana.id, Money(140_000, "EUR"))),
+      payers = listOf(Payer(sofia.id, 100_000), Payer(ana.id, 140_000)),
       beneficiaryIds = listOf(ana.id, sofia.id),
     )
 
@@ -80,7 +79,7 @@ class UpdateExpenseTest {
     val gas = mezcal.copy(id = "gas", name = "Gas")
     expenses.expenses.value = listOf(mezcal, gas)
 
-    DeleteExpense(expenses)(trip.id, "mezcal")
+    DeleteExpense(groups, expenses)(trip.id, "mezcal")
 
     assertEquals(listOf(gas), expenses.expenses.value)
   }

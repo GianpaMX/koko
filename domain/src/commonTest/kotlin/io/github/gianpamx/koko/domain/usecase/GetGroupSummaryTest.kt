@@ -43,7 +43,7 @@ class GetGroupSummaryTest {
     val luis = Participant("luis", "Luis Méndez", AvatarColor.Blue)
     val groups = FakeGroupRepository(listOf(group("a"), group("b")))
     val settlements = FakeSettlementRepository(
-      listOf(Settlement("s", "b", ana.id, luis.id, Money(50, "MXN"), SyncStatus.Pending)),
+      listOf(Settlement("s", "b", ana.id, luis.id, 50, SyncStatus.Pending)),
     )
     val getGroupSummary = GetGroupSummary(groups, FakeExpenseRepository(), settlements)
 

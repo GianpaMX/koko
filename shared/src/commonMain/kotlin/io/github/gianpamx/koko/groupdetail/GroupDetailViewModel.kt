@@ -20,6 +20,7 @@ import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.RecordSettlement
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SettleUpItem
+import io.github.gianpamx.koko.domain.entity.money
 import io.github.gianpamx.koko.mapper.drawable
 import io.github.gianpamx.koko.mapper.firstName
 import io.github.gianpamx.koko.mapper.toAvatar
@@ -228,7 +229,7 @@ class GroupDetailViewModel(
   /** Records the suggested payment at [index] of [State.settleUp] as made. */
   fun onMarkPaid(index: Int) {
     val item = settleUp.getOrNull(index)?.takeUnless { it.isSettled } ?: return
-    viewModelScope.launch(dispatchers.io) { recordSettlement(groupId, item.fromId, item.toId, item.amount) }
+    viewModelScope.launch(dispatchers.io) { recordSettlement(groupId, item.fromId, item.toId, item.amount.minorUnits) }
   }
 
   /** Forgets the recorded payment at [index] of [State.settleUp]. */
@@ -287,7 +288,7 @@ internal fun Expense.toItem(group: Group, currencies: CurrencyRepository): Group
   val byId = group.participants.associateBy { it.id }
   // Participants with expenses can't be removed from a group, so every id should resolve.
   fun people(ids: List<String>) = ids.mapNotNull { byId[it] }.map { it.toPerson() }
-  val total = total
+  val total = group.money(total)
   return GroupDetailViewModel.ExpenseItem(
     id = id,
     name = name,

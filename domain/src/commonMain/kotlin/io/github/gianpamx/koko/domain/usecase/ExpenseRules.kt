@@ -3,7 +3,6 @@ package io.github.gianpamx.koko.domain.usecase
 import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Payer
 import kotlinx.datetime.LocalDate
 
@@ -47,7 +46,7 @@ internal fun Group.buildExpense(id: String, draft: ExpenseDraft): Expense {
     name = name,
     icon = draft.icon,
     date = draft.date,
-    payers = payers.map { Payer(it.participantId, Money(it.minorUnits, currency)) },
+    payers = payers.map { Payer(it.participantId, it.minorUnits) },
     beneficiaryIds = participantIds.filter { it in draft.beneficiaryIds },
   )
 }

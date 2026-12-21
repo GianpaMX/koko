@@ -13,7 +13,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.Settlement
@@ -51,13 +50,13 @@ class BalanceDetailsViewModelTest {
     name = "Dinner",
     icon = ExpenseIcon.Restaurant,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer(ana.id, Money(40_000, "MXN"))),
+    payers = listOf(Payer(ana.id, 40_000)),
     beneficiaryIds = listOf(ana.id, luis.id),
   )
   private val groups = FakeGroupRepository(listOf(oaxaca))
   private val expenses = FakeExpenseRepository(listOf(dinner))
   private val settlements =
-    FakeSettlementRepository(listOf(Settlement("s1", oaxaca.id, luis.id, ana.id, Money(5_000, "MXN"))))
+    FakeSettlementRepository(listOf(Settlement("s1", oaxaca.id, luis.id, ana.id, 5_000)))
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -107,7 +106,7 @@ class BalanceDetailsViewModelTest {
   fun followsChanges() = runTest(dispatcher) {
     val viewModel = loaded(luis.id)
     expenses.expenses.value = listOf(
-      dinner.copy(payers = listOf(Payer(ana.id, Money(60_000, "MXN"))), syncStatus = SyncStatus.Pending),
+      dinner.copy(payers = listOf(Payer(ana.id, 60_000)), syncStatus = SyncStatus.Pending),
     )
     advanceUntilIdle()
 

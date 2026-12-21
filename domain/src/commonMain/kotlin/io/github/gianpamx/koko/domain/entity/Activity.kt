@@ -78,11 +78,11 @@ data class ActivityEvent(
   val changes: List<ActivityChange> = emptyList(),
 ) {
   companion object {
-    fun expenseAdded(expense: Expense) =
-      ActivityEvent(ActivityType.ExpenseAdded, expense.id, expense.name, expense.total)
+    fun expenseAdded(group: Group, expense: Expense) =
+      ActivityEvent(ActivityType.ExpenseAdded, expense.id, expense.name, group.money(expense.total))
 
-    fun expenseDeleted(expense: Expense) =
-      ActivityEvent(ActivityType.ExpenseDeleted, expense.id, expense.name, expense.total)
+    fun expenseDeleted(group: Group, expense: Expense) =
+      ActivityEvent(ActivityType.ExpenseDeleted, expense.id, expense.name, group.money(expense.total))
 
     /** Null if [new] is the same as [old]. */
     fun expenseChanged(group: Group, old: Expense, new: Expense): ActivityEvent? =
@@ -124,7 +124,7 @@ data class ActivityEvent(
 
     private fun payment(type: ActivityType, group: Group, settlement: Settlement) = ActivityEvent(
       type = type,
-      amount = settlement.amount,
+      amount = group.money(settlement.minorUnits),
       from = group.nameOf(settlement.fromId),
       to = group.nameOf(settlement.toId),
     )
@@ -161,14 +161,16 @@ fun Expense.changesFrom(old: Expense, group: Group): List<ActivityChange> = buil
   if (name != old.name) add(ActivityChange(ActivityChangeKind.Name, from = old.name, to = name))
   if (icon != old.icon) add(ActivityChange(ActivityChangeKind.Icon))
   if (date != old.date) add(ActivityChange(ActivityChangeKind.Date, from = old.date.toString(), to = date.toString()))
-  if (total != old.total) add(ActivityChange(ActivityChangeKind.Total, fromAmount = old.total, toAmount = total))
+  if (total != old.total) {
+    add(ActivityChange(ActivityChangeKind.Total, fromAmount = group.money(old.total), toAmount = group.money(total)))
+  }
   val payerIds = (old.payers + payers).map { it.participantId }.distinct()
   if (payerIds.size > 1) {
     payerIds.forEach { id ->
-      val before = old.payers.filter { it.participantId == id }.map { it.amount }.sum(old.total.currency)
-      val after = payers.filter { it.participantId == id }.map { it.amount }.sum(total.currency)
+      val before = old.payers.filter { it.participantId == id }.sumOf { it.minorUnits }
+      val after = payers.filter { it.participantId == id }.sumOf { it.minorUnits }
       if (before != after) {
-        add(ActivityChange(ActivityChangeKind.Payer, group.nameOf(id), fromAmount = before, toAmount = after))
+        add(ActivityChange(ActivityChangeKind.Payer, group.nameOf(id), fromAmount = group.money(before), toAmount = group.money(after)))
       }
     }
   }

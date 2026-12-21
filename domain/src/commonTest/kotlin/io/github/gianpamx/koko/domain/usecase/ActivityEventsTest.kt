@@ -44,8 +44,8 @@ class ActivityEventsTest {
     CreateExpense(groups, expenses) { "new" }(draft)
     UpdateExpense(groups, expenses)(oaxaca.id, "dinner", draft)
     UpdateExpense(groups, expenses)(oaxaca.id, "dinner", draft.copy(name = "Supper"))
-    DeleteExpense(expenses)(oaxaca.id, "dinner")
-    DeleteExpense(expenses)(oaxaca.id, "dinner")
+    DeleteExpense(groups, expenses)(oaxaca.id, "dinner")
+    DeleteExpense(groups, expenses)(oaxaca.id, "dinner")
 
     assertEquals(
       listOf(
@@ -62,7 +62,7 @@ class ActivityEventsTest {
 
   @Test
   fun payments() = runTest {
-    RecordSettlement(groups, settlements) { "s1" }(oaxaca.id, "luis", "ana", mxn(20_000))
+    RecordSettlement(groups, settlements) { "s1" }(oaxaca.id, "luis", "ana", 20_000)
     DeleteSettlement(groups, settlements)(oaxaca.id, "s1")
     DeleteSettlement(groups, settlements)(oaxaca.id, "s1")
 

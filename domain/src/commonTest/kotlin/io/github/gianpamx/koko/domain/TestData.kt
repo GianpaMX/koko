@@ -5,7 +5,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import kotlinx.datetime.LocalDate
@@ -17,14 +16,13 @@ fun testExpense(
   minorUnits: Long,
   payerId: String = "ana",
   beneficiaryIds: List<String> = listOf(payerId),
-  currency: String = "MXN",
 ) = Expense(
   id = id,
   groupId = groupId,
   name = id,
   icon = ExpenseIcon.Receipt,
   date = LocalDate(2024, 11, 9),
-  payers = listOf(Payer(payerId, Money(minorUnits, currency))),
+  payers = listOf(Payer(payerId, minorUnits)),
   beneficiaryIds = beneficiaryIds,
 )
 
@@ -45,7 +43,7 @@ val oaxacaExpenses: List<Expense> = run {
     name = id,
     icon = ExpenseIcon.Receipt,
     date = LocalDate(2024, 11, 9),
-    payers = payers.map { (participantId, units) -> Payer(participantId, Money(units, "MXN")) },
+    payers = payers.map { (participantId, units) -> Payer(participantId, units) },
     beneficiaryIds = beneficiaryIds,
   )
   listOf(

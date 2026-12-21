@@ -59,7 +59,7 @@ class EditGroupViewModelTest {
   private val settlementRepository = FakeSettlementRepository()
   private val meParticipantRepository = FakeMeParticipantRepository(mapOf(trip.id to ana.id))
   private val expenseRepository = FakeExpenseRepository(
-    listOf(testExpense("dinner", trip.id, 1_000, payerId = ana.id, beneficiaryIds = listOf(luis.id), currency = "EUR")),
+    listOf(testExpense("dinner", trip.id, 1_000, payerId = ana.id, beneficiaryIds = listOf(luis.id))),
   )
   private var nextId = 0
 

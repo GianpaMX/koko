@@ -27,7 +27,6 @@ import io.github.gianpamx.koko.designsystem.component.ReceiptTotalDivider
 import io.github.gianpamx.koko.designsystem.component.format
 import io.github.gianpamx.koko.designsystem.component.formatWeekdayDate
 import io.github.gianpamx.koko.designsystem.component.rememberReceiptSharing
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Settlement
 import io.github.gianpamx.koko.domain.usecase.balanceDetails
 import koko.shared.generated.resources.Res
@@ -167,7 +166,7 @@ private fun previewState(): BalanceDetailsViewModel.State {
   val details = oaxaca.balanceDetails(
     participantId = ana.id,
     expenses = SampleExpenses.filter { it.groupId == oaxaca.id },
-    settlements = listOf(Settlement("preview", oaxaca.id, ana.id, luis.id, Money(50_000, oaxaca.currency))),
+    settlements = listOf(Settlement("preview", oaxaca.id, ana.id, luis.id, 50_000)),
   )
   return BalanceDetailsViewModel.State(details?.toDetails(CurrencyRepository()))
 }

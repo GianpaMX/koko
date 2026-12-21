@@ -476,8 +476,12 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   Symbols Outlined referenced by name.
 - Data model: `Group` (id, name, description, icon, currency, participants, `meParticipantId`),
   `Participant` (id, name, color; initials derived from name), `Expense` (id, name, icon, date,
-  `payers: [{participantId, amount}]`, `beneficiaryIds`, split equally).
-- Money is stored as integer minor units (cents), never floating point.
+  `payers: [{participantId, minorUnits}]`, `beneficiaryIds`, split equally).
+- Money is stored as integer minor units (cents), never floating point. Expenses and settlements
+  hold only minor units, never a currency: every amount is in its group's `currency`, and
+  `Group.money(minorUnits)` makes the `Money` where a group meets its amounts, so changing a group's
+  currency relabels them all without a write. Older documents still have a `currency` field, which is
+  ignored.
 - Balances: an expense's shares come from `Expense.shares`; net = paid − share (+ settlements sent − received). Settle-up is a greedy match of
   debtors to creditors (fewest payments). "Mark paid" stores a `Settlement`; the list shows recorded
   settlements plus suggestions for what's left.

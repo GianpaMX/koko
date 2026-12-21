@@ -15,6 +15,7 @@ import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.entity.SyncStatus
+import io.github.gianpamx.koko.domain.entity.money
 import io.github.gianpamx.koko.domain.usecase.BalanceDetails
 import io.github.gianpamx.koko.domain.usecase.GroupBalances
 import io.github.gianpamx.koko.domain.usecase.GroupReceipt
@@ -55,7 +56,7 @@ class BridgeDtosTest {
     name = "Mezcal",
     icon = ExpenseIcon.Drinks,
     date = LocalDate(2024, 11, 8),
-    payers = listOf(Payer("ana", Money(99_999_999_999_999, "MXN"))),
+    payers = listOf(Payer("ana", 99_999_999_999_999)),
     beneficiaryIds = listOf("ana"),
     syncStatus = SyncStatus.Pending,
   )
@@ -77,6 +78,14 @@ class BridgeDtosTest {
     assertEquals("99999999999999", written.getValue("total").jsonObject.getValue("minorUnits").jsonPrimitive.content)
     val participant = json.getValue("group").jsonObject.getValue("participants").jsonArray.single().jsonObject
     assertEquals("AL", participant.getValue("initials").jsonPrimitive.content)
+  }
+
+  @Test
+  fun anExpenseIsWrittenInItsGroupsCurrency() {
+    val written = ExpenseDetails(group.copy(currency = "USD"), expense).toDto().expense
+
+    assertEquals(MoneyDto(99_999_999_999_999, "USD"), written.total)
+    assertEquals(listOf(PayerDto("ana", MoneyDto(99_999_999_999_999, "USD"))), written.payers)
   }
 
   @Test
@@ -121,7 +130,7 @@ class BridgeDtosTest {
 
   @Test
   fun writesTheGroupReceipt() {
-    val receipt = GroupReceipt(group, listOf(expense), expense.total, SyncStatus.Pending)
+    val receipt = GroupReceipt(group, listOf(expense), group.money(expense.total), SyncStatus.Pending)
     val dto = receipt.toDto()
     assertEquals(dto, Json.decodeFromString<GroupReceiptDto>(Json.encodeToString(dto)))
 

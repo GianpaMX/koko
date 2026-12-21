@@ -39,7 +39,6 @@ import io.github.gianpamx.koko.domain.entity.Expense
 import io.github.gianpamx.koko.domain.entity.ExpenseIcon
 import io.github.gianpamx.koko.domain.entity.Group
 import io.github.gianpamx.koko.domain.entity.GroupIcon
-import io.github.gianpamx.koko.domain.entity.Money
 import io.github.gianpamx.koko.domain.entity.Participant
 import io.github.gianpamx.koko.domain.entity.Payer
 import io.github.gianpamx.koko.domain.usecase.ExpenseDetails
@@ -168,7 +167,7 @@ private fun previewDetails() = ExpenseDetails(
     name = "Monte Albán tickets",
     icon = ExpenseIcon.Ticket,
     date = LocalDate(2024, 11, 9),
-    payers = listOf(Payer("sofia", Money(38_000, "MXN"))),
+    payers = listOf(Payer("sofia", 38_000)),
     beneficiaryIds = listOf("ana", "luis", "sofia", "diego"),
   ),
 ).toDetails(CurrencyRepository())
