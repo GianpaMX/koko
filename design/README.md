@@ -2,80 +2,74 @@
 
 Koko is an expense-sharing app. These files are the source of the design mockups. Read them as a **spec**, not as code to port: rebuild each screen natively in Jetpack Compose with Material 3 and adaptive layouts (window size classes).
 
-> **Replacing an older export?** Delete the old `design/` folder before unzipping. Compared with the previous export: `AddParticipant.dc.html` is gone, there are wide-screen sources (`WelcomeL`, `WelcomeTablet`, `WelcomeWide`, `GroupsWide`), `sizes/` shows every screen at every size, and New/Edit expense now resize and open as dialogs on large screens.
+> **Replacing an older export?** Delete the old `design/` folder before unzipping. New since the last export: `Receipt.dc.html` and `History.dc.html`, plus receipts, group history, the ⋮ menu, "Mark paid" and the moved Join button on tablet landscape and desktop.
 
 ## Folder layout
 
 - `design/*.dc.html`: the **screen sources**. These hold the real layout, styling and logic.
-- `design/sizes/*.dc.html`: **size placements** only. Each one shows a source screen at a given size with some options (see "Adaptive layouts" below). They contain no design of their own: use them to see which source and options apply at each size.
+- `design/sizes/*.dc.html`: **size placements** only. Each shows a source screen at one size, with some options (see "Adaptive layouts"). They contain no design of their own.
 
 ## Screens (phone portrait, 390×844)
 
 | File | Screen | Notes |
 |---|---|---|
-| `Welcome.dc.html` | First launch (also the empty state: no groups yet) | Koko lockup, headline. **Pick a starting point** (Trip, Home, Night out, Event) opens New group with that icon selected and the name filled in. "Blank group" opens it empty. **Joining an existing group?** → Join opens the *Join a group* dialog (Link field; Join disabled until a link is pasted). |
-| `Main.dc.html` | Groups | Logo in the top bar, plus **link** (opens the Join dialog), search and settings. Group cards: icon, name, description, overlapping participant avatars, currency, total spent. Extended FAB "New group". |
-| `NewGroup.dc.html` | New group | Icon picker, name, description, currency, participants (add by name; avatar = initials + color, tap to cycle color), **"Who are you?"** chips. "Create" is disabled until a participant is chosen as "me". Optional `template` (`trip`, `home`, `night`, `event`, `blank`) preselects the icon and fills in the name. |
-| `EditGroup.dc.html` | Edit group | Same as New group, prefilled. "You are" chips change who "me" is. Participants who have expenses can't be removed (lock icon). New participants are added here. "Delete group" button. |
-| `Group.dc.html` | Group details | Top bar: back, name, **receipt**, **share** (the link to join), ⋮ menu (history, edit); the mockup still has edit. Header: icon, description, currency, participant avatars, total spent. Tabs: Expenses / Balances. Expense row: category icon, name, date, amount, legend "payer avatars → beneficiary avatars". Extended FAB "Add expense". Holds the data for all 4 sample groups (`groupId`). |
-| `EmptyGroup.dc.html` | Group details, no expenses yet | Same header and tabs, total $0.00, centered empty state (receipt icon, "No expenses yet", helper text). |
-| `Balances.dc.html` | Group details, Balances tab | Per participant: paid, spent (share), net (+ gets back / − owes) with a diverging bar. "How to settle up": suggested transfers (fewest payments) with a "Mark paid" toggle. |
-| *(no mockup)* | Expense details | The expense as a paper receipt: torn edges, monospaced text, payers, equal shares, total, Koko logo. Share as an image; Edit. |
-| *(no mockup)* | Balance details | Same receipt style, opened by tapping someone on the Balances tab: what they paid, their share of each expense, recorded payments, and the net it adds up to. Expense lines open Expense details. Share as an image. |
-| *(no mockup)* | Group receipt | Same receipt style, opened from Group details' top bar: the group's description, every expense with its date and the initials of who paid → for whom ("AL, SR → LM", or "AL → all"), and the total. Expense lines open Expense details. Share as an image. |
-| *(no mockup)* | Balances receipt | Same receipt style, opened from the Balances tab's extended FAB "Receipt": what everyone paid and spent and their net, then every payment (those made say "Settled") and the total spent. Share as an image. |
-| *(no mockup)* | History | Opened from Group details' ⋮ menu: who did what and when (expenses, payments, group changes, access), newest first, under a heading per day, with what changed before and after. Entries about an expense that's still there open it. Done offline: when it was done and when it synced. An expense's own history goes under its receipt, outside the paper and the shared image. |
-| `NewExpense.dc.html` | New expense | Full screen on phone; dialog on expanded widths. Name, date, auto total. **Paid by**: one or more payer rows (participant + amount). **For whom**: checkbox per participant, all checked by default, live equal share. Error if nobody is checked. |
-| `EditExpense.dc.html` | Edit expense | Same as New expense, prefilled, plus delete. |
+| `Welcome.dc.html` | First launch (also the "no groups yet" state) | Koko lockup, headline. **Pick a starting point** (Trip, Home, Night out, Event) opens New group with that icon selected and the name filled in; "Blank group" opens it empty. **Joining an existing group?** → Join opens the *Join a group* dialog (Link field; Join disabled until a link is pasted). |
+| `Main.dc.html` | Groups | Top app bar: logo, **link (Join a group)**, search, settings. Group cards: icon, name, description, avatars, currency, total spent. Extended FAB "New group". |
+| `NewGroup.dc.html` | New group | Icon picker, name, description, currency, participants (initials + color), **"Who are you?"** chips; "Create" disabled until "me" is chosen. Optional `template` preselects icon and name. |
+| `EditGroup.dc.html` | Edit group | Same form, prefilled. "You are" chips change "me". Participants with expenses can't be removed. "Delete group". |
+| `Group.dc.html` | Group details | Top bar: back, name, **receipt** (group receipt), **share**, **⋮ menu → Group history, Edit group**. Header: icon, description, currency, avatars, total. Tabs **Expenses / Balances** switch in place. **Expenses**: rows with icon, name, date, amount, legend "payers → beneficiaries"; FAB "Add expense". **Balances**: "Who paid what" rows (tap → Balance details), "How to settle up" with "x of y settled" and **Mark paid** per transfer; FAB **"Receipt"** (balances receipt). Holds the data for all 4 sample groups (`groupId`). |
+| `Receipt.dc.html` | Receipts (3 kinds) | Paper receipt in a full screen / dialog: header (back, title, share), white paper with zig-zag edges, monospace text, dashed and double rules, koko logo at the bottom. Kinds: **Group receipt** (every expense: name, date, payer initials → all/beneficiaries, amount; TOTAL), **Balances receipt** (who paid what with net per person, how to settle up with settled count; TOTAL SPENT), **Balance details** (one person: PAID rows + total, THEIR SHARE rows "1 of N · date" + total; Paid / Share / GETS BACK or OWES). The paper stays white in dark mode so it shares well as an image. |
+| `History.dc.html` | Group history | List grouped by day; each entry: author avatar, "X added Y · amount" / "X changed …", optional detail line, time. (Mockup entries are generated from the sample expenses.) |
+| `EmptyGroup.dc.html` | Group details, no expenses yet | Header and tabs, total $0.00, centered empty state. |
+| `NewExpense.dc.html` | New expense | Name, date, auto total. **Paid by**: one or more payer rows. **For whom**: checkbox per participant, all checked, live equal share. |
+| `EditExpense.dc.html` | Edit expense | Same, prefilled, plus delete. |
+| `Balances.dc.html` | *(outdated)* | Old standalone Balances screen. Superseded by the Balances tab inside `Group.dc.html`. |
 
 In the mockup the expense form always lists the Oaxaca trip's 4 participants. In the app it uses the current group's participants and currency.
 
 ## Adaptive layouts
 
-| Window | Size in mockup | Welcome | Groups | Group details | New / Edit group | New / Edit expense |
-|---|---|---|---|---|---|---|
-| Phone portrait (compact) | 390×844 | `Welcome` | `Main` (1 column) | `Group` | full screen | full screen |
-| Phone landscape (compact height) | 844×390 | `WelcomeL`: two columns (brand · starting points + Join) | `Main` with `cols=2`; large "Groups" title hidden | `Group`, compact: group summary moved into the top bar subtitle | full screen, form centered | full screen, form centered |
-| Tablet portrait (medium) | 800×1280 | `WelcomeTablet`: centered column, 4 starting points in a row | `Main` with `cols=2` | `Group`, content centered at max 720 dp | full screen, form centered at max 600 dp | full screen, form centered at max 600 dp |
-| Tablet landscape (expanded) | 1280×800 | `WelcomeWide`: brand panel + "Get started" panel | **`GroupsWide`: list-detail** (the join button is next to "New group", not in the top bar as in the mockup) | right pane of `GroupsWide` (`Group` with `pane`) | **dialog** (440 dp wide) over list-detail | **dialog** (480 dp wide) over list-detail |
-| Desktop (expanded/large) | fluid, shown at 1440×900 | `WelcomeWide` | `GroupsWide` | right pane | dialog | dialog |
+| Window | Size in mockup | Welcome | Groups | Group details | New/Edit group, New/Edit expense, Receipts, History |
+|---|---|---|---|---|---|
+| Phone portrait (compact) | 390×844 | `Welcome` | `Main` (1 column) | `Group` | full screen |
+| Phone landscape (compact height) | 844×390 | `WelcomeL`: two columns | `Main`, 2 columns, large title hidden | `Group`, summary in top bar subtitle | full screen, content centered |
+| Tablet portrait (medium) | 800×1280 | `WelcomeTablet`: centered column | `Main`, 2 columns | `Group`, content max 720 dp | full screen, content centered (forms max 600 dp, receipt paper max 400 dp) |
+| Tablet landscape (expanded) | 1280×800 | `WelcomeWide` | **`GroupsWide`: list-detail** | right pane of `GroupsWide` | **dialogs** over list-detail (group forms 440 dp; expense forms, receipts, history 480 dp) |
+| Desktop | fluid, shown at 1440×900 | `WelcomeWide` | `GroupsWide` | right pane | dialogs |
 
-Rules behind it:
+Rules:
 
-- **Single pane** (compact/medium): one screen at a time. Content is centered with a max width (form ≈ 600 dp, lists ≈ 720 dp) instead of stretching, and group cards go 2 columns from 600 dp wide.
-- **List-detail** (expanded): groups list on the left (≈ 340 dp, "New group" button in its header), selected group on the right in a rounded, outlined pane. The pane has no back arrow, and its Expenses/Balances tabs switch in place. Search, join and settings sit in the top app bar.
-- **Dialogs on large screens**: New group, Edit group, New expense, Edit expense and Join open as modal dialogs over the list-detail screen instead of full screen. Close/Save dismiss the dialog and keep the selected group. In the detail pane, "Add expense" and tapping an expense open the expense dialogs.
-- **Phone landscape**: anything tall is split into two columns or condensed into the top bar, because only 390 dp of height is available.
+- **Join a group button**: in the **top app bar** on phone, phone landscape and tablet portrait. In list-detail (tablet landscape, desktop) it sits **next to "New group"** in the groups list header, and the top bar keeps only the logo and settings.
+- **Single pane** (compact/medium): one screen at a time, content centered with a max width, group cards 2 columns from 600 dp.
+- **List-detail** (expanded): groups list on the left (≈340 dp), selected group on the right in a rounded outlined pane with no back arrow.
+- **Dialogs on large screens**: New/Edit group, New/Edit expense, Join, the three receipts and Group history open as modal dialogs; closing keeps the selected group.
+
+`design/sizes/` naming: `P*` = phone portrait, `*L` = phone landscape, `*T` = tablet portrait, `*TL` = tablet landscape, `*D` = desktop. `Rcpt*` = receipts (Group, Bal = balances, Person = balance details).
 
 ## How to read a file
 
-- **Layout and styling** are in the markup between `<x-dc>` and `</x-dc>`. Inline styles give exact sizes in px (treat as dp), radii, gaps and type sizes. `{{c.xxx}}` is a color role (see below). `max(16px, calc(50% - 300px))` padding means "center the content at max 600 dp wide".
-- **Behavior and data** are in the `<script type="text/x-dc">` block, in `renderVals()`: state, sample data (`groupsData()`), derived values (`balances()` computes totals, shares, net and the settle-up moves) and event handlers.
-- `<sc-for>` is a list, and `<sc-if>` is conditional content (dialogs, enabled/disabled buttons, compact vs full layout).
-- `<dc-import name="X" prop="…">` embeds screen X with those options: treat it as "show screen X here, with these arguments" (for example a dialog, or the detail pane).
-- Dates include the year, everywhere: "Sat, Nov 9, 2024", and "Nov 9, 2024" in the date field. The mockups leave it out.
-- Icons are Material Symbols Outlined, referenced by name. UI font: Roboto Flex. Use the M3 type scale where the px values match a role.
+- **Layout and styling** are in the markup between `<x-dc>` and `</x-dc>`. Inline px = dp. `{{c.xxx}}` is a color role. `max(16px, calc(50% - 300px))` padding means "center content at max 600 dp".
+- **Behavior and data** are in `<script type="text/x-dc">`, `renderVals()`: state, sample data (`groupsData()`), derived values (`balances()`: totals, shares, net, settle-up moves) and handlers. In `Group.dc.html`, `buildReceipt()` and `buildHistory()` show exactly what each receipt and history entry contains.
+- `<sc-for>` = list, `<sc-if>` = conditional content. `<dc-import name="X" …>` = "show screen X here with these arguments" (a dialog, a pane, a full-screen overlay).
+- Icons: Material Symbols Outlined by name. UI font: Roboto Flex. Receipt text: JetBrains Mono (any monospace works).
 
 ### Navigation
 
 Welcome → starting point → New group → Group details (empty) → Add expense.
 Groups → group → Group details (Expenses ⇄ Balances) → expense → Edit expense.
-Balances → person → Balance details → expense.
-Group details → receipt → Group receipt → expense.
-Group details → Balances → FAB → Balances receipt.
-Group details → ⋮ → History → expense.
-Groups / Welcome → link / Join → Join dialog → Group details.
-Group details → ⋮ → Edit group. Group details → share → system share sheet with the invite link (not designed yet).
+Group details → receipt icon → Group receipt. Balances tab → "Receipt" → Balances receipt. Balances row → Balance details.
+Group details → ⋮ → Group history / Edit group. Share → system share sheet (not designed).
+Groups (top bar or list header) / Welcome → Join → Join dialog → Group details.
 
 ## Brand
 
-- **Logo:** two overlapping circles (left `#252B35` navy, right `#A99BDB` lavender, lavender on top) plus the lowercase **koko** wordmark in Manrope Bold (letter-spacing ≈ −0.055em). The full lockup adds "Share the good stuff." in Inter Medium. Use the official vector asset in the app.
-- The lockup appears on Welcome (all sizes). The symbol + wordmark appears in the top bar of Groups only.
-- **Dark mode (proposal, needs brand sign-off):** the navy circle and the wordmark switch to `#E9E5F5`, and the lavender circle stays the same (`ink` / `brand` in `scheme()`).
+- **Logo:** two overlapping circles (left `#252B35`, right `#A99BDB`, lavender on top) + lowercase **koko** wordmark in Manrope Bold (letter-spacing ≈ −0.055em). Full lockup adds "Share the good stuff." in Inter Medium. Use the official vector asset.
+- Lockup on Welcome; symbol + wordmark in the Groups top bar and at the bottom of every receipt.
+- Dark mode proposal (needs sign-off): navy circle and wordmark → `#E9E5F5`, lavender unchanged (`ink` / `brand`).
 
 ## Color roles → Compose `ColorScheme`
 
-`scheme()` approximates Material dynamic color for the mockup only. **Don't port it.** Use `dynamicLightColorScheme` / `dynamicDarkColorScheme` on Android 12+, and a fallback generated from brand seed **`#A99BDB`**.
+`scheme()` approximates Material dynamic color for the mockup only. **Don't port it.** Use `dynamicLightColorScheme` / `dynamicDarkColorScheme` on Android 12+, fallback from brand seed **`#A99BDB`**.
 
 | Mockup | ColorScheme |
 |---|---|
@@ -88,15 +82,15 @@ Group details → ⋮ → Edit group. Group details → share → system share s
 | `ol` / `olV` | `outline` / `outlineVariant` |
 | `s0` … `s4` | `surfaceContainerLowest`, `Low`, `surfaceContainer`, `High`, `Highest` |
 | `err`, `errC` / `onErrC` | `error`, `errorContainer` / `onErrorContainer` |
-| `ink`, `brand` | Fixed brand colors for the logo only |
+| `ink`, `brand` | Fixed logo colors (not in `ColorScheme`) |
 
-Participant avatar colors are fixed per participant (user-chosen). They don't come from the scheme.
+Receipt paper uses fixed colors: paper `#FFFFFF`, text `#1D1B20`, muted `#625B71`, negative `#B3261E`, rules `#79747E` / `#49454F`. Participant avatar colors are user-chosen, not from the scheme.
 
 ## Data model implied by the design
 
 - **Group**: id, name, description, icon, currency (code, name, symbol), participants, `meParticipantId`, invite link.
-- **Participant**: id, name, color. Initials are derived from the name: first letters of the first two words, or the first two letters of a single word.
-- **Expense**: id, name, icon, date, `payers: [{participantId, amount}]`, `beneficiaryIds` (split equally).
-- Store money as integer minor units (cents), not floating point.
-- Balances: net = paid − share. Settle up = greedy matching of debtors to creditors (`balances()` in any screen file).
-- Joining by link implies groups sync between members' devices (backend not designed here).
+- **Participant**: id, name, color; initials from the name.
+- **Expense**: id, name, icon, date, `payers: [{participantId, amount}]`, `beneficiaryIds` (equal split).
+- **Settlement**: from, to, amount, `settledAt` (for "Mark paid" and "x of y settled").
+- **History event**: author, timestamp, type (expense added/changed/deleted, group changed, participant added…), summary and optional detail (e.g. "Currency: MXN → GBP").
+- Money in integer minor units. Balances: net = paid − share; settle-up = greedy matching of debtors to creditors.

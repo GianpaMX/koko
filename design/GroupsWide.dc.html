@@ -30,18 +30,14 @@ input::placeholder{opacity:.7}
         <span aria-hidden="true" style="font-family: Manrope, Inter, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.055em; line-height: 1; color: {{c.ink}}">koko</span>
       </span>
     <span style="flex: 1"></span>
-    <label style="width: 320px; max-width: 40%; height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; gap: 12px; background: {{c.s3}}; color: {{c.onV}}">
-      <span class="ms" aria-hidden="true">search</span>
-      <input aria-label="Search groups" placeholder="Search groups" style="flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; color: {{c.on}}">
-    </label>
-    <button aria-label="Join a group" onClick="{{openJoin}}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">link</span></button>
     <button aria-label="Settings" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">settings</span></button>
   </header>
 
   <div style="height: {{bodyH}}; box-sizing: border-box; padding: 0 16px 16px; display: flex; flex-wrap: wrap; gap: 16px; overflow: auto">
     <nav aria-label="Groups" style="flex: 1 1 340px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; overflow-y: auto">
       <div style="padding: 8px 4px 8px 8px; display: flex; align-items: center; justify-content: space-between">
-        <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Groups</h1>
+        <h1 style="flex: 1; margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Groups</h1>
+        <button aria-label="Join a group" onClick="{{openJoin}}" style="width: 48px; height: 48px; margin-right: 4px; border: 0; border-radius: 50%; background: transparent; color: {{c.onV}}; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">link</span></button>
         <button onClick="{{openNew}}" style="height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}"><span class="ms" aria-hidden="true" style="font-size: 18px">group_add</span>New group</button>
       </div>
       <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
@@ -57,7 +53,7 @@ input::placeholder{opacity:.7}
     </nav>
 
     <section aria-label="Group details" style="flex: 999 1 560px; min-width: 0; height: 100%; box-sizing: border-box; border-radius: 24px; border: 1px solid {{c.olV}}; overflow: hidden">
-      <dc-import name="Group" group-id="{{selId}}" pane="{{true}}" w="100%" h="{{paneH}}" on-edit="{{openEdit}}" on-add-expense="{{openNewExpense}}" on-edit-expense="{{openEditExpense}}" seed="{{seed}}" dark="{{dark}}" hint-size="100%,760px"></dc-import>
+      <dc-import name="Group" group-id="{{selId}}" pane="{{true}}" w="100%" h="{{paneH}}" on-edit="{{openEdit}}" on-add-expense="{{openNewExpense}}" on-edit-expense="{{openEditExpense}}" on-receipt="{{openRcpt}}" open-receipt="{{initRcpt}}" receipt-person="diego" tab="{{initTab}}" seed="{{seed}}" dark="{{dark}}" hint-size="100%,760px"></dc-import>
     </section>
   </div>
 
@@ -95,6 +91,20 @@ input::placeholder{opacity:.7}
     <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
       <div role="dialog" aria-modal="true" aria-label="Edit group" style="width: 440px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
         <dc-import name="EditGroup" seed="{{seed}}" dark="{{dark}}" w="440px" h="{{dialogH}}" on-close="{{closeDialog}}" hint-size="440px,720px"></dc-import>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{showRcpt}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
+      <div role="dialog" aria-modal="true" aria-label="Receipt" style="width: 480px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
+        <dc-import name="Receipt" r="{{rcpt}}" c="{{c}}" w="480px" h="{{dialogH}}" on-close="{{closeRcpt}}" hint-size="480px,720px"></dc-import>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{showHist}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32)">
+      <div role="dialog" aria-modal="true" aria-label="Group history" style="width: 480px; height: {{dialogH}}; border-radius: 28px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.2)">
+        <dc-import name="History" r="{{rcpt}}" c="{{c}}" w="480px" h="{{dialogH}}" on-close="{{closeRcpt}}" hint-size="480px,720px"></dc-import>
       </div>
     </div>
   </sc-if>
@@ -243,6 +253,10 @@ class Component extends DCLogic {
       paneH: (parseInt(this.props.bodyH ?? '836px', 10) - 18) + 'px',
       showNew: dialog === 'new', showEdit: dialog === 'edit',
       showNewExpense: dialog === 'newExpense', showEditExpense: dialog === 'editExpense',
+      rcpt: st.rcpt ?? null, showRcpt: !!st.rcpt && st.rcpt.kind === 'receipt', showHist: !!st.rcpt && st.rcpt.kind === 'history',
+      openRcpt: (r) => this.setState({ rcpt: r }), closeRcpt: () => this.setState({ rcpt: null }),
+      initRcpt: /^receipt-/.test(this.props.dialog || '') ? this.props.dialog.slice(8) : (this.props.dialog === 'history' ? 'history' : null),
+      initTab: /^receipt-(balances|person)$/.test(this.props.dialog || '') ? 'balances' : null,
       openNewExpense: () => this.setState({ dialog: 'newExpense' }),
       openEditExpense: () => this.setState({ dialog: 'editExpense' }),
       openNew: () => this.setState({ dialog: 'new' }),

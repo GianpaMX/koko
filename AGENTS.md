@@ -467,7 +467,10 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `reactApp/src/navigation.ts` opens `/groups/<last>` when the app is opened on `/` (in place of
   it on wide windows, pushed over it on narrow ones), and `GroupsLayout` saves the open group.
 - Screens: Welcome, group list (`Main`, `GroupsWide`), new/edit group, group detail with Expenses
-  and Balances tabs (and `EmptyGroup`), expense details, new/edit expense.
+  and Balances tabs (and `EmptyGroup`), receipts (`Receipt`: group, balances, balance details),
+  history (`History`), new/edit expense. `Balances` is outdated: the Balances tab in `Group`
+  replaces it. `design/sizes/` names say the size: `P*` phone portrait, `*L` phone landscape, `*T`
+  tablet, `*TL` tablet landscape, `*D` desktop (`Rcpt*` are the receipts).
 - Colors in mockups (`{{c.pri}}`, `s0`…`s4`, etc.) are Material `ColorScheme` roles; the mapping
   table is in the README. Don't port the mockup's `scheme()` function. The mockups are rendered from
   the lavender brand seed `#A99BDB`; the app's own fallback scheme isn't regenerated from it yet, so

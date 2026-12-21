@@ -35,14 +35,22 @@ input::placeholder{opacity:.7}
         <span style="font-size: 12px; line-height: 16px; color: {{c.onV}}; font-variant-numeric: tabular-nums">{{g.count}} participants · {{g.total}} spent</span>
       </sc-if>
     </div>
+    <button aria-label="Group receipt" onClick="{{groupReceipt}}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; color: {{c.onV}}"><span class="ms" aria-hidden="true">receipt_long</span></button>
     <button aria-label="Share group" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; color: {{c.onV}}"><span class="ms" aria-hidden="true">share</span></button>
-    <sc-if value="{{hasOnEdit}}" hint-placeholder-val="{{false}}">
-      <button aria-label="Edit group" onClick="{{edit}}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; color: {{c.onV}}"><span class="ms" aria-hidden="true">edit</span></button>
-    </sc-if>
-    <sc-if value="{{noOnEdit}}" hint-placeholder-val="{{true}}">
-      <a href="{{editHref}}" aria-label="Edit group" style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: {{c.onV}}"><span class="ms" aria-hidden="true">edit</span></a>
-    </sc-if>
+    <button aria-label="More options" aria-haspopup="menu" aria-expanded="{{menuExpanded}}" onClick="{{toggleMenu}}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; color: {{c.onV}}"><span class="ms" aria-hidden="true">more_vert</span></button>
   </header>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+    <div role="menu" aria-label="Group options" style="position: absolute; top: 56px; right: 8px; z-index: 6; min-width: 200px; padding: 8px 0; border-radius: 4px; display: flex; flex-direction: column; background: {{c.s2}}; color: {{c.on}}; box-shadow: 0 2px 6px 2px rgba(0,0,0,0.15), 0 1px 2px rgba(0,0,0,0.3)">
+      <button role="menuitem" onClick="{{openHistory}}" style="height: 48px; padding: 0 16px; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; font-size: 14px; text-align: left; color: {{c.on}}"><span class="ms" aria-hidden="true" style="font-size: 22px; color: {{c.onV}}">history</span>Group history</button>
+      <sc-if value="{{hasOnEdit}}" hint-placeholder-val="{{false}}">
+        <button role="menuitem" onClick="{{edit}}" style="width: 100%; height: 48px; padding: 0 16px; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; font-size: 14px; text-align: left; color: {{c.on}}"><span class="ms" aria-hidden="true" style="font-size: 22px; color: {{c.onV}}">edit</span>Edit group</button>
+      </sc-if>
+      <sc-if value="{{noOnEdit}}" hint-placeholder-val="{{true}}">
+        <a role="menuitem" href="{{editHref}}" style="height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: {{c.on}}"><span class="ms" aria-hidden="true" style="font-size: 22px; color: {{c.onV}}">edit</span>Edit group</a>
+      </sc-if>
+    </div>
+  </sc-if>
 
   <sc-if value="{{full}}" hint-placeholder-val="{{true}}">
     <section style="flex-shrink: 0; padding: 4px max(16px, calc(50% - 360px)) 16px; display: flex; flex-direction: column; gap: 16px">
@@ -152,7 +160,7 @@ input::placeholder{opacity:.7}
         <section style="display: flex; flex-direction: column; gap: 2px; border-radius: 16px; overflow: hidden">
           <h2 style="margin: 0; padding: 0 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">Who paid what</h2>
           <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
-            <div style="padding: 12px 16px; display: flex; align-items: center; gap: 14px; background: {{c.s1}}">
+            <button onClick="{{r.open}}" aria-label="{{r.openLabel}}" style="width: 100%; border: 0; text-align: left; color: inherit; padding: 12px 16px; display: flex; align-items: center; gap: 14px; background: {{c.s1}}">
               <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; background: {{r.bg}}; color: {{r.fg}}">{{r.init}}</span>
               <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
                 <span style="font-size: 16px; line-height: 24px">{{r.name}}</span>
@@ -162,20 +170,32 @@ input::placeholder{opacity:.7}
                 <span style="font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{r.color}}">{{r.net}}</span>
                 <span style="font-size: 12px; line-height: 16px; color: {{c.onV}}">{{r.verb}}</span>
               </span>
-            </div>
+              <span class="ms" aria-hidden="true" style="font-size: 20px; color: {{c.onV}}">chevron_right</span>
+            </button>
           </sc-for>
         </section>
         <section style="display: flex; flex-direction: column; gap: 8px">
-          <h2 style="margin: 0; padding: 0 4px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">How to settle up</h2>
+          <div style="padding: 0 4px; display: flex; align-items: baseline; justify-content: space-between">
+            <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; color: {{c.pri}}">How to settle up</h2>
+            <span style="font-size: 12px; line-height: 16px; color: {{c.onV}}">{{settledLabel}}</span>
+          </div>
           <sc-for list="{{moves}}" as="d" hint-placeholder-count="3">
-            <div style="padding: 12px 16px; border-radius: 16px; border: 1px solid {{c.olV}}; display: flex; align-items: center; gap: 12px">
+            <div style="padding: 12px 12px 12px 16px; border-radius: 16px; border: 1px solid {{c.olV}}; display: flex; align-items: center; gap: 12px; opacity: {{d.opacity}}">
               <span aria-hidden="true" style="display: flex; align-items: center; gap: 2px">
                 <span style="width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: {{d.from.bg}}; color: {{d.from.fg}}">{{d.from.init}}</span>
                 <span class="ms" style="font-size: 18px; color: {{c.onV}}">arrow_forward</span>
                 <span style="width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: {{d.to.bg}}; color: {{d.to.fg}}">{{d.to.init}}</span>
               </span>
-              <span style="flex: 1; font-size: 14px; line-height: 20px; color: {{c.onV}}">{{d.text}}</span>
-              <span style="font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{d.amount}}</span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                <span style="font-size: 14px; line-height: 20px; color: {{c.onV}}">{{d.text}}</span>
+                <span style="font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{d.amount}}</span>
+              </span>
+              <sc-if value="{{d.done}}" hint-placeholder-val="{{false}}">
+                <button onClick="{{d.toggle}}" aria-label="{{d.undoLabel}}" style="height: 40px; padding: 0 12px; border: 0; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; background: transparent; color: {{c.pri}}"><span class="ms" aria-hidden="true" style="font-size: 18px">check_circle</span>Settled</button>
+              </sc-if>
+              <sc-if value="{{d.open}}" hint-placeholder-val="{{true}}">
+                <button onClick="{{d.toggle}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 20px; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; background: {{c.secC}}; color: {{c.onSecC}}">Mark paid</button>
+              </sc-if>
             </div>
           </sc-for>
         </section>
@@ -183,15 +203,28 @@ input::placeholder{opacity:.7}
     </sc-if>
   </main>
 
-  <sc-if value="{{rowLink}}" hint-placeholder-val="{{true}}">
+  <sc-if value="{{fabAddLink}}" hint-placeholder-val="{{true}}">
     <a href="{{newExpenseHref}}" style="position: absolute; right: 16px; bottom: 16px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)"><span class="ms" aria-hidden="true">add</span>Add expense</a>
   </sc-if>
-  <sc-if value="{{rowBtn}}" hint-placeholder-val="{{false}}">
+  <sc-if value="{{fabAddBtn}}" hint-placeholder-val="{{false}}">
     <button onClick="{{addExpense}}" style="border: 0; position: absolute; right: 16px; bottom: 16px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)"><span class="ms" aria-hidden="true">add</span>Add expense</button>
+  </sc-if>
+  <sc-if value="{{fabReceipt}}" hint-placeholder-val="{{false}}">
+    <button onClick="{{balancesReceipt}}" style="border: 0; position: absolute; right: 16px; bottom: 16px; height: 56px; padding: 0 20px 0 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: 0.1px; background: {{c.priC}}; color: {{c.onPriC}}; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)"><span class="ms" aria-hidden="true">receipt_long</span>Receipt</button>
+  </sc-if>
+  <sc-if value="{{showReceipt}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 10">
+      <dc-import name="Receipt" r="{{overlay}}" c="{{c}}" w="{{w}}" h="{{h}}" on-close="{{closeOverlay}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showHistory}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 10">
+      <dc-import name="History" r="{{overlay}}" c="{{c}}" w="{{w}}" h="{{h}}" on-close="{{closeOverlay}}" hint-size="390px,844px"></dc-import>
+    </div>
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#A99BDB","options":["#A99BDB","#2E7D5B","#3A5BD9","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"groupId":{"editor":"enum","options":["oaxaca","flat","berlin","padel"],"default":"oaxaca","section":"Content"},"w":{"editor":null},"h":{"editor":null},"pane":{"editor":null},"backHref":{"editor":null},"editHref":{"editor":null},"onEdit":{"editor":null},"onAddExpense":{"editor":null},"onEditExpense":{"editor":null},"newExpenseHref":{"editor":null},"editExpenseHref":{"editor":null},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"color","default":"#A99BDB","options":["#A99BDB","#2E7D5B","#3A5BD9","#C2542D"],"section":"Dynamic color"},"dark":{"editor":"boolean","default":false,"section":"Dynamic color"},"groupId":{"editor":"enum","options":["oaxaca","flat","berlin","padel"],"default":"oaxaca","section":"Content"},"w":{"editor":null},"h":{"editor":null},"pane":{"editor":null},"backHref":{"editor":null},"editHref":{"editor":null},"onEdit":{"editor":null},"onAddExpense":{"editor":null},"onEditExpense":{"editor":null},"newExpenseHref":{"editor":null},"editExpenseHref":{"editor":null},"onReceipt":{"editor":null},"openReceipt":{"editor":null},"receiptPerson":{"editor":null},"tab":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   scheme(seed, dark) {
     const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -294,6 +327,9 @@ class Component extends DCLogic {
     const total = g.expenses.reduce((s, e) => s + Object.values(e.paid).reduce((a, b) => a + b, 0), 0);
     return { paid, spent, net, moves, total };
   }
+  componentDidMount() {
+    if (this.props.openReceipt && this.props.onReceipt && this._openRcpt) this._openRcpt(this.props.openReceipt, this.props.receiptPerson);
+  }
   renderVals() {
     const c = this.scheme(this.props.seed ?? '#A99BDB', this.props.dark ?? false);
     const P = this.people();
@@ -308,20 +344,71 @@ class Component extends DCLogic {
     const first = (ids) => ids.map(id => P[id].name.split(' ')[0]);
     const join = (xs) => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0];
     const st = this.state || {};
-    const tab = pane ? (st.tab ?? 'expenses') : 'expenses';
+    const tab = st.tab ?? (this.props.tab ?? 'expenses');
     const mkTab = (id, label, icon, href) => {
       const on = tab === id;
-      return { label, icon, href, isLink: !pane, isButton: pane, current: on ? 'true' : 'false',
+      return { label, icon, href, isLink: false, isButton: true, current: on ? 'true' : 'false',
         color: on ? c.pri : c.onV, bar: on ? c.pri : 'transparent', fill: on ? "'FILL' 1" : "'FILL' 0",
         pick: () => this.setState({ tab: id }) };
     };
     const shown = G.members.length > 6 ? G.members.slice(0, 6) : G.members;
+    const settled = st.settled || {};
+    const nSettled = B.moves.filter((m, k) => settled[k]).length;
+    const fn = id => P[id].name.split(' ')[0];
+    const sumPaid = e => Object.values(e.paid).reduce((a, b) => a + b, 0);
+    const buildReceipt = (kind, pid) => {
+      const head = { kind: 'receipt', icon: G.icon, heading: G.name, sub: G.members.length + ' participants', showIcon: true, showAvatar: false, isGroup: kind === 'group', isBalances: kind === 'balances', isPerson: false };
+      if (kind === 'group') return { ...head, screenTitle: 'Group receipt', total: fmt(B.total),
+        rows: G.expenses.map(e => ({ name: e.name, amount: fmt(sumPaid(e)), meta: e.date + ' · ' + Object.keys(e.paid).map(id => P[id].init).join('+') + ' → ' + (e.forWhom.length === G.members.length ? 'all' : e.forWhom.map(id => P[id].init).join(' ')) })) };
+      if (kind === 'balances') return { ...head, screenTitle: 'Balances receipt', total: fmt(B.total),
+        people: G.members.map(id => ({ init: P[id].init, bg: P[id].bg, fg: P[id].fg, name: fn(id), meta: 'Paid ' + fmt(B.paid[id]) + ' · Spent ' + fmt(B.spent[id]), net: (B.net[id] > 0.005 ? '+' : '') + fmt(B.net[id]), netColor: B.net[id] < -0.005 ? '#B3261E' : '#1D1B20' })),
+        settledLabel: nSettled + ' of ' + B.moves.length + ' settled',
+        moves: B.moves.map(m => ({ text: fn(m.from) + ' pays ' + fn(m.to), amount: fmt(m.v) })) };
+      const id = G.members.indexOf(pid) >= 0 ? pid : G.members[0];
+      const n = B.net[id];
+      const paidRows = G.expenses.filter(e => e.paid[id]).map(e => ({ name: e.name, meta: e.date, amount: fmt(e.paid[id]) }));
+      return { kind: 'receipt', screenTitle: 'Balance details', heading: fn(id), sub: G.name, showIcon: false, showAvatar: true, isGroup: false, isBalances: false, isPerson: true,
+        av: { init: P[id].init, bg: P[id].bg, fg: P[id].fg },
+        paidRows, noPaid: paidRows.length === 0, totalPaid: fmt(B.paid[id]),
+        shareRows: G.expenses.filter(e => e.forWhom.indexOf(id) >= 0).map(e => ({ name: e.name, meta: '1 of ' + e.forWhom.length + ' · ' + e.date, amount: fmt(sumPaid(e) / e.forWhom.length) })),
+        totalShare: fmt(B.spent[id]), paid: fmt(B.paid[id]), share: '−' + fmt(B.spent[id]),
+        verb: n > 0.005 ? 'GETS BACK' : n < -0.005 ? 'OWES' : 'SETTLED', net: (n > 0.005 ? '+' : '') + fmt(n), netColor: n < -0.005 ? '#B3261E' : '#1D1B20' };
+    };
+    const buildHistory = () => {
+      const times = ['9:41 PM', '8:05 PM', '6:32 PM', '2:18 PM', '11:07 AM'];
+      const by = {}, order = [];
+      G.expenses.forEach(e => {
+        const payers = Object.keys(e.paid), who = payers[0];
+        if (!by[e.date]) { by[e.date] = []; order.push(e.date); }
+        const meta = payers.length > 1 ? 'Paid by ' + payers.map(fn).join(' and ') : (e.forWhom.length < G.members.length ? 'For ' + e.forWhom.map(fn).join(', ') : '');
+        by[e.date].push({ init: P[who].init, bg: P[who].bg, fg: P[who].fg, text: fn(who) + ' added ' + e.name + ' · ' + fmt(sumPaid(e)), meta, hasMeta: !!meta, time: times[by[e.date].length % times.length] });
+      });
+      const sections = order.map(d => ({ label: d, items: by[d] }));
+      const cr = G.members[0];
+      sections[sections.length - 1].items.push({ init: P[cr].init, bg: P[cr].bg, fg: P[cr].fg, text: fn(cr) + ' created the group', meta: G.members.length + ' participants · ' + G.cur, hasMeta: true, time: '10:15 AM' });
+      return { kind: 'history', sections };
+    };
+    const build = (kind, pid) => kind === 'history' ? buildHistory() : buildReceipt(kind, pid);
+    const openRcpt = (kind, pid) => {
+      if (this.props.onReceipt) { this.setState({ menu: false }); this.props.onReceipt(build(kind, pid)); }
+      else this.setState({ ov: { kind, pid }, menu: false });
+    };
+    this._openRcpt = openRcpt;
+    const ov = st.ov !== undefined ? st.ov : (this.props.openReceipt && !this.props.onReceipt ? { kind: this.props.openReceipt, pid: this.props.receiptPerson } : null);
+    const overlay = ov ? build(ov.kind, ov.pid) : null;
     return {
       c, w, h, pane, compact, full: !compact,
+      menuOpen: !!st.menu, menuExpanded: st.menu ? 'true' : 'false',
+      toggleMenu: () => this.setState({ menu: !st.menu }),
+      groupReceipt: () => openRcpt('group'), balancesReceipt: () => openRcpt('balances'), openHistory: () => openRcpt('history'),
+      overlay, showReceipt: !!overlay && overlay.kind === 'receipt', showHistory: !!overlay && overlay.kind === 'history',
+      closeOverlay: () => this.setState({ ov: null }),
+      settledLabel: nSettled + ' of ' + B.moves.length + ' settled',
+      fabAddLink: !this.props.onEditExpense && tab === 'expenses', fabAddBtn: !!this.props.onEditExpense && tab === 'expenses', fabReceipt: tab === 'balances',
       showBack: !pane, backHref: this.props.backHref ?? 'Main.dc.html',
       editHref: this.props.editHref ?? 'EditGroup.dc.html',
       hasOnEdit: !!this.props.onEdit, noOnEdit: !this.props.onEdit,
-      edit: () => { if (this.props.onEdit) this.props.onEdit(); },
+      edit: () => { this.setState({ menu: false }); if (this.props.onEdit) this.props.onEdit(); },
       rowLink: !this.props.onEditExpense, rowBtn: !!this.props.onEditExpense,
       editExpense: () => { if (this.props.onEditExpense) this.props.onEditExpense(); },
       addExpense: () => { if (this.props.onAddExpense) this.props.onAddExpense(); },
@@ -338,8 +425,13 @@ class Component extends DCLogic {
       }),
       rows: G.members.map(id => ({ ...P[id], paid: fmt(B.paid[id]), spent: fmt(B.spent[id]),
         net: (B.net[id] > 0 ? '+' : '') + fmt(B.net[id]), verb: B.net[id] > 0 ? 'gets back' : B.net[id] < 0 ? 'owes' : 'settled',
-        color: B.net[id] >= 0 ? c.pri : c.err })),
-      moves: B.moves.map(m => ({ from: P[m.from], to: P[m.to], amount: fmt(m.v), text: P[m.from].name.split(' ')[0] + ' pays ' + P[m.to].name.split(' ')[0] }))
+        color: B.net[id] >= 0 ? c.pri : c.err, open: () => openRcpt('person', id), openLabel: 'Balance details for ' + P[id].name })),
+      moves: B.moves.map((m, k) => {
+        const done = !!settled[k];
+        return { from: P[m.from], to: P[m.to], amount: fmt(m.v), text: fn(m.from) + ' pays ' + fn(m.to),
+          done, open: !done, opacity: done ? '0.6' : '1', undoLabel: 'Undo settled: ' + fn(m.from) + ' pays ' + fn(m.to),
+          toggle: () => this.setState({ settled: { ...settled, [k]: !done } }) };
+      })
     };
   }
 }
