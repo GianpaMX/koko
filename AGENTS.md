@@ -103,10 +103,15 @@ URL for the store listings) once the Pages workflow runs. Settings links to them
 them, and their date, when the app starts storing or sending anything new.
 
 Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
-`.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` (unsigned;
-`KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from the tag and the run number), signs it
-with `zipalign` + `apksigner` and publishes `koko-<version>.apk` to a GitHub Release whose notes are
-the first line of each commit since the previous `v*` tag. Gradle never sees the keystore. Repository
+`.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` and
+`:androidApp:bundleRelease` (unsigned; `KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from
+the tag and the run number, which only goes up, as Play needs), signs the APK with `zipalign` +
+`apksigner` and the App Bundle (which `apksigner` can't sign) with `jarsigner`, with the same key, and
+publishes `koko-<version>.apk` and `koko-<version>.aab` (the one to upload to Google Play) to a
+GitHub Release whose notes are the first line of each commit since the previous `v*` tag. Gradle
+never sees the keystore. With Play App Signing that key is only Play's upload key: Play signs what it
+installs with its own, so `assetlinks.json` also needs Play's app-signing certificate's SHA-256
+(Play Console → App integrity) for App Links to verify on Play installs. Repository
 secrets: `FIREBASE_PROPERTIES` (the whole file), `ANDROID_KEYSTORE_BASE64`
 (`base64 -i release.jks | pbcopy`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`.

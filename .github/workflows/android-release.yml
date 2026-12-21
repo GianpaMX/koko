@@ -1,5 +1,6 @@
-# Builds the Android release APK, signs it and publishes it to a GitHub Release whose notes are the
-# first line of every commit since the previous v* tag. Push a tag (git tag v1.0.0 && git push
+# Builds the Android release APK and App Bundle (the .aab Google Play takes), signs them with the
+# same key and publishes both to a GitHub Release whose notes are the first line of every commit
+# since the previous v* tag. Push a tag (git tag v1.0.0 && git push
 # origin v1.0.0) or run it by hand with an existing tag. Needs the repository secrets
 # FIREBASE_PROPERTIES (the whole firebase.properties file), ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD.
@@ -43,6 +44,7 @@ jobs:
           version="${TAG#v}"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "APK=koko-$version.apk" >> "$GITHUB_ENV"
+          echo "AAB=koko-$version.aab" >> "$GITHUB_ENV"
 
       - name: Write firebase.properties
         env:
@@ -54,13 +56,13 @@ jobs:
           fi
           printf '%s\n' "$FIREBASE_PROPERTIES" > firebase.properties
 
-      - name: Build the unsigned release APK
+      - name: Build the unsigned release APK and App Bundle
         env:
           KOKO_VERSION_NAME: ${{ env.VERSION }}
           KOKO_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew :androidApp:assembleRelease
+        run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
 
-      - name: Sign the APK
+      - name: Sign the APK and the App Bundle
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -84,6 +86,15 @@ jobs:
             --out "$APK" \
             "$RUNNER_TEMP/aligned.apk"
           "$build_tools/apksigner" verify --print-certs "$APK"
+          # apksigner can't sign a bundle: jarsigner signs it with the same key (Play's upload key).
+          jarsigner \
+            -keystore "$keystore" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -keypass:env ANDROID_KEY_PASSWORD \
+            -signedjar "$AAB" \
+            androidApp/build/outputs/bundle/release/androidApp-release.aab \
+            "$ANDROID_KEY_ALIAS"
+          jarsigner -verify "$AAB"
 
       - name: Delete the keystore
         if: always()
@@ -103,7 +114,7 @@ jobs:
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --notes-file notes.md
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" "$APK" "$AAB" --clobber
           else
-            gh release create "$TAG" "$APK" --title "$TAG" --notes-file notes.md --verify-tag
+            gh release create "$TAG" "$APK" "$AAB" --title "$TAG" --notes-file notes.md --verify-tag
           fi
