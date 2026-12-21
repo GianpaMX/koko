@@ -2,6 +2,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -128,6 +129,71 @@ object AndroidStringsCatalog {
     append('"')
   }
 
+  private fun quoteSwift(value: String): String = buildString {
+    append('"')
+    for (ch in value) {
+      when (ch) {
+        '\\' -> append("\\\\")
+        '"' -> append("\\\"")
+        '\n' -> append("\\n")
+        '\r' -> append("\\r")
+        '\t' -> append("\\t")
+        else -> if (ch.code < 0x20) append("\\u{%x}".format(ch.code)) else append(ch)
+      }
+    }
+    append('"')
+  }
+
+  private val SwiftKeywords = setOf("default", "in", "is", "as", "do", "if", "for", "case", "class", "func", "import", "let", "var", "return", "self", "static", "struct", "switch", "where", "while", "true", "false", "nil", "repeat", "try", "throw", "enum", "protocol", "extension", "operator", "init", "deinit", "subscript", "break", "continue", "fallthrough", "guard", "else", "defer", "catch", "throws", "rethrows", "super", "inout", "internal", "private", "public", "fileprivate", "open", "typealias", "associatedtype", "any", "some", "Type")
+
+  private fun swiftCase(key: String) = if (key in SwiftKeywords) "`$key`" else key
+
+  /**
+   * The SwiftUI app's catalog: [StringKey], [PluralKey] and [ArrayKey] enums of the default
+   * catalog's keys, and every locale's texts, read by iosApp's `Strings.swift`.
+   */
+  fun writeSwift(catalogs: Map<String, Catalog>, out: File) {
+    out.parentFile.mkdirs()
+    val default = catalogs.getValue("en")
+    out.writeText(
+      buildString {
+        appendLine("// Generated from shared composeResources by :shared:syncIosStrings. Don't edit.")
+        appendLine()
+        appendLine("enum StringKey: String {")
+        for (key in default.strings.keys) appendLine("    case ${swiftCase(key)}")
+        appendLine("}")
+        appendLine()
+        appendLine("enum PluralKey: String {")
+        for (key in default.plurals.keys) appendLine("    case ${swiftCase(key)}")
+        appendLine("}")
+        appendLine()
+        appendLine("enum ArrayKey: String {")
+        for (key in default.arrays.keys) appendLine("    case ${swiftCase(key)}")
+        appendLine("}")
+        appendLine()
+        appendLine("let stringCatalogs: [String: StringCatalog] = [")
+        for ((locale, catalog) in catalogs) {
+          appendLine("    ${quoteSwift(locale)}: StringCatalog(")
+          appendLine("        strings: [")
+          for ((key, value) in catalog.strings) appendLine("            ${quoteSwift(key)}: ${quoteSwift(value)},")
+          appendLine("        ] as [String: String],")
+          appendLine("        plurals: [")
+          for ((key, items) in catalog.plurals) {
+            appendLine("            ${quoteSwift(key)}: [${items.entries.joinToString(", ") { "${quoteSwift(it.key)}: ${quoteSwift(it.value)}" }}] as [String: String],")
+          }
+          appendLine("        ] as [String: [String: String]],")
+          appendLine("        arrays: [")
+          for ((key, items) in catalog.arrays) {
+            appendLine("            ${quoteSwift(key)}: [${items.joinToString(", ") { quoteSwift(it) }}] as [String],")
+          }
+          appendLine("        ] as [String: [String]]")
+          appendLine("    ),")
+        }
+        appendLine("]")
+      },
+    )
+  }
+
   fun writeTypeScript(catalogs: Map<String, Catalog>, outDir: File) {
     outDir.mkdirs()
     val kotlin = catalogs.getValue("en")
@@ -199,6 +265,20 @@ abstract class SyncReactStrings : DefaultTask() {
   }
 }
 
+abstract class SyncIosStrings : DefaultTask() {
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val resourcesDir: DirectoryProperty
+
+  @get:OutputFile
+  abstract val outputFile: RegularFileProperty
+
+  @TaskAction
+  fun sync() {
+    AndroidStringsCatalog.writeSwift(AndroidStringsCatalog.parseAll(resourcesDir.get().asFile), outputFile.get().asFile)
+  }
+}
+
 abstract class VerifyLocalizedStrings : DefaultTask() {
   @get:InputDirectory
   @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -221,6 +301,11 @@ plugins {
 val syncReactStrings = tasks.register<SyncReactStrings>("syncReactStrings") {
   resourcesDir.set(layout.projectDirectory.dir("src/commonMain/composeResources"))
   outputDir.set(rootProject.layout.projectDirectory.dir("reactApp/src/i18n/generated"))
+}
+
+val syncIosStrings = tasks.register<SyncIosStrings>("syncIosStrings") {
+  resourcesDir.set(layout.projectDirectory.dir("src/commonMain/composeResources"))
+  outputFile.set(rootProject.layout.projectDirectory.file("iosApp/iosApp/Generated/Strings.swift"))
 }
 
 val verifyLocalizedStrings = tasks.register<VerifyLocalizedStrings>("verifyLocalizedStrings") {

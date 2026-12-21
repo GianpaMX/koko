@@ -88,15 +88,19 @@ internal fun <T> subscribe(
 
 /**
  * Koko's use cases for a UI written outside Kotlin: the React app (through `ReactBridge.kt`'s
- * `@JsExport` functions) and the SwiftUI app (directly, from the `KokoBridge` framework). Entities
+ * `@JsExport` functions) and the SwiftUI app (directly, from the `KokoKit` framework). Entities
  * travel as the JSON DTOs in `BridgeDtos.kt`. Flow-backed use cases are [Subscription]s, whose
  * callbacks run on a background thread.
+ *
+ * Whatever can fail is `@Throws`, so Swift gets an error it can catch: an exception that isn't
+ * declared would end the app.
  */
 object KokoBridge {
   /**
    * Connects Koko to Firebase and starts its object graph. Safe to call more than once.
    * Throws if `firebase.properties` wasn't configured at build time.
    */
+  @Throws(Throwable::class)
   fun initialize() {
     initializeFirebase()
     if (KoinPlatform.getKoinOrNull() == null) {
@@ -104,52 +108,64 @@ object KokoBridge {
     }
   }
 
+  @Throws(Throwable::class)
   fun isSignedIn(): Boolean = koin().get<SignIn>().isSignedIn
 
   /** Creates (or retrieves) this browser's anonymous account. Resolves to its uid. */
+  @Throws(Throwable::class)
   suspend fun signIn(): String = koin().get<SignIn>().invoke()
 
   // ---- Suspend use cases ----
 
+  @Throws(Throwable::class)
   suspend fun getGroup(groupId: String): String =
     json.encodeToString<GroupDto?>(koin().get<GetGroup>()(groupId)?.toDto())
 
+  @Throws(Throwable::class)
   suspend fun getGroupForEdit(groupId: String): String =
     json.encodeToString<EditableGroupDto?>(koin().get<GetGroupForEdit>()(groupId)?.toDto())
 
+  @Throws(Throwable::class)
   suspend fun getExpenseForEdit(groupId: String, expenseId: String): String =
     json.encodeToString<EditableExpenseDto?>(koin().get<GetExpenseForEdit>()(groupId, expenseId)?.toDto())
 
+  @Throws(Throwable::class)
   suspend fun createGroup(inputJson: String): String {
     val input = json.decodeFromString<NewGroupInput>(inputJson)
     return json.encodeToString(koin().get<CreateGroup>()(input.toDomain()).toDto())
   }
 
+  @Throws(Throwable::class)
   suspend fun updateGroup(inputJson: String): String {
     val input = json.decodeFromString<GroupEditInput>(inputJson)
     return json.encodeToString(koin().get<UpdateGroup>()(input.toDomain()).toDto())
   }
 
+  @Throws(Throwable::class)
   suspend fun deleteGroup(groupId: String) {
     koin().get<DeleteGroup>()(groupId)
   }
 
+  @Throws(Throwable::class)
   suspend fun createExpense(inputJson: String): String {
     val input = json.decodeFromString<ExpenseDraftInput>(inputJson)
     val expense = koin().get<CreateExpense>()(input.toDomain())
     return json.encodeToString(expense.toDto(currencyOf(expense.groupId)))
   }
 
+  @Throws(Throwable::class)
   suspend fun updateExpense(groupId: String, expenseId: String, inputJson: String): String {
     val input = json.decodeFromString<ExpenseDraftInput>(inputJson)
     val expense = koin().get<UpdateExpense>()(groupId, expenseId, input.toDomain())
     return json.encodeToString(expense.toDto(currencyOf(groupId)))
   }
 
+  @Throws(Throwable::class)
   suspend fun deleteExpense(groupId: String, expenseId: String) {
     koin().get<DeleteExpense>()(groupId, expenseId)
   }
 
+  @Throws(Throwable::class)
   suspend fun recordSettlement(groupId: String, fromId: String, toId: String, minorUnits: Long): String =
     json.encodeToString(
       koin().get<RecordSettlement>()(groupId, fromId, toId, minorUnits).toDto(currencyOf(groupId)),
@@ -159,59 +175,75 @@ object KokoBridge {
   private suspend fun currencyOf(groupId: String): String =
     requireNotNull(koin().get<GetGroup>()(groupId)) { "No group $groupId" }.currency
 
+  @Throws(Throwable::class)
   suspend fun deleteSettlement(groupId: String, settlementId: String) {
     koin().get<DeleteSettlement>()(groupId, settlementId)
   }
 
+  @Throws(Throwable::class)
   suspend fun setMeParticipant(groupId: String, participantId: String) {
     koin().get<SetMeParticipant>()(groupId, participantId)
   }
 
+  @Throws(Throwable::class)
   suspend fun addMeParticipant(groupId: String, name: String): String =
     json.encodeToString(koin().get<AddMeParticipant>()(groupId, name).toDto())
 
+  @Throws(Throwable::class)
   suspend fun joinGroup(groupId: String, inviteToken: String): String =
     json.encodeToString(koin().get<JoinGroup>()(groupId, inviteToken).toDto())
 
+  @Throws(Throwable::class)
   suspend fun removeMember(groupId: String, uid: String) {
     koin().get<RemoveMember>()(groupId, uid)
   }
 
+  @Throws(Throwable::class)
   suspend fun resetInviteLink(groupId: String) {
     koin().get<ResetInviteLink>()(groupId)
   }
 
   // ---- App settings ----
 
+  @Throws(Throwable::class)
   fun getDefaultCurrency(): String = koin().get<GetDefaultCurrency>()()
 
+  @Throws(Throwable::class)
   suspend fun setDefaultCurrency(code: String) {
     koin().get<SetDefaultCurrency>()(code)
   }
 
   /** The group that was open when the app was last left, to reopen it; null if it was on the list. */
+  @Throws(Throwable::class)
   fun getLastOpenedGroup(): String? = koin().get<GetLastOpenedGroup>()()
 
   /** Remembers the open group (null: none is), for the next launch to reopen. */
+  @Throws(Throwable::class)
   suspend fun setLastOpenedGroup(groupId: String?) {
     koin().get<SetLastOpenedGroup>()(groupId)
   }
 
   /** Whether this device lists the group (it has a "me" there): only a listed group is reopened. */
+  @Throws(Throwable::class)
   suspend fun isGroupListed(groupId: String): Boolean = koin().get<IsGroupListed>()(groupId)
 
+  @Throws(Throwable::class)
   fun getThemePreference(): String = koin().get<GetThemePreference>()().name
 
+  @Throws(Throwable::class)
   suspend fun setThemePreference(preference: String) {
     koin().get<SetThemePreference>()(ThemePreference.valueOf(preference))
   }
 
   /** Every number format to choose from, as JSON. */
+  @Throws(Throwable::class)
   fun getNumberLocales(): String =
     Json.encodeToString(NumberLocale.entries.map { NumberLocaleDto(it.name, it.tag, it.displayName) })
 
+  @Throws(Throwable::class)
   fun getNumberLocale(): String = koin().get<GetNumberLocale>()().name
 
+  @Throws(Throwable::class)
   suspend fun setNumberLocale(key: String) {
     koin().get<SetNumberLocale>()(NumberLocale.valueOf(key))
   }
