@@ -52,7 +52,6 @@ cd reactApp && npm test                        # Vitest (syncs the bridge first)
 # iOS: open iosApp/ in Xcode and run from there (its build phase runs the two tasks below)
 ./gradlew :bridge:embedAndSignAppleFrameworkForXcode  # the KokoKit framework (Xcode calls it)
 ./gradlew :shared:syncIosStrings               # generate iosApp/iosApp/Generated/Strings.swift
-python3 iosApp/scripts/icons.py                # redraw the iOS icon assets from composeResources
 
 # Tests (put them in <module>/src/commonTest; kotlin-test is wired in each KMP module)
 ./gradlew :domain:jvmTest                      # domain rules, entities and use cases
@@ -200,8 +199,9 @@ per-platform launchers that only call the shared `App()` composable:
   currencies and money format, components and the receipt (`Receipt.swift`). `Navigation/` is the
   `Router` (open group, routes pushed over it, a `Sheet` for forms, Settings and Join; a stack on
   narrow windows, list-detail on wide ones) and `RootView`. `Screens/` mirrors
-  `reactApp/src/screens`. Icons are the `composeResources` vectors as SVG assets, made by
-  `iosApp/scripts/icons.py`; fonts are in `iosApp/iosApp/Fonts/`. Like React, it never rewrites a
+  `reactApp/src/screens`. Icons are SF Symbols, the closest one to each Material icon, named in
+  `GroupIcon.symbol`/`ExpenseIcon.symbol` (`Design/Components.swift`) and at each call site: a new
+  Compose icon needs its SF Symbol picked there; fonts are in `iosApp/iosApp/Fonts/`. Like React, it never rewrites a
   domain rule: it calls the bridge's.
 - `reactApp/` is the only web app; its production build in `reactApp/dist` is what Firebase Hosting
   serves (see `firebase.json`).
@@ -461,7 +461,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   stateless, take plain values or their own UI types (`Avatar`), and never take a ViewModel or a
   domain entity. Composables used by one
   screen stay `private` in that screen's file.
-- **Icons** are Material Symbols Outlined vector XMLs in `composeResources/drawable/ic_<name>.xml`.
+- **Icons** are Material Symbols Outlined vector XMLs in `composeResources/drawable/ic_<name>.xml`
+  (SF Symbols in iosApp).
   When adding one from Google's Android export, remove `android:tint="?attr/…"` and replace
   `@android:color/white` with `#FFFFFFFF`: the Compose resources parser crashes at runtime on both.
 - **Strings** go in `composeResources/values/strings.xml`, not inline. The React app's string

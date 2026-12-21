@@ -16,7 +16,7 @@ struct ExpenseDetailsScreen: View {
                     shareName: value.expense.name,
                     isPending: value.expense.syncStatus == .pending,
                     actions: {
-                        Button { router.sheet = .editExpense(groupId: groupId, expenseId: expenseId) } label: { KIcon("edit") }
+                        Button { router.sheet = .editExpense(groupId: groupId, expenseId: expenseId) } label: { KIcon("pencil") }
                             .accessibilityLabel(L10n.t(.edit_expense_title))
                     },
                     below: { ExpenseHistory(groupId: groupId, expenseId: expenseId) },

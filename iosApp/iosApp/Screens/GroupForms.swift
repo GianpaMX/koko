@@ -136,7 +136,7 @@ private struct GroupFormContent<Footer: View>: View {
                             .accessibilityHidden(false)
                             .accessibilityLabel(L10n.t(.group_form_participant_locked))
                     } else {
-                        IconButton(symbol: "close", label: L10n.t(.group_form_remove_participant, member.name)) {
+                        IconButton(symbol: "xmark", label: L10n.t(.group_form_remove_participant, member.name)) {
                             values.remove(member.key)
                         }
                     }
@@ -153,7 +153,7 @@ private struct GroupFormContent<Footer: View>: View {
                     ParticipantAvatar(initials: Bridge.initialsOf(values.draftName), color: GroupFormValues.nextColor(values.members.count), size: 32, borderWidth: 0)
                 }
                 Button { values.addDraft() } label: {
-                    KIcon("person_add")
+                    KIcon("person.badge.plus")
                         .foregroundStyle(K.onSecondaryContainer)
                         .frame(width: 56, height: 56)
                         .background(K.secondaryContainer, in: RoundedRectangle(cornerRadius: 16))
@@ -168,7 +168,7 @@ private struct GroupFormContent<Footer: View>: View {
     private var me: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                KIcon("person_pin").foregroundStyle(K.primary)
+                KIcon("person.crop.circle").foregroundStyle(K.primary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(meTitle).font(.kokoTitleMedium)
                     Text(meBody).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
@@ -336,7 +336,7 @@ struct EditGroupScreen: View {
                 }
             }
             Button { deleteVisible = true } label: {
-                Label { Text(L10n.t(.edit_group_delete)) } icon: { KIcon("delete", size: 18) }
+                Label { Text(L10n.t(.edit_group_delete)) } icon: { KIcon("trash", size: 18) }
             }
             .buttonStyle(KokoButtonStyle(kind: .danger))
             .overlay(Capsule().strokeBorder(K.outline))
@@ -447,7 +447,7 @@ private struct AccessList: View {
             Text(display).font(.kokoBody).foregroundStyle(entry.participant != nil ? K.onSurface : K.onSurfaceVariant)
             Spacer(minLength: 0)
             if !entry.member.isMe {
-                IconButton(symbol: "do_not_disturb_on", label: L10n.t(.edit_group_access_remove), color: K.error) {
+                IconButton(symbol: "minus.circle", label: L10n.t(.edit_group_access_remove), color: K.error) {
                     onRemove(entry)
                 }
             }

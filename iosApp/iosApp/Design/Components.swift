@@ -3,7 +3,8 @@ import SwiftUI
 // Views shared by more than one screen: `reactApp/src/components.tsx` and Compose's
 // `designsystem/component/`.
 
-/// A Material Symbol from the asset catalog (`scripts/icons.py`), in the current foreground color.
+/// An SF Symbol, in the current foreground color, drawn at the weight of the system font and
+/// centered in a `size` square, as Material's icons were.
 struct KIcon: View {
     var name: String
     var size: CGFloat = 24
@@ -14,10 +15,8 @@ struct KIcon: View {
     }
 
     var body: some View {
-        Image(name)
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
+        Image(systemName: name)
+            .font(.system(size: size * 0.8))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -26,14 +25,14 @@ struct KIcon: View {
 extension GroupIcon {
     var symbol: String {
         switch self {
-        case .landscape: "landscape"
-        case .home: "home"
-        case .flight: "flight"
-        case .restaurant: "restaurant"
-        case .sportsTennis: "sports_tennis"
-        case .celebration: "celebration"
-        case .directionsCar: "directions_car"
-        case .shoppingCart: "shopping_cart"
+        case .landscape: "mountain.2"
+        case .home: "house"
+        case .flight: "airplane"
+        case .restaurant: "fork.knife"
+        case .sportsTennis: "tennisball"
+        case .celebration: "party.popper"
+        case .directionsCar: "car"
+        case .shoppingCart: "cart"
         }
     }
 
@@ -54,23 +53,23 @@ extension GroupIcon {
 extension ExpenseIcon {
     var symbol: String {
         switch self {
-        case .receipt: "receipt_long"
-        case .restaurant: "restaurant"
-        case .coffee: "local_cafe"
-        case .drinks: "local_bar"
-        case .groceries: "shopping_cart"
-        case .lodging: "bed"
-        case .travel: "flight"
-        case .transit: "train"
-        case .taxi: "local_taxi"
-        case .car: "directions_car"
-        case .gas: "local_gas_station"
-        case .parking: "local_parking"
-        case .ticket: "confirmation_number"
-        case .movies: "movie"
-        case .music: "music_note"
-        case .party: "celebration"
-        case .sports: "sports_tennis"
+        case .receipt: "receipt"
+        case .restaurant: "fork.knife"
+        case .coffee: "cup.and.saucer"
+        case .drinks: "wineglass"
+        case .groceries: "cart"
+        case .lodging: "bed.double"
+        case .travel: "airplane"
+        case .transit: "tram"
+        case .taxi: "car.side"
+        case .car: "car"
+        case .gas: "fuelpump"
+        case .parking: "parkingsign"
+        case .ticket: "ticket"
+        case .movies: "film"
+        case .music: "music.note"
+        case .party: "party.popper"
+        case .sports: "tennisball"
         }
     }
 
@@ -195,7 +194,7 @@ struct CurrencyBadge: View {
 
 struct SyncPendingIcon: View {
     var body: some View {
-        KIcon("cloud_upload", size: 16)
+        KIcon("icloud.and.arrow.up", size: 16)
             .foregroundStyle(K.onSurfaceVariant)
             .accessibilityHidden(false)
             .accessibilityLabel(L10n.t(.sync_pending))
@@ -406,7 +405,7 @@ struct FormToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(action: onClose) { KIcon("close") }.accessibilityLabel(L10n.t(.form_close)).tint(K.onSurface)
+            Button(action: onClose) { KIcon("xmark") }.accessibilityLabel(L10n.t(.form_close)).tint(K.onSurface)
         }
         ToolbarItem(placement: .principal) {
             Text(title).font(.kokoTitleLarge).lineLimit(1)
@@ -502,7 +501,7 @@ struct KokoChip<Leading: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if selected { KIcon("check", size: 18) } else { leading() }
+                if selected { KIcon("checkmark", size: 18) } else { leading() }
                 Text(label).font(.kokoTitleSmall)
             }
             .padding(.leading, 6)
@@ -621,7 +620,7 @@ struct KokoMenuField<Value: Hashable>: View {
                 HStack {
                     Text(title(selection.wrappedValue)).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
                     Spacer()
-                    KIcon("arrow_drop_down").foregroundStyle(K.onSurfaceVariant)
+                    KIcon("chevron.up.chevron.down").foregroundStyle(K.onSurfaceVariant)
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 56)
@@ -651,15 +650,3 @@ struct FormColumn<Content: View>: View {
     }
 }
 
-/// The system share symbol, which iOS users know, in place of Material's.
-struct ShareSymbol: View {
-    var body: some View {
-        // As tall as the Material glyphs beside it, which leave a margin in their 24 pt box.
-        Image(systemName: "square.and.arrow.up")
-            .resizable()
-            .scaledToFit()
-            .fontWeight(.medium)
-            .frame(width: 24, height: 21)
-            .accessibilityHidden(true)
-    }
-}

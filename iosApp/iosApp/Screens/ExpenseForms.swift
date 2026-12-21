@@ -111,7 +111,7 @@ private struct ExpenseFormContent: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t(.expense_form_date)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 4)
                     HStack(spacing: 8) {
-                        KIcon("calendar_today", size: 20).foregroundStyle(K.onSurfaceVariant)
+                        KIcon("calendar", size: 20).foregroundStyle(K.onSurfaceVariant)
                         DatePicker(L10n.t(.expense_form_date), selection: dateBinding, displayedComponents: .date)
                             .labelsHidden()
                             .datePickerStyle(.compact)
@@ -143,7 +143,7 @@ private struct ExpenseFormContent: View {
                         Button {
                             values.payers.append(.init(key: (values.payers.map(\.key).max() ?? 0) + 1, participantId: next.id, amountText: ""))
                         } label: {
-                            Label { Text(L10n.t(.expense_form_add_payer)) } icon: { KIcon("add", size: 18) }
+                            Label { Text(L10n.t(.expense_form_add_payer)) } icon: { KIcon("plus", size: 18) }
                         }
                         .buttonStyle(.koko(.text, small: true))
                     }
@@ -201,7 +201,7 @@ private struct ExpenseFormContent: View {
                         HStack {
                             Text(participant.name).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
                             Spacer(minLength: 0)
-                            KIcon("arrow_drop_down").foregroundStyle(K.onSurfaceVariant)
+                            KIcon("chevron.up.chevron.down").foregroundStyle(K.onSurfaceVariant)
                         }
                         .padding(.leading, 16)
                         .padding(.trailing, 8)
@@ -224,7 +224,7 @@ private struct ExpenseFormContent: View {
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(invalid ? K.error : K.outline))
                     if values.payers.count > 1 {
                         Button { values.payers.removeAll { $0.key == payer.key } } label: {
-                            KIcon("do_not_disturb_on", size: 20).foregroundStyle(K.onSurfaceVariant).frame(width: 32, height: 40)
+                            KIcon("minus.circle", size: 20).foregroundStyle(K.onSurfaceVariant).frame(width: 32, height: 40)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L10n.t(.expense_form_remove_payer, participant.name))
@@ -344,7 +344,7 @@ struct EditExpenseScreen: View {
                         actionEnabled: (values?.canSave ?? false) && !saving,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
             ToolbarItem(placement: .topBarTrailing) {
-                Button { deleteVisible = true } label: { KIcon("delete") }
+                Button { deleteVisible = true } label: { KIcon("trash") }
                     .disabled(saving)
                     .accessibilityLabel(L10n.t(.edit_expense_delete))
             }

@@ -82,7 +82,7 @@ struct RootView: View {
             HStack {
                 KokoLogo()
                 Spacer()
-                IconButton(symbol: "settings", label: L10n.t(.settings_title)) { router.sheet = .settings }
+                IconButton(symbol: "gearshape", label: L10n.t(.settings_title)) { router.sheet = .settings }
             }
             .padding(.leading, 24)
             .padding(.trailing, 12)

@@ -16,7 +16,7 @@ struct GroupsScreen: View {
                 KokoLogo()
                 Spacer()
                 IconButton(symbol: "link", label: L10n.t(.groups_join), action: onJoin)
-                IconButton(symbol: "settings", label: L10n.t(.settings_title), action: onSettings)
+                IconButton(symbol: "gearshape", label: L10n.t(.settings_title), action: onSettings)
             }
             .padding(.leading, 16)
             .padding(.trailing, 4)
@@ -48,7 +48,7 @@ struct GroupsScreen: View {
         }
         .background(K.surface)
         .overlay(alignment: .bottomTrailing) {
-            Fab(symbol: "group_add", title: L10n.t(.groups_new_group), action: onNewGroup).padding(16)
+            Fab(symbol: "person.2.badge.plus", title: L10n.t(.groups_new_group), action: onNewGroup).padding(16)
         }
     }
 }
@@ -109,7 +109,7 @@ struct GroupsSidebar: View {
                 Text(L10n.t(.groups_title)).font(.system(size: 22, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading)
                 IconButton(symbol: "link", label: L10n.t(.groups_join), action: onJoin)
                 Button(action: onNewGroup) {
-                    Label { Text(L10n.t(.groups_new_group)) } icon: { KIcon("group_add", size: 18) }
+                    Label { Text(L10n.t(.groups_new_group)) } icon: { KIcon("person.2.badge.plus", size: 18) }
                 }
                 .buttonStyle(.kokoTonal)
             }

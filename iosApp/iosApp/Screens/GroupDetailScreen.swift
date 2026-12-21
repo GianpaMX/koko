@@ -89,9 +89,9 @@ struct GroupDetailContent: View {
             SwiftUI.Group {
                 switch tab {
                 case .expenses:
-                    Fab(symbol: "add", title: L10n.t(.group_detail_add_expense)) { router.sheet = .newExpense(groupId: group.id) }
+                    Fab(symbol: "plus", title: L10n.t(.group_detail_add_expense)) { router.sheet = .newExpense(groupId: group.id) }
                 case .balances:
-                    Fab(symbol: "receipt_long", title: L10n.t(.balances_receipt)) { router.push(.balancesReceipt(groupId: group.id)) }
+                    Fab(symbol: "receipt", title: L10n.t(.balances_receipt)) { router.push(.balancesReceipt(groupId: group.id)) }
                 }
             }
             .padding(16)
@@ -115,21 +115,21 @@ struct GroupDetailContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { router.push(.groupReceipt(groupId: group.id)) } label: { KIcon("receipt_long") }
+            Button { router.push(.groupReceipt(groupId: group.id)) } label: { KIcon("receipt") }
                 .accessibilityLabel(L10n.t(.group_receipt_title))
             ShareLink(item: L10n.t(.group_detail_share_text, group.name, Bridge.buildJoinLink(group.id, inviteToken: group.inviteToken))) {
-                ShareSymbol()
+                KIcon("square.and.arrow.up")
             }
             .accessibilityLabel(L10n.t(.group_detail_share))
             Menu {
                 Button { router.push(.history(groupId: group.id)) } label: {
-                    Label { Text(L10n.t(.history_open)) } icon: { Image("history") }
+                    Label { Text(L10n.t(.history_open)) } icon: { Image(systemName: "clock.arrow.circlepath") }
                 }
                 Button { router.sheet = .editGroup(groupId: group.id) } label: {
-                    Label { Text(L10n.t(.group_detail_edit)) } icon: { Image("edit") }
+                    Label { Text(L10n.t(.group_detail_edit)) } icon: { Image(systemName: "pencil") }
                 }
             } label: {
-                KIcon("more_vert")
+                KIcon("ellipsis")
             }
             .accessibilityLabel(L10n.t(.group_detail_more))
         }
@@ -137,8 +137,8 @@ struct GroupDetailContent: View {
 
     private var tabs: some View {
         HStack(spacing: 0) {
-            tabButton(.expenses, symbol: "receipt_long", title: L10n.t(.group_detail_tab_expenses))
-            tabButton(.balances, symbol: "account_balance_wallet", title: L10n.t(.group_detail_tab_balances))
+            tabButton(.expenses, symbol: "receipt", title: L10n.t(.group_detail_tab_expenses))
+            tabButton(.balances, symbol: "wallet.bifold", title: L10n.t(.group_detail_tab_balances))
         }
         .overlay(alignment: .bottom) { Rectangle().fill(K.outlineVariant).frame(height: 1) }
     }
@@ -219,7 +219,7 @@ private struct GroupHeader: View {
                         Text(group.description).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
                     }
                     HStack(spacing: 6) {
-                        KIcon("payments", size: 16)
+                        KIcon("banknote", size: 16)
                         Text(Currency.byCode(group.currency).map { L10n.t(.group_detail_currency, group.currency, $0.name) } ?? group.currency)
                             .font(.kokoCaptionMedium)
                     }
@@ -257,7 +257,7 @@ struct ExpenseLegend: View {
         let forWhom = everyone ? L10n.t(.expense_legend_everyone) : joinNames(beneficiaries.map(\.name.firstName))
         HStack(spacing: 4) {
             AvatarStack(participants: payers, size: 20, border: K.surface)
-            KIcon("arrow_forward", size: 14).foregroundStyle(K.onSurfaceVariant)
+            KIcon("arrow.right", size: 14).foregroundStyle(K.onSurfaceVariant)
             AvatarStack(participants: beneficiaries, size: 20, border: K.surface)
         }
         .accessibilityElement()
@@ -454,7 +454,7 @@ private struct BalancesTab: View {
         HStack(spacing: 12) {
             HStack(spacing: 0) {
                 ParticipantAvatar(from, size: 32, borderWidth: 0)
-                KIcon("arrow_forward", size: 18).foregroundStyle(K.onSurfaceVariant)
+                KIcon("arrow.right", size: 18).foregroundStyle(K.onSurfaceVariant)
                 ParticipantAvatar(to, size: 32, borderWidth: 0)
             }
             .accessibilityHidden(true)
@@ -465,7 +465,7 @@ private struct BalancesTab: View {
             Spacer(minLength: 0)
             if item.isSettled {
                 Button { onUndo(item) } label: {
-                    Label { Text(L10n.t(.balances_settled_button)) } icon: { KIcon("check_circle", size: 18) }
+                    Label { Text(L10n.t(.balances_settled_button)) } icon: { KIcon("checkmark.circle", size: 18) }
                 }
                 .buttonStyle(.koko(.text, small: true))
                 .accessibilityLabel(L10n.t(.balances_undo_settled, from.name.firstName))
@@ -517,7 +517,7 @@ struct WhoAreYouDialog: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                KIcon("person_pin", size: 28).foregroundStyle(K.onSurfaceVariant)
+                KIcon("person.crop.circle", size: 28).foregroundStyle(K.onSurfaceVariant)
                 Text(L10n.t(.group_detail_who_are_you)).font(.kokoHeadline).multilineTextAlignment(.center)
                 Text(L10n.t(.group_detail_who_are_you_body)).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -535,7 +535,7 @@ struct WhoAreYouDialog: View {
                         selectedId = nil
                         nameFocused = true
                     } leading: {
-                        KIcon("person_add", size: 18)
+                        KIcon("person.badge.plus", size: 18)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

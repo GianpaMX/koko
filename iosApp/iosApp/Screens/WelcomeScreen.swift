@@ -51,7 +51,7 @@ struct WelcomeScreen: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             content
-            IconButton(symbol: "settings", label: L10n.t(.settings_title), action: onSettings).padding(8)
+            IconButton(symbol: "gearshape", label: L10n.t(.settings_title), action: onSettings).padding(8)
         }
         .background(K.surface)
     }
@@ -130,7 +130,7 @@ struct WelcomeScreen: View {
                             Text(L10n.t(.welcome_get_started_body)).font(.kokoBody).foregroundStyle(K.onSurfaceVariant)
                         }
                         templates(shape: .side, columns: 2)
-                        Button(action: onBlankGroup) { Label { Text(L10n.t(.welcome_blank_group)) } icon: { KIcon("add", size: 18) } }
+                        Button(action: onBlankGroup) { Label { Text(L10n.t(.welcome_blank_group)) } icon: { KIcon("plus", size: 18) } }
                             .buttonStyle(.kokoOutlined)
                         VStack(spacing: 20) {
                             Divider().overlay(K.outlineVariant)
