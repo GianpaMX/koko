@@ -1,4 +1,5 @@
-/* Koko's website: the brand's navy and lavender, Material-like surfaces, light and dark. */
+/* Koko's website, in the app's own colors (KokoLightColorScheme / KokoDarkColorScheme, as in
+   reactApp/src/theme.ts): warm paper, white surfaces, navy ink, lavender as the accent. */
 
 @font-face {
   font-family: 'Manrope';
@@ -17,19 +18,19 @@
 :root {
   color-scheme: light dark;
   --ink: #252b35;
-  --brand: #a99bdb;
-  --bg: #fdf8fd;
-  --surface: #f4eff7;
-  --surface-high: #ebe6f0;
-  --on: #1c1b1f;
-  --on-variant: #49454f;
-  --outline: #cac4d0;
-  --primary: #5d4f91;
+  --bg: #f3f0ea;
+  --surface: #ffffff;
+  --surface-high: #ede9e2;
+  --on: #252b35;
+  --on-variant: #686b70;
+  --outline: #d8d4cc;
+  --primary: #252b35;
   --on-primary: #ffffff;
-  --primary-container: #e7deff;
-  --on-primary-container: #1a0b4a;
+  --primary-container: #e8e2f5;
+  --on-primary-container: #252b35;
+  --link: #5b4f8f;
   --frame: #252b35;
-  --shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 8px 24px rgb(37 43 53 / 0.12);
+  --shadow: 0 1px 3px rgb(37 43 53 / 0.1), 0 8px 24px rgb(37 43 53 / 0.1);
   --radius: 24px;
   --max: 1120px;
 }
@@ -37,17 +38,18 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --ink: #f3f0ea;
-    --bg: #141318;
-    --surface: #1d1b22;
-    --surface-high: #2a2830;
-    --on: #e6e1e9;
-    --on-variant: #cac4d0;
-    --outline: #49454f;
-    --primary: #cbbeff;
-    --on-primary: #2f2161;
-    --primary-container: #463878;
-    --on-primary-container: #e7deff;
-    --frame: #3a3842;
+    --bg: #191d24;
+    --surface: #252b35;
+    --surface-high: #39404c;
+    --on: #f3f0ea;
+    --on-variant: #c2bec7;
+    --outline: #515865;
+    --primary: #c1b5eb;
+    --on-primary: #282333;
+    --primary-container: #48415a;
+    --on-primary-container: #e9e1ff;
+    --link: #c1b5eb;
+    --frame: #444b58;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   }
 }
@@ -70,7 +72,7 @@ body {
 }
 
 a {
-  color: var(--primary);
+  color: var(--link);
 }
 
 img {
