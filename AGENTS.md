@@ -88,7 +88,9 @@ Store assets: `store/play/` holds the Play Store listing's graphics, in English 
 (`es/`), drawn from the real screens by `PlayStoreScreenshots` (`shared/src/jvmTest`) with
 `KOKO_PLAY_DIR=store/play ./gradlew :shared:jvmTest --tests "*PlayStoreScreenshots*"`: the phone
 screenshots in `phone/` (and `phone/es/`), one 1080×1920 PNG per step of the website's "How it works"
-(its title, the first paragraph of its text and the screen in a phone), and `feature-graphic.png`
+(its title, the first paragraph of its text and the screen in a phone), the 10-inch tablet ones in
+`tablet/` (2560×1440: a caption above the app on a tablet, list-detail and the dialogs over it), and
+`feature-graphic.png`
 (1024×500, no alpha: the logo, Welcome's title and text, and the group list).
 Its text mirrors the website's steps, and both use the screens in `website/Shots.kt`: change them together.
 `store/play/icon.png` is the listing's 512×512 icon, drawn from the launcher icon by
