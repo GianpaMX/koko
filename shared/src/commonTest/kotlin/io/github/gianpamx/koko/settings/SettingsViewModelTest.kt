@@ -2,23 +2,24 @@ package io.github.gianpamx.koko.settings
 
 import io.github.gianpamx.koko.TestAppDispatchers
 import io.github.gianpamx.koko.data.CurrencyRepository
-import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import io.github.gianpamx.koko.domain.entity.NumberLocale
 import io.github.gianpamx.koko.domain.entity.ThemePreference
+import io.github.gianpamx.koko.domain.repository.AppSettingsRepository
 import io.github.gianpamx.koko.domain.usecase.GetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
+import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
-import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
+import io.github.gianpamx.koko.sharing.GroupLinks
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -58,8 +59,14 @@ class SettingsViewModelTest {
     SetNumberLocale(repository),
     SetDefaultCurrency(repository),
     CurrencyRepository(),
+    GroupLinks("koko.web.app"),
     TestAppDispatchers(dispatcher),
   )
+
+  @Test
+  fun linksToTheWebApp() {
+    assertEquals("https://koko.web.app/", viewModel().state.value.webAppUrl)
+  }
 
   @Test
   fun startsFromStoredCurrency() {

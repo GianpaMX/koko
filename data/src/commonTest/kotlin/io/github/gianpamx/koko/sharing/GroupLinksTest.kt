@@ -13,6 +13,12 @@ class GroupLinksTest {
   }
 
   @Test
+  fun linksToTheWebAppsPages() {
+    assertEquals("https://koko.web.app/privacy/es/", links.webPage("privacy/es/"))
+    assertEquals("https://koko.web.app/privacy/", links.webPage("/privacy/"))
+  }
+
+  @Test
   fun findsTheInviteInAJoinLinkFromAnyHost() {
     assertEquals(Invite("aB3dE", "t0K3n"), links.inviteIn("https://koko.web.app/join/aB3dE/t0K3n"))
     assertEquals(Invite("aB3dE", "t0K3n"), links.inviteIn("http://localhost:8080/join/aB3dE/t0K3n?utm=x"))

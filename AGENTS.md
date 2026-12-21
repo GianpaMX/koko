@@ -70,6 +70,13 @@ Firebase Hosting (live channel, project from `firebase.properties`). Hosting onl
 `firestore.rules` by hand. Repository secrets: `FIREBASE_PROPERTIES` and `FIREBASE_SERVICE_ACCOUNT`
 (the JSON key of a service account with Firebase Hosting Admin and API Keys Viewer).
 
+Privacy policy: `reactApp/public/privacy/index.html` (English) and `privacy/es/index.html`
+(Spanish), static pages that Vite copies into `dist`, so they're live at
+`https://<linkHost>/privacy/` (the URL for the store listings) after the next deploy. Settings links
+to them in both UIs (`privacy_policy_path` in `strings.xml`, on `GroupLinks.webPage`). Keep the two
+languages saying the same thing, and update them, and their date, when the app starts storing
+or sending anything new.
+
 Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
 `.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` (unsigned;
 `KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from the tag and the run number), signs it

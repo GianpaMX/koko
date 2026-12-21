@@ -14,6 +14,7 @@ import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.mapper.toOption
 import io.github.gianpamx.koko.mapper.toPreference
+import io.github.gianpamx.koko.sharing.GroupLinks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -27,6 +28,7 @@ class SettingsViewModel(
   private val setNumberLocale: SetNumberLocale,
   private val setDefaultCurrency: SetDefaultCurrency,
   private val currencyRepository: CurrencyRepository,
+  groupLinks: GroupLinks,
   private val dispatchers: AppDispatchers,
 ) : ViewModel() {
   data class State(
@@ -35,6 +37,8 @@ class SettingsViewModel(
     val numberLocales: List<NumberLocaleOption>,
     val defaultCurrency: Currency,
     val currencies: List<Currency>,
+    /** Where the web app is, ending in "/": the privacy policy is a page of it. */
+    val webAppUrl: String,
   )
 
   private val currencies = currencyRepository.currencies
@@ -45,6 +49,7 @@ class SettingsViewModel(
       numberLocales = NumberLocale.entries.map { it.toOption() },
       defaultCurrency = currency(getDefaultCurrency()),
       currencies = currencies,
+      webAppUrl = groupLinks.webPage(""),
     ),
   )
   val state: StateFlow<State> = stateFlow

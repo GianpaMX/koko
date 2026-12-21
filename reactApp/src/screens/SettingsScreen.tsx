@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, IconButton, MenuItem, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, MenuItem, TextField, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { C } from '../theme';
 import { CURRENCIES, currencyNameKey, formatMoney } from '../currencies';
@@ -169,6 +169,18 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
                 );
               })}
             </TextField>
+          </Box>
+          <Box>
+            {/* A page of the web app (reactApp/public/privacy/), so it's on this origin. */}
+            <Button
+              component="a"
+              href={`/${t('privacy_policy_path')}`}
+              target="_blank"
+              rel="noopener"
+              sx={{ textTransform: 'none', borderRadius: '20px', px: 1.5 }}
+            >
+              {t('settings_privacy_policy')}
+            </Button>
           </Box>
         </Box>
       </Box>

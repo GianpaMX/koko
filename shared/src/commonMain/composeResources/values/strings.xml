@@ -308,6 +308,9 @@
     <string name="settings_number_format_system">System default</string>
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_default_currency_body">New groups will start with this currency.</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <!-- The privacy policy's page in this language, on the web app (reactApp/public/privacy/). -->
+    <string name="privacy_policy_path">privacy/</string>
 
     <!-- History: who did what in a group, and when. %1$s is the person in all of these. -->
     <string name="history_title">History</string>

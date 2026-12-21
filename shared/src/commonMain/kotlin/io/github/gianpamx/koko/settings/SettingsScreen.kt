@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gianpamx.koko.designsystem.WindowLayout
@@ -51,7 +53,9 @@ import io.github.gianpamx.koko.designsystem.component.formatMoney
 import io.github.gianpamx.koko.groupform.CurrencyField
 import koko.shared.generated.resources.Res
 import koko.shared.generated.resources.ic_arrow_back
+import koko.shared.generated.resources.privacy_policy_path
 import koko.shared.generated.resources.settings_back
+import koko.shared.generated.resources.settings_privacy_policy
 import koko.shared.generated.resources.settings_default_currency
 import koko.shared.generated.resources.settings_default_currency_body
 import koko.shared.generated.resources.settings_number_format
@@ -84,6 +88,7 @@ fun SettingsScreen(
   onThemeSelect: (ThemeOption) -> Unit = {},
   onNumberLocaleSelect: (String) -> Unit = {},
   onDefaultCurrencySelect: (String) -> Unit = {},
+  onPrivacyPolicy: (String) -> Unit = LocalUriHandler.current::openUri,
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = windowLayout(maxWidth, maxHeight) == WindowLayout.Landscape
@@ -195,6 +200,13 @@ fun SettingsScreen(
             onSelect = onDefaultCurrencySelect,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
           )
+          val privacyPolicyUrl = state.webAppUrl + stringResource(Res.string.privacy_policy_path)
+          TextButton(
+            onClick = { onPrivacyPolicy(privacyPolicyUrl) },
+            modifier = Modifier.padding(top = if (compact) 8.dp else 16.dp),
+          ) {
+            Text(stringResource(Res.string.settings_privacy_policy))
+          }
         }
       }
     }
@@ -262,6 +274,7 @@ private fun previewState() = CurrencyRepository().let { currencies ->
     numberLocales = listOf(PreviewNumberLocale),
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
+    webAppUrl = "https://koko.web.app/",
   )
 }
 
