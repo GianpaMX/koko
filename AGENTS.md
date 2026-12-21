@@ -64,6 +64,12 @@ cd firestore-tests && npm install && npm test  # firestore.rules, on the Firesto
 ./gradlew :shared:connectedAndroidDeviceTest   # instrumented, needs a device
 ```
 
+Web: every push to master runs `.github/workflows/ci.yml`; once its `test` and `firestore-rules`
+jobs pass, `deploy-web` builds the React app with the real Firebase options and deploys it to
+Firebase Hosting (live channel, project from `firebase.properties`). Hosting only: deploy
+`firestore.rules` by hand. Repository secrets: `FIREBASE_PROPERTIES` and `FIREBASE_SERVICE_ACCOUNT`
+(the JSON key of a service account with Firebase Hosting Admin and API Keys Viewer).
+
 Releases: pushing a `v*` tag (`git tag v1.0.0 && git push origin v1.0.0`) runs
 `.github/workflows/android-release.yml`, which builds `:androidApp:assembleRelease` (unsigned;
 `KOKO_VERSION_NAME`/`KOKO_VERSION_CODE` set the version, from the tag and the run number), signs it
