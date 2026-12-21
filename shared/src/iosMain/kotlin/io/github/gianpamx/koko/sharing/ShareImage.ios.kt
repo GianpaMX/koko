@@ -33,8 +33,12 @@ actual fun rememberShareImage(): suspend (image: ImageBitmap, fileName: String) 
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun ImageBitmap.toUIImage(): UIImage {
-  val png = Image.makeFromBitmap(asSkiaBitmap()).use { it.encodeToData(EncodedImageFormat.PNG)?.bytes }
-    ?: error("Could not encode the image")
+  val skiaImage = Image.makeFromBitmap(asSkiaBitmap())
+  val png: ByteArray = try {
+    skiaImage.encodeToData(EncodedImageFormat.PNG)?.bytes
+  } finally {
+    skiaImage.close()
+  } ?: error("Could not encode the image")
   val data = png.usePinned { NSData.create(bytes = it.addressOf(0), length = png.size.toULong()) }
   return UIImage.imageWithData(data) ?: error("Could not read the encoded image")
 }
