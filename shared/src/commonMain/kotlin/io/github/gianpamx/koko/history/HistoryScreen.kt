@@ -135,7 +135,7 @@ private fun Note(text: String, isTitle: Boolean = false) {
   )
 }
 
-private fun previewState() = HistoryViewModel.State(
+internal fun previewState() = HistoryViewModel.State(
   days = SampleHistory.groupBy { it.day }.map { (day, entries) -> HistoryViewModel.Day(day, entries) },
   isOlderThanHistory = true,
 )

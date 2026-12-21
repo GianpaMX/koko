@@ -93,7 +93,7 @@ fun NewExpenseScreen(
   }
 }
 
-private val PreviewState = NewExpenseViewModel.State(form = PreviewExpenseFormState, canSave = true)
+internal val PreviewState = NewExpenseViewModel.State(form = PreviewExpenseFormState, canSave = true)
 
 @Preview
 @Composable

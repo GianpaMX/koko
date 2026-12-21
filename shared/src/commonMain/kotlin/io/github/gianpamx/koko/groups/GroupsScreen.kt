@@ -549,7 +549,7 @@ private fun tileColors(index: Int): Pair<Color, Color> = with(MaterialTheme.colo
   }
 }
 
-private val PreviewState = GroupsViewModel.State(SampleGroupSummaries.map { it.toGroupItem(CurrencyRepository()) })
+internal val PreviewState = GroupsViewModel.State(SampleGroupSummaries.map { it.toGroupItem(CurrencyRepository()) })
 
 @Preview
 @Composable

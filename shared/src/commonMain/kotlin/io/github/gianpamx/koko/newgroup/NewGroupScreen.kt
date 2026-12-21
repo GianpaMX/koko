@@ -106,7 +106,7 @@ fun NewGroupScreen(
   }
 }
 
-private fun previewState(): NewGroupViewModel.State {
+internal fun previewState(): NewGroupViewModel.State {
   val currencies = CurrencyRepository()
   return NewGroupViewModel.State(
     form = GroupFormState(

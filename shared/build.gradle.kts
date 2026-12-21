@@ -311,3 +311,10 @@ kotlin {
 dependencies {
   androidRuntimeClasspath(libs.compose.uiTooling)
 }
+
+// Composing in jvmTest (WebsiteScreenshots) needs firebase-java-sdk without its old
+// androidx.savedstate, as the desktop app does: see gradle/strip-bundled-savedstate.gradle.kts.
+apply(from = rootProject.file("gradle/strip-bundled-savedstate.gradle.kts"))
+configurations.named("jvmTestRuntimeClasspath") {
+  attributes.attribute(Attribute.of("io.github.gianpamx.koko.savedStateStripped", Boolean::class.javaObjectType), true)
+}

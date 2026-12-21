@@ -116,7 +116,7 @@ private fun GroupReceipt(
   ReceiptTotal(stringResource(Res.string.expense_details_total), details.total.format())
 }
 
-private fun previewState(): GroupReceiptViewModel.State {
+internal fun previewState(): GroupReceiptViewModel.State {
   val oaxaca = SampleGroups.first()
   val receipt = oaxaca.receipt(SampleExpenses.filter { it.groupId == oaxaca.id })
   return GroupReceiptViewModel.State(receipt.toDetails(CurrencyRepository()))

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Koko · Share expenses with anyone</title>
+    <meta
+      name="description"
+      content="Koko splits shared costs for trips, flatmates and nights out: log who paid, see who owes whom and settle up. No sign-up, works offline, free and open source."
+    />
+    <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
+    <link rel="alternate" hreflang="en" href="./" />
+    <link rel="alternate" hreflang="es" href="es/" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./"><img src="img/logo.svg" alt="" />koko</a>
+        <nav aria-label="Sections">
+          <a class="section-link" href="#how-it-works">How it works</a>
+          <a class="section-link" href="#open-source">Open source</a>
+          <a class="section-link" href="#download">Download</a>
+          <a href="es/" hreflang="es" lang="es">Español</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap">
+          <div>
+            <p class="tagline">Share the good stuff.</p>
+            <h1 id="hero-title">Share expenses with anyone</h1>
+            <p class="lead">
+              Trips, flatmates, dinners out: log who paid, let Koko split it fairly, and always know
+              who owes whom. No sign-up, no ads, and it's free and open source.
+            </p>
+            <div class="buttons">
+              <a class="button primary" href="https://koko-7f5a1.web.app/">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span>Open the web app<small>Right now, in your browser</small></span>
+              </a>
+              <a class="button" href="#download">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M10 18h4" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span>Get it on your phone<small>Android and iPhone</small></span>
+              </a>
+            </div>
+          </div>
+          <div class="phone">
+            <picture>
+              <source srcset="img/groups-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img
+                src="img/groups-light.webp"
+                width="390"
+                height="844"
+                alt="Koko's list of groups: Oaxaca road trip, Flat 4B, Berlin conference and Friday padel, each with its people and what they've spent."
+              />
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="alt" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="how-title">How it works</h2>
+            <p>From the first coffee of the trip to the last payment, here's what using Koko looks like.</p>
+          </div>
+          <ol class="steps">
+            <li class="step">
+              <div class="step-text">
+                <h3>Start a group in seconds</h3>
+                <p>
+                  Pick a starting point (a trip, a home you share, a night out or an event) or start
+                  from a blank group. There's no account to create: open Koko and you're ready.
+                </p>
+                <p>Already invited? Tap <strong>Join</strong> and paste the link someone sent you.</p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/welcome-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/welcome-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="Koko's welcome screen with four starting points: Trip, Home, Night out and Event."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>Add who's in</h3>
+                <p>
+                  Give the group a name, an icon and its currency, then add the people in it. Each
+                  one gets a color and their initials, so they're easy to spot everywhere.
+                </p>
+                <p>Tell Koko which one is you, and it'll know what you paid and what you owe.</p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/new-group-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/new-group-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="The New group form: icon, name, description, currency and the participants."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>Invite everyone with a link</h3>
+                <p>
+                  Tap share to send the group's link in any chat. Whoever opens it joins the group, says
+                  which participant they are, and sees the same expenses on their own phone.
+                </p>
+                <p>
+                  The group keeps its total, and each expense shows who paid it and who it was for.
+                  The person who made the group can reset the link and remove people at any time.
+                </p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/group-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/group-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="A group's screen: its total spent and the list of expenses, each with who paid and who it was for."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>Log what was paid</h3>
+                <p>
+                  Add an expense with its name and date, and who paid. If two people chipped in, add
+                  them both with what each one put in.
+                </p>
+                <p>
+                  Then tick who it was for. Koko splits it equally between them, down to the cent, and
+                  shows each person's share as you go.
+                </p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/new-expense-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/new-expense-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="The New expense form: who paid how much, and a checkbox for each person it's split between."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>See who owes whom, and settle up</h3>
+                <p>
+                  The Balances tab shows what everyone paid, what they spent and where they stand.
+                  Koko works out the fewest payments that even everything out.
+                </p>
+                <p>
+                  When someone pays back, tap <strong>Mark paid</strong>. Koko doesn't move any money:
+                  it just keeps track, so nobody has to.
+                </p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/balances-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/balances-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="The Balances tab: what each person paid and spent, who gets money back and who owes, and how to settle up."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>Share a receipt</h3>
+                <p>
+                  Every expense, the whole group, the balances and each person's share can be printed
+                  as a receipt, and shared as an image with anyone, even if they don't use Koko.
+                </p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/receipt-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/receipt-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="A group's receipt: every expense with its date, who paid and who it was for, and the total."
+                  />
+                </picture>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <h3>Know who changed what</h3>
+                <p>
+                  The group's history shows who added, changed or deleted each expense, who recorded
+                  each payment and who joined, and when. Nothing gets lost and nobody has to wonder.
+                </p>
+              </div>
+              <div class="phone">
+                <picture>
+                  <source srcset="img/history-dark.webp" media="(prefers-color-scheme: dark)" />
+                  <img
+                    src="img/history-light.webp"
+                    width="390"
+                    height="844"
+                    loading="lazy"
+                    alt="The group's history: who did what, under a heading for each day."
+                  />
+                </picture>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="features-title">Made to stay out of your way</h2>
+          </div>
+          <div class="features">
+            <div class="feature">
+              <span class="icon" aria-hidden="true">🙈</span>
+              <h3>No sign-up</h3>
+              <p>No email, no phone number, no password. Koko never asks who you are.</p>
+            </div>
+            <div class="feature">
+              <span class="icon" aria-hidden="true">✈️</span>
+              <h3>Works offline</h3>
+              <p>Add expenses on the plane or in the mountains. They sync when you're back online.</p>
+            </div>
+            <div class="feature">
+              <span class="icon" aria-hidden="true">🔄</span>
+              <h3>Always in sync</h3>
+              <p>Everyone in the group sees the same expenses and balances on their own device.</p>
+            </div>
+            <div class="feature">
+              <span class="icon" aria-hidden="true">💱</span>
+              <h3>Your currency</h3>
+              <p>Each group has its own currency, and amounts follow your region's number format.</p>
+            </div>
+            <div class="feature">
+              <span class="icon" aria-hidden="true">🚫</span>
+              <h3>No ads, no tracking</h3>
+              <p>No analytics, no advertising and no permissions to your contacts, photos or location.</p>
+            </div>
+            <div class="feature">
+              <span class="icon" aria-hidden="true">📱</span>
+              <h3>Everywhere you are</h3>
+              <p>On Android, iPhone and the web, in English and Spanish, light or dark.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="open-source" class="alt" aria-labelledby="open-title">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="open-title">Free and open source</h2>
+            <p>
+              Koko's code is public on GitHub under the MIT license. You don't have to take our word for
+              anything: what the app does is there for anyone to see.
+            </p>
+          </div>
+          <div class="open-source">
+            <div class="card">
+              <h3>Anyone can check it</h3>
+              <p>
+                Every line that handles your groups and expenses can be read and verified by anyone,
+                including what's stored and who can see it.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Anyone can fix it</h3>
+              <p>
+                Found a bug or have an idea? Report it, and if you code, send a fix. The community
+                can improve Koko for everyone.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Built in the open</h3>
+              <p>
+                Every change is tested in public by GitHub Actions, and each version comes with notes
+                saying what changed.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Free, for good</h3>
+              <p>
+                There's nothing to pay and nothing to upgrade to. The MIT license lets anyone use, copy
+                and build on the code.
+              </p>
+            </div>
+            <div class="buttons">
+              <a class="button primary" href="https://github.com/GianpaMX/koko">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span>See the code on GitHub</span>
+              </a>
+              <a class="button" href="https://github.com/GianpaMX/koko/issues">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M12 7v6M12 16v1" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span>Report a problem or suggest an idea</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="download-title">Get Koko</h2>
+            <p>It's free everywhere. Your groups go with you: open the same link on any device.</p>
+          </div>
+          <div class="download">
+            <div class="card">
+              <h3>Web</h3>
+              <p>Use Koko in any browser, on a computer or a phone. Nothing to install.</p>
+              <a class="button primary" href="https://koko-7f5a1.web.app/">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span>Open the web app</span>
+              </a>
+            </div>
+            <div class="card">
+              <h3>Android</h3>
+              <p>For Android phones and tablets, from the Google Play store.</p>
+              <a class="button" href="https://play.google.com/store/apps/details?id=io.github.gianpamx.koko">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" /></svg>
+                <span><small>Get it on</small>Google Play</span>
+              </a>
+            </div>
+            <div class="card">
+              <h3>iPhone and iPad</h3>
+              <p>For iPhone and iPad, from the App Store.</p>
+              <!-- APP_STORE_URL: set the href to the App Store listing and remove "soon" and aria-disabled. -->
+              <a class="button soon" href="#download" aria-disabled="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="M10 18h4" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+                <span><small>Coming soon to the</small>App Store</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <a class="brand" href="./"><img src="img/logo.svg" alt="" />koko</a>
+        <span class="spacer"></span>
+        <a href="https://koko-7f5a1.web.app/privacy/">Privacy policy</a>
+        <a href="https://github.com/GianpaMX/koko">GitHub</a>
+        <a href="https://github.com/GianpaMX/koko/blob/master/LICENSE">MIT license</a>
+        <a href="es/" hreflang="es" lang="es">Español</a>
+      </div>
+    </footer>
+  </body>
+</html>

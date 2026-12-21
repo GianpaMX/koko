@@ -70,6 +70,20 @@ Firebase Hosting (live channel, project from `firebase.properties`). Hosting onl
 `firestore.rules` by hand. Repository secrets: `FIREBASE_PROPERTIES` and `FIREBASE_SERVICE_ACCOUNT`
 (the JSON key of a service account with Firebase Hosting Admin and API Keys Viewer).
 
+Website: `website/` is Koko's landing page, for people who might use the app (the URL for the
+store listings), not for developers: what Koko does as a walk-through, its features, that it's open
+source, and where to get it. Static HTML/CSS, no build: `index.html` (English) and `es/index.html`
+(Spanish) say the same thing, so change both together. `.github/workflows/pages.yml` publishes it to
+GitHub Pages (`https://gianpamx.github.io/koko/`) on pushes to master that touch it, so every
+path in it is relative. Its pictures in `website/img/` (and `img/es/`) are the real Compose screens
+with the preview sample data, rendered by `WebsiteScreenshots` (`shared/src/jvmTest`); regenerate them
+after changing those screens with
+`KOKO_SCREENSHOTS_DIR=website/img ./gradlew :shared:jvmTest --tests "*WebsiteScreenshots*"`
+(without the variable the test does nothing). Composing in `:shared`'s jvmTest needs firebase-java-sdk
+without its bundled `androidx.savedstate`, like the desktop app: both apply
+`gradle/strip-bundled-savedstate.gradle.kts`. The App Store button is "Coming soon" until its URL is
+filled in (`APP_STORE_URL` comment in both pages).
+
 Privacy policy: `reactApp/public/privacy/index.html` (English) and `privacy/es/index.html`
 (Spanish), static pages that Vite copies into `dist`, so they're live at
 `https://<linkHost>/privacy/` (the URL for the store listings) after the next deploy. Settings links
@@ -186,8 +200,10 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
   key-value store, which holds the signed-in account, is `~/.koko/firebase/platform.properties`;
   Firestore's cache goes in `~/.koko/firebase` too); it's a fat jar bundling an old `androidx.savedstate`, which
-  `desktopApp/build.gradle.kts` strips with an artifact transform so Compose's own isn't shadowed
-  (on every `*RuntimeClasspath`, since `hotRun` resolves its own `composeHotReloadDevRuntimeClasspath`). On iOS the Firebase iOS SDK comes through Swift Package Manager: the
+  an artifact transform (`gradle/strip-bundled-savedstate.gradle.kts`, applied by `desktopApp` and
+  `:shared`) strips so Compose's own isn't shadowed (on every `*RuntimeClasspath` of `desktopApp`,
+  since `hotRun` resolves its own `composeHotReloadDevRuntimeClasspath`, and on `:shared`'s
+  `jvmTestRuntimeClasspath`). On iOS the Firebase iOS SDK comes through Swift Package Manager: the
   Kotlin Gradle plugin generates `iosApp/KotlinMultiplatformLinkedPackage/` from the KMP
   dependencies' Swift package requirements and the Xcode project links it (versions pinned in
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
