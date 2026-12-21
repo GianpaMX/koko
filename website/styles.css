@@ -248,9 +248,10 @@ img {
   box-shadow: var(--shadow);
 }
 
+/* height: auto, or the img's height attribute (there to reserve its space) would fix it at 844px. */
 .phone img {
   width: 100%;
-  aspect-ratio: 390 / 844;
+  height: auto;
   border-radius: 34px;
 }
 
