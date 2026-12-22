@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// A group: its header, the Expenses and Balances tabs and their floating buttons. "Who are you?"
-/// asks for this device's "me" when it hasn't said yet.
+/// A group: its header, the Expenses and Balances segments, and their actions. "Who are you?" asks
+/// for this device's "me" when it hasn't said yet.
 struct GroupDetailScreen: View {
     var groupId: String
-    var inPane: Bool
     @Environment(Router.self) private var router
     @State private var summary = Live<GroupSummary?>()
     @State private var expenses = Live<[Expense]>()
@@ -12,7 +11,6 @@ struct GroupDetailScreen: View {
 
     var body: some View {
         content
-            .background(K.surface)
             .live(summary, id: groupId) { Bridge.groupSummary(groupId) }
             .live(expenses, id: groupId) { Bridge.groupExpenses(groupId) }
             .live(balances, id: groupId) { Bridge.groupBalances(groupId) }
@@ -26,7 +24,7 @@ struct GroupDetailScreen: View {
     private var content: some View {
         if let summary = summary.value, let expenses = expenses.value, let balances = balances.value {
             if let summary, let balances {
-                GroupDetailContent(summary: summary, expenses: expenses, balances: balances, inPane: inPane)
+                GroupDetailContent(summary: summary, expenses: expenses, balances: balances)
             } else {
                 Color.clear
             }
@@ -52,54 +50,55 @@ struct GroupDetailContent: View {
     var summary: GroupSummary
     var expenses: [Expense]
     var balances: GroupBalances
-    var inPane: Bool
     @Environment(Router.self) private var router
+    @Environment(\.money) private var money
     @State private var tab = Tab.expenses
     @State private var meAnswered = false
     @State private var message: String?
+    @State private var lastId: String?
 
     enum Tab { case expenses, balances }
 
     private var group: Group { summary.group }
 
     var body: some View {
-        VStack(spacing: 0) {
-            GroupHeader(summary: summary)
-            tabs
-            SwiftUI.Group {
+        ScrollViewReader { proxy in
+            List {
+                Section { GroupHeader(summary: summary) }
+                Section {
+                    Picker(L10n.t(.group_detail_tab_expenses), selection: $tab) {
+                        Text(L10n.t(.group_detail_tab_expenses)).tag(Tab.expenses)
+                        Text(L10n.t(.group_detail_tab_balances)).tag(Tab.balances)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
                 switch tab {
                 case .expenses:
-                    ExpensesTab(expenses: expenses, participants: group.participants) {
-                        router.push(.expense(groupId: group.id, expenseId: $0))
-                    }
+                    ExpensesSection(expenses: expenses, participants: group.participants, groupId: group.id)
                 case .balances:
-                    BalancesTab(
+                    BalancesSections(
                         balances: balances,
-                        onBalance: { router.push(.balance(groupId: group.id, participantId: $0)) },
                         onMarkPaid: { item in Task { await markPaid(item) } },
                         onUndo: { item in Task { await undo(item) } }
                     )
                 }
             }
-            .frame(maxHeight: .infinity)
-        }
-        // Nothing here takes text, so a keyboard left from a form's sheet mustn't lift the FAB.
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-        .overlay(alignment: .bottomTrailing) {
-            SwiftUI.Group {
-                switch tab {
-                case .expenses:
-                    Fab(symbol: "plus", title: L10n.t(.group_detail_add_expense)) { router.sheet = .newExpense(groupId: group.id) }
-                case .balances:
-                    Fab(symbol: "receipt", title: L10n.t(.balances_receipt)) { router.push(.balancesReceipt(groupId: group.id)) }
-                }
+            .listSectionSpacing(.compact)
+            // A new expense at the end scrolls into view.
+            .onAppear { lastId = expenses.last?.id }
+            .onChange(of: expenses.last?.id) { _, id in
+                guard let id, id != lastId else { return }
+                lastId = id
+                if tab == .expenses { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
             }
-            .padding(16)
         }
-        .snackbar($message)
+        .errorAlert($message)
+        .navigationTitle(group.name)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .navigationBarBackButtonHidden(inPane)
-        .kokoNavigationBar()
         .sheet(isPresented: whoAreYouShown) {
             WhoAreYouDialog(participants: group.participants, onConfirm: confirmMe) { meAnswered = true }
         }
@@ -107,59 +106,52 @@ struct GroupDetailContent: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            HStack(spacing: 8) {
-                Text(group.name).font(.kokoTitle).foregroundStyle(K.onSurface).lineLimit(1)
-                if summary.syncStatus == .pending { SyncPendingIcon() }
+        if summary.syncStatus == .pending {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 6) {
+                    Text(group.name).font(.headline).lineLimit(1)
+                    SyncPendingIcon()
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { router.push(.groupReceipt(groupId: group.id)) } label: { Image(systemName: "receipt") }
-                .accessibilityLabel(L10n.t(.group_receipt_title))
-            // A Button like its neighbours: the toolbar doesn't style a ShareLink as it does them.
+            switch tab {
+            case .expenses:
+                Button { router.push(.groupReceipt(groupId: group.id)) } label: { Image(systemName: "receipt") }
+                    .accessibilityLabel(L10n.t(.group_receipt_title))
+            case .balances:
+                Button { router.push(.balancesReceipt(groupId: group.id)) } label: { Image(systemName: "receipt") }
+                    .accessibilityLabel(L10n.t(.balances_receipt))
+            }
             Button {
                 presentShareSheet([L10n.t(.group_detail_share_text, group.name, Bridge.buildJoinLink(group.id, inviteToken: group.inviteToken))])
             } label: { Image(systemName: "square.and.arrow.up") }
             .accessibilityLabel(L10n.t(.group_detail_share))
             Menu {
                 Button { router.push(.history(groupId: group.id)) } label: {
-                    Label { Text(L10n.t(.history_open)) } icon: { Image(systemName: "clock.arrow.circlepath") }
+                    Label(L10n.t(.history_open), systemImage: "clock.arrow.circlepath")
                 }
                 Button { router.sheet = .editGroup(groupId: group.id) } label: {
-                    Label { Text(L10n.t(.group_detail_edit)) } icon: { Image(systemName: "pencil") }
+                    Label(L10n.t(.group_detail_edit), systemImage: "pencil")
                 }
             } label: {
-                Image(systemName: "ellipsis")
+                Image(systemName: "ellipsis.circle")
             }
             .accessibilityLabel(L10n.t(.group_detail_more))
         }
-    }
-
-    private var tabs: some View {
-        HStack(spacing: 0) {
-            tabButton(.expenses, symbol: "receipt", title: L10n.t(.group_detail_tab_expenses))
-            tabButton(.balances, symbol: "wallet.bifold", title: L10n.t(.group_detail_tab_balances))
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(K.outlineVariant).frame(height: 1) }
-    }
-
-    private func tabButton(_ value: Tab, symbol: String, title: String) -> some View {
-        let selected = tab == value
-        return Button { tab = value } label: {
-            HStack(spacing: 8) {
-                KIcon(symbol, size: 20)
-                Text(title).font(.kokoTitleSmall)
+        if tab == .expenses {
+            ToolbarItemGroup(placement: .bottomBar) {
+                Button { router.sheet = .newExpense(groupId: group.id) } label: {
+                    // A Label would show only its icon in a bottom bar.
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                        Text(L10n.t(.group_detail_add_expense))
+                    }
+                    .font(.headline)
+                }
+                Spacer()
             }
-            .foregroundStyle(selected ? K.primary : K.onSurfaceVariant)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .overlay(alignment: .bottom) {
-                if selected { Capsule().fill(K.primary).frame(width: 64, height: 3) }
-            }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var whoAreYouShown: Binding<Bool> {
@@ -212,36 +204,34 @@ private struct GroupHeader: View {
 
     var body: some View {
         let group = summary.group
-        VStack(spacing: 16) {
-            HStack(spacing: 16) {
-                IconTile(symbol: group.icon.symbol, size: 56, iconSize: 30)
-                VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                IconTile(symbol: group.icon.symbol, size: 52, iconSize: 28, cornerRadius: 12)
+                VStack(alignment: .leading, spacing: 2) {
                     if !group.description.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Text(group.description).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
+                        Text(group.description).font(.subheadline)
                     }
-                    HStack(spacing: 6) {
-                        KIcon("banknote", size: 16)
+                    Label {
                         Text(Currency.byCode(group.currency).map { L10n.t(.group_detail_currency, group.currency, $0.name) } ?? group.currency)
-                            .font(.kokoCaptionMedium)
+                    } icon: {
+                        Image(systemName: "banknote")
                     }
-                    .foregroundStyle(K.onSurfaceVariant)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
-                AvatarStack(participants: group.participants, size: 36)
+            HStack(alignment: .bottom, spacing: 8) {
+                AvatarStack(participants: group.participants, size: 32, border: Color(.secondarySystemGroupedBackground))
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(L10n.t(.group_total_spent)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-                    Text(money.format(summary.totalSpent))
-                        .font(.system(size: 20, weight: .medium).monospacedDigit())
-                        .foregroundStyle(K.onSurface)
+                    Text(L10n.t(.group_total_spent)).font(.caption).foregroundStyle(.secondary)
+                    Text(money.format(summary.totalSpent)).font(.title3.weight(.semibold).monospacedDigit())
                 }
+                .accessibilityElement(children: .combine)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
-        .padding(.bottom, 16)
+        .padding(.vertical, 4)
     }
 }
 
@@ -257,99 +247,84 @@ struct ExpenseLegend: View {
         let everyone = participants.allSatisfy { expense.beneficiaryIds.contains($0.id) }
         let forWhom = everyone ? L10n.t(.expense_legend_everyone) : joinNames(beneficiaries.map(\.name.firstName))
         HStack(spacing: 4) {
-            AvatarStack(participants: payers, size: 20, border: K.surface)
-            KIcon("arrow.right", size: 14).foregroundStyle(K.onSurfaceVariant)
-            AvatarStack(participants: beneficiaries, size: 20, border: K.surface)
+            AvatarStack(participants: payers, size: 20, border: Color(.secondarySystemGroupedBackground))
+            KIcon("arrow.right", size: 14).foregroundStyle(.secondary)
+            AvatarStack(participants: beneficiaries, size: 20, border: Color(.secondarySystemGroupedBackground))
         }
         .accessibilityElement()
         .accessibilityLabel(L10n.t(.expense_legend, joinNames(payers.map(\.name.firstName)), forWhom))
     }
 }
 
-private struct ExpensesTab: View {
+private struct ExpensesSection: View {
     var expenses: [Expense]
     var participants: [Participant]
-    var onExpense: (String) -> Void
+    var groupId: String
     @Environment(\.money) private var money
-    @State private var lastId: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if expenses.isEmpty {
-            VStack(spacing: 8) {
-                Text(L10n.t(.group_detail_no_expenses)).font(.kokoTitleMedium).foregroundStyle(K.onSurface)
-                Text(L10n.t(.group_detail_no_expenses_body)).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
-                    .multilineTextAlignment(.center)
+            Section {
+                ContentUnavailableView(
+                    L10n.t(.group_detail_no_expenses),
+                    systemImage: "receipt",
+                    description: Text(L10n.t(.group_detail_no_expenses_body))
+                )
+                .listRowBackground(Color.clear)
             }
-            .padding(.horizontal, 32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(expenses) { expense in
-                            row(expense).id(expense.id)
-                        }
-                    }
-                    .padding(.top, 8)
-                    .padding(.bottom, 96)
-                }
-                // A new expense at the end scrolls into view.
-                .onAppear { lastId = expenses.last?.id }
-                .onChange(of: expenses.last?.id) { _, id in
-                    guard let id, id != lastId else { return }
-                    lastId = id
-                    withAnimation { proxy.scrollTo(id, anchor: .bottom) }
+            Section {
+                ForEach(expenses) { expense in
+                    NavigationLink(value: Route.expense(groupId: groupId, expenseId: expense.id)) { row(expense) }
+                        .id(expense.id)
                 }
             }
         }
     }
 
     private func row(_ expense: Expense) -> some View {
-        Button { onExpense(expense.id) } label: {
-            HStack(spacing: 16) {
-                IconTile(symbol: expense.icon.symbol, container: K.secondaryContainer, content: K.onSecondaryContainer, size: 44, iconSize: 24, cornerRadius: 14)
-                VStack(alignment: .leading, spacing: 4) {
+        // At the largest text sizes the amount goes under the name, and the tile goes.
+        let large = dynamicTypeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            if !large {
+                IconTile(symbol: expense.icon.symbol, container: K.secondaryContainer, content: K.onSecondaryContainer, size: 40, iconSize: 22, cornerRadius: 10)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(expense.name).lineLimit(1)
+                    if expense.syncStatus == .pending { SyncPendingIcon() }
+                }
+                // If the legend doesn't fit beside the date it goes below.
+                ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
-                        Text(expense.name).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
-                        if expense.syncStatus == .pending { SyncPendingIcon() }
+                        date(expense)
+                        Text("·").font(.footnote).foregroundStyle(.secondary)
+                        ExpenseLegend(expense: expense, participants: participants)
                     }
-                    // If the legend doesn't fit beside the date it goes below.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            date(expense)
-                            Circle().fill(K.onSurfaceVariant).frame(width: 3, height: 3)
-                            ExpenseLegend(expense: expense, participants: participants)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            date(expense)
-                            ExpenseLegend(expense: expense, participants: participants)
-                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        date(expense)
+                        ExpenseLegend(expense: expense, participants: participants)
                     }
                 }
-                Spacer(minLength: 0)
-                Text(money.format(expense.total))
-                    .font(.kokoTitleMedium.monospacedDigit())
-                    .foregroundStyle(K.onSurface)
-                    .lineLimit(1)
-                    .fixedSize()
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 24)
-            .padding(.vertical, 12)
-            .frame(minHeight: 76)
-            .contentShape(Rectangle())
+            if !large { Spacer(minLength: 0) }
+            Text(money.format(expense.total))
+                .font(.body.monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 2)
     }
 
     private func date(_ expense: Expense) -> some View {
-        Text(DateText.weekdayDate(expense.date)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).lineLimit(1).fixedSize()
+        Text(DateText.weekdayDate(expense.date)).font(.footnote).foregroundStyle(.secondary).lineLimit(1).fixedSize()
     }
 }
 
-private struct BalancesTab: View {
+private struct BalancesSections: View {
     var balances: GroupBalances
-    var onBalance: (String) -> Void
     var onMarkPaid: (SettleUpItem) -> Void
     var onUndo: (SettleUpItem) -> Void
     @Environment(\.money) private var money
@@ -358,46 +333,35 @@ private struct BalancesTab: View {
         let group = balances.group
         let largest = balances.balances.map { abs($0.net.minorUnits) }.max() ?? 0
         let settled = balances.settleUp.filter(\.isSettled).count
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.t(.balances_who_paid_what)).font(.kokoTitleSmall).foregroundStyle(K.primary).padding(.horizontal, 4)
-                    VStack(spacing: 2) {
-                        ForEach(balances.balances, id: \.participantId) { balance in
-                            if let participant = group.participant(balance.participantId) {
-                                balanceRow(balance, participant, largest: largest, currency: group.currency)
-                            }
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(L10n.t(.balances_how_to_settle_up)).font(.kokoTitleSmall).foregroundStyle(K.primary)
-                        Spacer()
-                        if !balances.settleUp.isEmpty {
-                            Text(L10n.t(.balances_settled_count, settled, balances.settleUp.count))
-                                .font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 4)
-                    if balances.settleUp.isEmpty {
-                        Text(L10n.t(.balances_all_settled)).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 4)
-                    } else {
-                        ForEach(Array(balances.settleUp.enumerated()), id: \.offset) { _, item in
-                            if let from = group.participant(item.fromId), let to = group.participant(item.toId) {
-                                settleRow(item, from, to)
-                            }
-                        }
-                        Text(L10n.t(.balances_fewest_payments)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-                            .padding(.horizontal, 4).padding(.top, 4)
+        Section(L10n.t(.balances_who_paid_what)) {
+            ForEach(balances.balances, id: \.participantId) { balance in
+                if let participant = group.participant(balance.participantId) {
+                    NavigationLink(value: Route.balance(groupId: group.id, participantId: balance.participantId)) {
+                        balanceRow(balance, participant, largest: largest, currency: group.currency)
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 96)
+        }
+        Section {
+            if balances.settleUp.isEmpty {
+                Text(L10n.t(.balances_all_settled)).foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(balances.settleUp.enumerated()), id: \.offset) { _, item in
+                    if let from = group.participant(item.fromId), let to = group.participant(item.toId) {
+                        settleRow(item, from, to)
+                    }
+                }
+            }
+        } header: {
+            HStack {
+                Text(L10n.t(.balances_how_to_settle_up))
+                Spacer()
+                if !balances.settleUp.isEmpty {
+                    Text(L10n.t(.balances_settled_count, settled, balances.settleUp.count)).textCase(nil)
+                }
+            }
+        } footer: {
+            if !balances.settleUp.isEmpty { Text(L10n.t(.balances_fewest_payments)) }
         }
     }
 
@@ -405,93 +369,82 @@ private struct BalancesTab: View {
         let net = balance.net.minorUnits
         let fraction = largest == 0 ? 0 : CGFloat(abs(net)) / CGFloat(largest)
         let formatted = money.format(net, currency)
-        return Button { onBalance(balance.participantId) } label: {
-            VStack(spacing: 10) {
-                HStack(spacing: 14) {
-                    ParticipantAvatar(participant, size: 40, borderWidth: 0)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(participant.name).font(.kokoBody).foregroundStyle(K.onSurface)
-                        Text(L10n.t(.balances_paid_spent, money.format(balance.paid.minorUnits, currency), money.format(balance.spent.minorUnits, currency)))
-                            .font(.kokoCaption.monospacedDigit()).foregroundStyle(K.onSurfaceVariant)
-                    }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(net > 0 ? L10n.t(.balances_net_positive, formatted) : formatted)
-                            .font(.system(size: 16, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(net < 0 ? K.error : K.primary)
-                        Text(net > 0 ? L10n.t(.balances_gets_back) : net < 0 ? L10n.t(.balances_owes) : L10n.t(.balances_settled))
-                            .font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-                    }
+        return VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                ParticipantAvatar(participant, size: 36, borderWidth: 0)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(participant.name)
+                    Text(L10n.t(.balances_paid_spent, money.format(balance.paid.minorUnits, currency), money.format(balance.spent.minorUnits, currency)))
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                // Owing grows left of the middle, getting back grows right.
-                HStack(spacing: 0) {
-                    GeometryReader { proxy in
-                        ZStack(alignment: .trailing) {
-                            K.surfaceContainerHigh
-                            if net < 0 { K.error.frame(width: proxy.size.width * fraction) }
-                        }
-                    }
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3))
-                    K.outline.frame(width: 1)
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            K.surfaceContainerHigh
-                            if net >= 0 && fraction > 0 { K.primary.frame(width: proxy.size.width * fraction) }
-                        }
-                    }
-                    .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: 3, topTrailingRadius: 3))
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(net > 0 ? L10n.t(.balances_net_positive, formatted) : formatted)
+                        .font(.body.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(net < 0 ? Color.red : Color.primary)
+                    Text(net > 0 ? L10n.t(.balances_gets_back) : net < 0 ? L10n.t(.balances_owes) : L10n.t(.balances_settled))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .frame(height: 6)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(K.surfaceContainerLow)
-            .contentShape(Rectangle())
+            // Owing grows left of the middle, getting back grows right.
+            HStack(spacing: 0) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .trailing) {
+                        Color(.tertiarySystemFill)
+                        if net < 0 { Color.red.frame(width: proxy.size.width * fraction) }
+                    }
+                }
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2))
+                Color(.separator).frame(width: 1)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Color(.tertiarySystemFill)
+                        if net >= 0 && fraction > 0 { Color.accentColor.frame(width: proxy.size.width * fraction) }
+                    }
+                }
+                .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2))
+            }
+            .frame(height: 4)
+            .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 4)
     }
 
     private func settleRow(_ item: SettleUpItem, _ from: Participant, _ to: Participant) -> some View {
         HStack(spacing: 12) {
-            HStack(spacing: 0) {
-                ParticipantAvatar(from, size: 32, borderWidth: 0)
-                KIcon("arrow.right", size: 18).foregroundStyle(K.onSurfaceVariant)
-                ParticipantAvatar(to, size: 32, borderWidth: 0)
+            HStack(spacing: 2) {
+                ParticipantAvatar(from, size: 28, borderWidth: 0)
+                Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)
+                ParticipantAvatar(to, size: 28, borderWidth: 0)
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.t(.balances_pays, from.name.firstName, to.name.firstName)).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
-                Text(money.format(item.amount)).font(.system(size: 16, weight: .semibold).monospacedDigit()).foregroundStyle(K.onSurface)
+                Text(L10n.t(.balances_pays, from.name.firstName, to.name.firstName)).font(.subheadline).foregroundStyle(.secondary)
+                Text(money.format(item.amount)).font(.body.weight(.semibold).monospacedDigit())
             }
             Spacer(minLength: 0)
             if item.isSettled {
                 Button { onUndo(item) } label: {
-                    Label { Text(L10n.t(.balances_settled_button)) } icon: { KIcon("checkmark.circle", size: 18) }
+                    Label(L10n.t(.balances_settled_button), systemImage: "checkmark.circle.fill")
                 }
-                .buttonStyle(.koko(.text, small: true))
+                .buttonStyle(.borderless)
+                .font(.subheadline)
                 .accessibilityLabel(L10n.t(.balances_undo_settled, from.name.firstName))
             } else {
                 Button(L10n.t(.balances_mark_paid)) { onMarkPaid(item) }
-                    .buttonStyle(SecondaryTonalButtonStyle())
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .padding(.vertical, 12)
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(K.outlineVariant))
-        .opacity(item.isSettled ? 0.6 : 1)
-    }
-}
-
-private struct SecondaryTonalButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.kokoLabel)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 32)
-            .foregroundStyle(K.onSecondaryContainer)
-            .background(K.secondaryContainer, in: Capsule())
-            .opacity(configuration.isPressed ? 0.7 : 1)
+        .foregroundStyle(item.isSettled ? .secondary : .primary)
+        .swipeActions(edge: .trailing) {
+            if item.isSettled {
+                Button(L10n.t(.balances_undo_settled, from.name.firstName)) { onUndo(item) }
+            } else {
+                Button(L10n.t(.balances_mark_paid)) { onMarkPaid(item) }.tint(.green)
+            }
+        }
     }
 }
 
@@ -516,64 +469,71 @@ struct WhoAreYouDialog: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                KIcon("person.crop.circle", size: 28).foregroundStyle(K.onSurfaceVariant)
-                Text(L10n.t(.group_detail_who_are_you)).font(.kokoHeadline).multilineTextAlignment(.center)
-                Text(L10n.t(.group_detail_who_are_you_body)).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                FlowLayout {
+        NavigationStack {
+            Form {
+                Section {
                     ForEach(participants) { participant in
-                        KokoChip(label: participant.name.firstName, selected: !isNew && selectedId == participant.id) {
+                        Button {
                             selectedId = participant.id
                             isNew = false
-                        } leading: {
-                            ParticipantAvatar(participant, size: 24, borderWidth: 0)
+                        } label: {
+                            HStack(spacing: 12) {
+                                ParticipantAvatar(participant, size: 32, borderWidth: 0)
+                                Text(participant.name).foregroundStyle(Color.primary)
+                                Spacer()
+                                Checkmark(shown: !isNew && selectedId == participant.id)
+                            }
                         }
+                        .accessibilityAddTraits(!isNew && selectedId == participant.id ? .isSelected : [])
                     }
-                    KokoChip(label: L10n.t(.group_detail_who_are_you_new), selected: isNew) {
+                    Button {
                         isNew = true
                         selectedId = nil
                         nameFocused = true
-                    } leading: {
-                        KIcon("person.badge.plus", size: 18)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.badge.plus").frame(width: 32)
+                            Text(L10n.t(.group_detail_who_are_you_new))
+                            Spacer()
+                            Checkmark(shown: isNew)
+                        }
                     }
+                    if isNew {
+                        TextField(L10n.t(.group_detail_who_are_you_name), text: $newName)
+                            .focused($nameFocused)
+                            .submitLabel(.done)
+                            .onSubmit { if let choice { onConfirm(choice) } }
+                    }
+                } header: {
+                    Text(L10n.t(.group_detail_who_are_you_body)).textCase(nil)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if isNew {
-                    TextField(L10n.t(.group_detail_who_are_you_name), text: $newName)
-                        .focused($nameFocused)
-                        .submitLabel(.done)
-                        .onSubmit { if let choice { onConfirm(choice) } }
-                        .padding(14)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(K.outline))
+            }
+            .navigationTitle(L10n.t(.group_detail_who_are_you))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t(.group_detail_who_are_you_not_now), action: onDismiss)
                 }
-                HStack {
-                    Spacer()
-                    Button(L10n.t(.group_detail_who_are_you_not_now), action: onDismiss).buttonStyle(.kokoText)
-                    Button(L10n.t(.group_detail_who_are_you_confirm)) { if let choice { onConfirm(choice) } }
-                        .buttonStyle(.kokoText)
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { if let choice { onConfirm(choice) } } label: { Text(L10n.t(.group_detail_who_are_you_confirm)).bold() }
                         .disabled(choice == nil)
                 }
             }
-            .padding(24)
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(K.surfaceContainerHigh)
-        .presentationCornerRadius(28)
     }
 }
 
 #Preview("Group detail") {
     NavigationStack {
-        GroupDetailContent(summary: Samples.summaries[0], expenses: Samples.expenses, balances: Samples.balances, inPane: false)
+        GroupDetailContent(summary: Samples.summaries[0], expenses: Samples.expenses, balances: Samples.balances)
     }
     .environment(Router())
 }
 
 #Preview("Group detail, dark") {
     NavigationStack {
-        GroupDetailContent(summary: Samples.summaries[0], expenses: Samples.expenses, balances: Samples.balances, inPane: false)
+        GroupDetailContent(summary: Samples.summaries[0], expenses: Samples.expenses, balances: Samples.balances)
     }
     .environment(Router())
     .preferredColorScheme(.dark)

@@ -1,126 +1,91 @@
 import SwiftUI
 
-/// The group list with the open group over it (narrow windows) or beside it (wide ones), and the
-/// sheet on top: React's `GroupsLayout`, Compose's `KokoNavDisplay`.
+/// The group list and the open group, in a split view (a stack on narrow windows, side by side on
+/// wide ones), and the sheet on top: React's `GroupsLayout`, Compose's `KokoNavDisplay`.
 struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var summaries = Live<[GroupSummary]>()
     @State private var joining = false
     @State private var reopened = false
 
     var body: some View {
         @Bindable var router = router
-        GeometryReader { proxy in
-            let layout = WindowLayout(proxy.size)
-            content(layout)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(K.surface)
-                .onChange(of: summaries.value) { selectFirstIfNone(layout) }
-                .onChange(of: layout) { selectFirstIfNone(layout) }
-        }
-        .live(summaries, Bridge.groupSummaries)
-        .sheet(item: $router.sheet) { sheet in
-            SheetView(sheet: sheet).environment(\.money, app.money).preferredColorScheme(app.theme.colorScheme)
-        }
-        .sheet(isPresented: $joining) {
-            JoinDialog { groupId in
-                joining = false
-                router.openGroup(groupId)
+        content
+            .live(summaries, Bridge.groupSummaries)
+            .onChange(of: summaries.value) { selectFirstIfNone() }
+            .onChange(of: sizeClass) { selectFirstIfNone() }
+            .sheet(item: $router.sheet) { sheet in
+                SheetView(sheet: sheet).environment(\.money, app.money).preferredColorScheme(app.theme.colorScheme)
             }
-        }
-        .task {
-            guard !reopened else { return }
-            reopened = true
-            await router.reopenLastGroup()
-        }
-        .onChange(of: router.groupId) { _, groupId in
-            Task { try? await Bridge.setLastOpenedGroup(groupId) }
-        }
+            .sheet(isPresented: $joining) {
+                JoinDialog { groupId in
+                    joining = false
+                    router.openGroup(groupId)
+                }
+            }
+            .task {
+                guard !reopened else { return }
+                reopened = true
+                await router.reopenLastGroup()
+            }
+            .onChange(of: router.groupId) { _, groupId in
+                Task { try? await Bridge.setLastOpenedGroup(groupId) }
+            }
     }
 
     @ViewBuilder
-    private func content(_ layout: WindowLayout) -> some View {
-        @Bindable var router = router
+    private var content: some View {
         let list = summaries.value
-        // An open group fills a narrow window, so it doesn't wait for the list it hides.
-        if list == nil && (layout == .wide || router.groupId == nil) {
+        // An open group doesn't wait for the list beside or under it.
+        if list == nil && router.groupId == nil {
             LoadingState(failed: summaries.failed, retry: summaries.retry)
         } else if list?.isEmpty == true && router.groupId == nil {
-            WelcomeScreen(
-                layout: layout,
-                onTemplate: { router.sheet = .newGroup(template: $0) },
-                onBlankGroup: { router.sheet = .newGroup(template: nil) },
+            GeometryReader { proxy in
+                NavigationStack {
+                    WelcomeScreen(
+                        layout: WindowLayout(proxy.size),
+                        onTemplate: { router.sheet = .newGroup(template: $0) },
+                        onBlankGroup: { router.sheet = .newGroup(template: nil) },
+                        onJoin: { joining = true },
+                        onSettings: { router.sheet = .settings }
+                    )
+                }
+            }
+        } else {
+            split(list)
+        }
+    }
+
+    private func split(_ list: [GroupSummary]?) -> some View {
+        @Bindable var router = router
+        return NavigationSplitView {
+            GroupsScreen(
+                summaries: list,
+                selection: Binding(get: { router.groupId }, set: { router.openGroup($0) }),
+                onNewGroup: { router.sheet = .newGroup(template: nil) },
                 onJoin: { joining = true },
                 onSettings: { router.sheet = .settings }
             )
-        } else if layout == .wide {
-            wide(list ?? [])
-        } else {
-            NavigationStack(path: $router.stack) {
-                GroupsScreen(
-                    layout: layout,
-                    summaries: list ?? [],
-                    onGroup: { router.openGroup($0) },
-                    onNewGroup: { router.sheet = .newGroup(template: nil) },
-                    onJoin: { joining = true },
-                    onSettings: { router.sheet = .settings }
-                )
-                .navigationDestination(for: StackRoute.self) { route in
-                    switch route {
-                    case .group(let id): GroupDetailScreen(groupId: id, inPane: false)
-                    case .route(let route): RouteScreen(route: route)
+            .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 400)
+        } detail: {
+            NavigationStack(path: $router.path) {
+                SwiftUI.Group {
+                    if let groupId = router.groupId {
+                        GroupDetailScreen(groupId: groupId).id(groupId)
+                    } else {
+                        ContentUnavailableView(L10n.t(.groups_pick_group), systemImage: "person.3")
                     }
                 }
+                .navigationDestination(for: Route.self) { RouteScreen(route: $0) }
             }
         }
     }
 
-    private func wide(_ list: [GroupSummary]) -> some View {
-        @Bindable var router = router
-        return VStack(spacing: 0) {
-            HStack {
-                KokoLogo()
-                Spacer()
-                IconButton(symbol: "gearshape", label: L10n.t(.settings_title)) { router.sheet = .settings }
-            }
-            .padding(.leading, 24)
-            .padding(.trailing, 12)
-            .frame(height: 64)
-            HStack(spacing: 16) {
-                GroupsSidebar(
-                    summaries: list,
-                    selectedGroupId: router.groupId,
-                    onGroup: { router.openGroup($0) },
-                    onNewGroup: { router.sheet = .newGroup(template: nil) },
-                    onJoin: { joining = true }
-                )
-                NavigationStack(path: $router.path) {
-                    SwiftUI.Group {
-                        if let groupId = router.groupId {
-                            GroupDetailScreen(groupId: groupId, inPane: true).id(groupId)
-                        } else {
-                            Text(L10n.t(.groups_pick_group))
-                                .font(.kokoBody)
-                                .foregroundStyle(K.onSurfaceVariant)
-                                .multilineTextAlignment(.center)
-                                .padding(32)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(K.surface)
-                        }
-                    }
-                    .navigationDestination(for: Route.self) { RouteScreen(route: $0) }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(K.outlineVariant))
-            }
-            .padding([.horizontal, .bottom], 16)
-        }
-    }
-
-    /// List-detail always has a group selected: the first one, the first time there's none.
-    private func selectFirstIfNone(_ layout: WindowLayout) {
-        guard layout == .wide, router.groupId == nil, let first = summaries.value?.first else { return }
+    /// Side by side, a group is always open: the first one, the first time there's none.
+    private func selectFirstIfNone() {
+        guard sizeClass == .regular, router.groupId == nil, let first = summaries.value?.first else { return }
         router.openGroup(first.group.id)
     }
 }

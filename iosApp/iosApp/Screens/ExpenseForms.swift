@@ -70,9 +70,11 @@ struct ExpenseFormValues {
     }
 }
 
-private struct ExpenseFormContent: View {
+private struct ExpenseFormContent<Footer: View>: View {
     @Binding var values: ExpenseFormValues
     var focusNameOnOpen: Bool
+    var error: String?
+    @ViewBuilder var footer: () -> Footer
     @Environment(\.money) private var money
     @FocusState private var nameFocused: Bool
 
@@ -83,101 +85,74 @@ private struct ExpenseFormContent: View {
         let shares = values.shares()
         let checkedCount = group.participants.filter { values.checkedIds.contains($0.id) }.count
         let free = group.participants.filter { p in !values.payers.contains { $0.participantId == p.id } }
-        FormColumn {
-            HStack(alignment: .bottom, spacing: 12) {
-                Menu {
-                    Picker(L10n.t(.expense_form_change_icon), selection: $values.icon) {
-                        ForEach(ExpenseIcon.allCases, id: \.self) { icon in
-                            Label { Text(icon.label) } icon: { Image(icon.symbol) }.tag(icon)
+        Form {
+            Section {
+                HStack(spacing: 12) {
+                    Menu {
+                        Picker(L10n.t(.expense_form_change_icon), selection: $values.icon) {
+                            ForEach(ExpenseIcon.allCases, id: \.self) { icon in
+                                Label(icon.label, systemImage: icon.symbol).tag(icon)
+                            }
                         }
+                    } label: {
+                        IconTile(symbol: values.icon.symbol, container: K.secondaryContainer, content: K.onSecondaryContainer, size: 40, iconSize: 22, cornerRadius: 10)
                     }
-                } label: {
-                    IconTile(symbol: values.icon.symbol, container: K.secondaryContainer, content: K.onSecondaryContainer, size: 56, iconSize: 28)
-                }
-                .accessibilityLabel(L10n.t(.expense_form_change_icon))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t(.expense_form_name)).font(.kokoCaption).foregroundStyle(nameFocused ? K.primary : K.onSurfaceVariant).padding(.horizontal, 4)
-                    TextField(L10n.t(.expense_form_name_placeholder), text: $values.name)
-                        .font(.kokoBody)
+                    .accessibilityLabel(L10n.t(.expense_form_change_icon))
+                    TextField(L10n.t(.expense_form_name), text: $values.name, prompt: Text(L10n.t(.expense_form_name_placeholder)))
                         .focused($nameFocused)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 56)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(nameFocused ? K.primary : K.outline, lineWidth: nameFocused ? 2 : 1))
                 }
+                DatePicker(L10n.t(.expense_form_date), selection: dateBinding, displayedComponents: .date)
+                LabeledContent(L10n.t(.expense_form_total, group.currency)) {
+                    Text(money.format(total, group.currency))
+                        .font(.body.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Color.primary)
+                }
+            } footer: {
+                if let error { Text(error).foregroundStyle(.red) }
             }
             .onAppear { if focusNameOnOpen { nameFocused = true } }
 
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t(.expense_form_date)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 4)
-                    HStack(spacing: 8) {
-                        KIcon("calendar", size: 20).foregroundStyle(K.onSurfaceVariant)
-                        DatePicker(L10n.t(.expense_form_date), selection: dateBinding, displayedComponents: .date)
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 56)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(K.outline))
-                }
-                .frame(maxWidth: .infinity)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(L10n.t(.expense_form_total, group.currency)).font(.kokoCaptionMedium)
-                    Text(money.format(total, group.currency))
-                        .font(.system(size: 20, weight: .semibold).monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                .foregroundStyle(K.onPrimaryContainer)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .trailing)
-                .background(K.primaryContainer, in: RoundedRectangle(cornerRadius: 12))
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(L10n.t(.expense_form_paid_by)).font(.kokoTitleSmall).foregroundStyle(K.primary)
-                    Spacer()
-                    if let next = free.first {
-                        Button {
-                            values.payers.append(.init(key: (values.payers.map(\.key).max() ?? 0) + 1, participantId: next.id, amountText: ""))
-                        } label: {
-                            Label { Text(L10n.t(.expense_form_add_payer)) } icon: { KIcon("plus", size: 18) }
-                        }
-                        .buttonStyle(.koko(.text, small: true))
-                    }
-                }
-                .frame(minHeight: 40)
+            Section(L10n.t(.expense_form_paid_by)) {
                 ForEach(Array(values.payers.enumerated()), id: \.element.key) { index, payer in
                     payerRow(index, payer)
                 }
+                .onDelete { offsets in
+                    guard values.payers.count > 1 else { return }
+                    values.payers.remove(atOffsets: offsets)
+                }
+                .deleteDisabled(values.payers.count < 2)
+                if let next = free.first {
+                    Button {
+                        values.payers.append(.init(key: (values.payers.map(\.key).max() ?? 0) + 1, participantId: next.id, amountText: ""))
+                    } label: {
+                        Label(L10n.t(.expense_form_add_payer), systemImage: "plus.circle.fill")
+                    }
+                }
             }
 
-            Divider().overlay(K.outlineVariant)
-
-            VStack(alignment: .leading, spacing: 0) {
+            Section {
+                ForEach(group.participants) { participant in
+                    beneficiaryRow(participant, share: shares[participant.id])
+                }
+            } header: {
                 HStack {
-                    Text(L10n.t(.expense_form_for_whom)).font(.kokoTitleSmall).foregroundStyle(K.primary)
+                    Text(L10n.t(.expense_form_for_whom))
                     Spacer()
                     let allChecked = checkedCount == group.participants.count
                     Button(allChecked ? L10n.t(.expense_form_clear_all) : L10n.t(.expense_form_select_all)) {
                         values.checkedIds = allChecked ? [] : group.participants.map(\.id)
                     }
-                    .buttonStyle(.koko(.text, small: true))
+                    .font(.footnote)
+                    .textCase(nil)
                 }
-                .frame(minHeight: 40)
-                .padding(.bottom, 4)
-                ForEach(group.participants) { participant in
-                    beneficiaryRow(participant, share: shares[participant.id])
-                }
+            } footer: {
                 Text(checkedCount == 0 ? L10n.t(.expense_form_nobody) : L10n.tn(.expense_form_split_between, checkedCount, checkedCount))
-                    .font(.kokoCaption)
-                    .foregroundStyle(checkedCount == 0 ? K.error : K.onSurfaceVariant)
-                    .padding(.leading, 52)
-                    .padding(.top, 4)
+                    .foregroundStyle(checkedCount == 0 ? Color.red : Color.secondary)
             }
+
+            footer()
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var dateBinding: Binding<Date> {
@@ -190,48 +165,35 @@ private struct ExpenseFormContent: View {
             let takenElsewhere = Set(values.payers.filter { $0.key != payer.key }.map(\.participantId))
             let choices = group.participants.filter { !takenElsewhere.contains($0.id) }
             let invalid = values.isInvalid(payer)
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
-                    ParticipantAvatar(participant, size: 40, borderWidth: 0)
+                    ParticipantAvatar(participant, size: 28, borderWidth: 0)
                     Menu {
                         Picker(L10n.t(.expense_form_payer, index + 1), selection: $values.payers[i].participantId) {
                             ForEach(choices) { Text($0.name).tag($0.id) }
                         }
                     } label: {
-                        HStack {
-                            Text(participant.name).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
-                            Spacer(minLength: 0)
-                            KIcon("chevron.up.chevron.down").foregroundStyle(K.onSurfaceVariant)
+                        HStack(spacing: 4) {
+                            Text(participant.name).foregroundStyle(Color.primary).lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                         }
-                        .padding(.leading, 16)
-                        .padding(.trailing, 8)
-                        .frame(minHeight: 56)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(K.outline))
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel(L10n.t(.expense_form_payer, index + 1))
+                    Spacer(minLength: 8)
                     HStack(spacing: 4) {
-                        Text(Currency.symbol(group.currency)).font(.kokoBody).foregroundStyle(K.onSurfaceVariant)
+                        Text(Currency.symbol(group.currency)).foregroundStyle(.secondary)
                         TextField(Bridge.formatAmountInput(0, decimalMark: values.decimalMark), text: $values.payers[i].amountText)
-                            .font(.kokoBody.monospacedDigit())
+                            .font(.body.monospacedDigit())
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
+                            .foregroundStyle(invalid ? Color.red : Color.primary)
                             .accessibilityLabel(L10n.t(.expense_form_amount_paid_by, participant.name))
                     }
-                    .padding(.horizontal, 12)
-                    .frame(width: 112, height: 56)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(invalid ? K.error : K.outline))
-                    if values.payers.count > 1 {
-                        Button { values.payers.removeAll { $0.key == payer.key } } label: {
-                            KIcon("minus.circle", size: 20).foregroundStyle(K.onSurfaceVariant).frame(width: 32, height: 40)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L10n.t(.expense_form_remove_payer, participant.name))
-                    }
+                    .frame(maxWidth: 140)
                 }
                 if invalid {
-                    Text(L10n.t(.expense_form_amount_invalid)).font(.kokoCaption).foregroundStyle(K.error)
+                    Text(L10n.t(.expense_form_amount_invalid)).font(.footnote).foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
         }
@@ -243,21 +205,15 @@ private struct ExpenseFormContent: View {
             if checked { values.checkedIds.removeAll { $0 == participant.id } } else { values.checkedIds.append(participant.id) }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: checked ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 20))
-                    .foregroundStyle(checked ? K.primary : K.onSurfaceVariant)
-                    .frame(width: 40)
-                ParticipantAvatar(participant, size: 36, borderWidth: 0)
-                Text(participant.name).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
+                ParticipantAvatar(participant, size: 28, borderWidth: 0)
+                Text(participant.name).foregroundStyle(Color.primary).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(share.map { money.format($0, group.currency) } ?? L10n.t(.expense_form_no_share))
-                    .font(.kokoBodySmall.monospacedDigit())
-                    .foregroundStyle(share != nil ? K.onSurface : K.onSurfaceVariant)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Checkmark(shown: checked)
             }
-            .frame(height: 56)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }
@@ -273,10 +229,7 @@ struct NewExpenseScreen: View {
     var body: some View {
         SwiftUI.Group {
             if let binding = Binding($values) {
-                VStack(spacing: 0) {
-                    if let error { Text(error).font(.kokoBodySmall).foregroundStyle(K.error) }
-                    ExpenseFormContent(values: binding, focusNameOnOpen: true)
-                }
+                ExpenseFormContent(values: binding, focusNameOnOpen: true, error: error) { EmptyView() }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -286,7 +239,7 @@ struct NewExpenseScreen: View {
                         actionEnabled: (values?.canSave ?? false) && !saving,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
         }
-        .kokoNavigationBar()
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             guard values == nil else { return }
             do {
@@ -331,9 +284,12 @@ struct EditExpenseScreen: View {
     var body: some View {
         SwiftUI.Group {
             if let binding = Binding($values) {
-                VStack(spacing: 0) {
-                    if let error { Text(error).font(.kokoBodySmall).foregroundStyle(K.error) }
-                    ExpenseFormContent(values: binding, focusNameOnOpen: false)
+                ExpenseFormContent(values: binding, focusNameOnOpen: false, error: error) {
+                    Section {
+                        Button(L10n.t(.edit_expense_delete), role: .destructive) { deleteVisible = true }
+                            .frame(maxWidth: .infinity)
+                            .disabled(saving)
+                    }
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -343,16 +299,13 @@ struct EditExpenseScreen: View {
             FormToolbar(title: L10n.t(.edit_expense_title), actionLabel: L10n.t(.edit_expense_save),
                         actionEnabled: (values?.canSave ?? false) && !saving,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { deleteVisible = true } label: { Image(systemName: "trash") }
-                    .disabled(saving)
-                    .accessibilityLabel(L10n.t(.edit_expense_delete))
-            }
         }
-        .kokoNavigationBar()
-        .confirmDelete($deleteVisible, title: L10n.t(.edit_expense_delete_title, expenseName), message: L10n.t(.edit_expense_delete_body),
-                       confirm: L10n.t(.edit_expense_delete_confirm), dismiss: L10n.t(.edit_expense_delete_cancel)) {
-            Task { await delete() }
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(L10n.t(.edit_expense_delete_title, expenseName), isPresented: $deleteVisible, titleVisibility: .visible) {
+            Button(L10n.t(.edit_expense_delete_confirm), role: .destructive) { Task { await delete() } }
+            Button(L10n.t(.edit_expense_delete_cancel), role: .cancel) {}
+        } message: {
+            Text(L10n.t(.edit_expense_delete_body))
         }
         .task {
             guard values == nil else { return }
@@ -414,5 +367,5 @@ struct EditExpenseScreen: View {
 
 private struct ExpenseFormPreview: View {
     @State var values = ExpenseFormValues(group: Samples.oaxaca, expense: Samples.expenses[1], decimalMark: .point)
-    var body: some View { ExpenseFormContent(values: $values, focusNameOnOpen: false) }
+    var body: some View { ExpenseFormContent(values: $values, focusNameOnOpen: false, error: nil) { EmptyView() } }
 }

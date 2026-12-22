@@ -21,8 +21,8 @@ enum Sheet: Hashable, Identifiable {
     var id: Self { self }
 }
 
-/// Where the app is: the open group, what's pushed over it, and the sheet on top. The same state
-/// is drawn as a stack on narrow windows and as list-detail on wide ones, so resizing keeps it.
+/// Where the app is: the open group, what's pushed over it, and the sheet on top. A split view
+/// draws it, as a stack on narrow windows and as list-detail on wide ones, so resizing keeps it.
 @MainActor
 @Observable
 final class Router {
@@ -54,19 +54,6 @@ final class Router {
         path.removeAll { if case .expense(_, expenseId) = $0 { true } else { false } }
     }
 
-    /// The narrow layout's stack: the group, then what's over it.
-    var stack: [StackRoute] {
-        get { (groupId.map { [StackRoute.group($0)] } ?? []) + path.map(StackRoute.route) }
-        set {
-            guard case .group(let id) = newValue.first else {
-                closeGroup()
-                return
-            }
-            groupId = id
-            path = newValue.dropFirst().compactMap { if case .route(let r) = $0 { r } else { nil } }
-        }
-    }
-
     /// Opening the app reopens the group that was open when it was last left, and takes it off
     /// again if this device no longer lists it (no "me" there, e.g. left from elsewhere).
     func reopenLastGroup() async {
@@ -74,9 +61,4 @@ final class Router {
         groupId = last
         if (try? await Bridge.isGroupListed(last)) == false, groupId == last { closeGroup() }
     }
-}
-
-enum StackRoute: Hashable {
-    case group(String)
-    case route(Route)
 }

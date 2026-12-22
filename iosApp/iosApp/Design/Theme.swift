@@ -97,17 +97,18 @@ extension ThemePreference {
     }
 }
 
-/// Koko's type scale (Material 3's, as `theme.ts` sets it), in the system font.
+/// Koko's text roles, as iOS's Dynamic Type styles, so they follow the reader's text size. (The
+/// receipts' printed type and the logo stay at fixed sizes.)
 extension Font {
-    static let kokoHeadlineLarge = Font.system(size: 32)
-    static let kokoHeadline = Font.system(size: 24)
-    static let kokoTitleLarge = Font.system(size: 22, weight: .medium)
-    static let kokoTitle = Font.system(size: 20, weight: .semibold)
-    static let kokoTitleMedium = Font.system(size: 16, weight: .medium)
-    static let kokoTitleSmall = Font.system(size: 14, weight: .medium)
-    static let kokoBody = Font.system(size: 16)
-    static let kokoBodySmall = Font.system(size: 14)
-    static let kokoLabel = Font.system(size: 14, weight: .semibold)
-    static let kokoCaption = Font.system(size: 12)
-    static let kokoCaptionMedium = Font.system(size: 12, weight: .medium)
+    static let kokoHeadlineLarge = Font.largeTitle.bold()
+    static let kokoHeadline = Font.title2
+    static let kokoTitleLarge = Font.headline
+    static let kokoTitle = Font.headline
+    static let kokoTitleMedium = Font.body.weight(.medium)
+    static let kokoTitleSmall = Font.subheadline.weight(.semibold)
+    static let kokoBody = Font.body
+    static let kokoBodySmall = Font.subheadline
+    static let kokoLabel = Font.subheadline.weight(.semibold)
+    static let kokoCaption = Font.caption
+    static let kokoCaptionMedium = Font.caption.weight(.medium)
 }

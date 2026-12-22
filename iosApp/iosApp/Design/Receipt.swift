@@ -53,7 +53,6 @@ struct ReceiptPage<Content: View>: View {
             TornEdge(bottom: true).fill(K.surface).frame(height: tooth).padding(.top, -0.5)
         }
         .padding(pageMargin)
-        .background(K.surfaceContainerHigh)
     }
 }
 
@@ -198,9 +197,10 @@ struct ReceiptScaffold<Receipt: View, Below: View, Actions: View>: View {
             .frame(maxWidth: .infinity)
             .padding(.bottom, 32)
         }
-        .background(K.surfaceContainerHigh)
-        .snackbar($message)
+        .background(Color(.systemGroupedBackground))
+        .errorAlert($message)
         .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if isPending { SyncPendingIcon() }
@@ -208,12 +208,12 @@ struct ReceiptScaffold<Receipt: View, Below: View, Actions: View>: View {
                 actions()
             }
         }
-        .kokoNavigationBar()
     }
 
     @MainActor
     private func share() {
         let page = ReceiptPage { receipt(false) }
+            .background(K.surfaceContainerHigh)
             .frame(width: pageWidth)
             .fixedSize(horizontal: false, vertical: true)
             .environment(\.money, money)

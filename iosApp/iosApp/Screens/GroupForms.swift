@@ -50,6 +50,7 @@ struct GroupFormValues {
 
 private struct GroupFormContent<Footer: View>: View {
     @Binding var values: GroupFormValues
+    var error: String?
     var participantsFootnote: String
     var meTitle: String
     var meBody: String
@@ -57,42 +58,50 @@ private struct GroupFormContent<Footer: View>: View {
     @State private var nameVisited = false
 
     var body: some View {
-        FormColumn {
-            VStack(spacing: 16) {
-                IconTile(symbol: values.icon.symbol, size: 96, iconSize: 48, cornerRadius: 28)
-                HStack(spacing: 6) {
-                    ForEach(GroupIcon.allCases, id: \.self) { icon in
-                        let selected = icon == values.icon
-                        Button { values.icon = icon } label: {
-                            KIcon(icon.symbol, size: 22)
-                                .foregroundStyle(selected ? K.onPrimary : K.onSurfaceVariant)
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(selected ? K.primary : K.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: 12))
+        Form {
+            Section {
+                VStack(spacing: 16) {
+                    IconTile(symbol: values.icon.symbol, size: 88, iconSize: 44, cornerRadius: 20)
+                    HStack(spacing: 6) {
+                        ForEach(GroupIcon.allCases, id: \.self) { icon in
+                            let selected = icon == values.icon
+                            Button { values.icon = icon } label: {
+                                Image(systemName: icon.symbol)
+                                    .font(.body)
+                                    .foregroundStyle(selected ? Color(.systemBackground) : Color.secondary)
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .background(selected ? Color.accentColor : Color(.tertiarySystemFill),
+                                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(icon.label)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(icon.label)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            } footer: {
+                if let error { Text(error).foregroundStyle(.red) }
             }
-            .frame(maxWidth: .infinity)
 
-            VStack(spacing: 16) {
-                KokoTextField(
-                    label: L10n.t(.group_form_name),
-                    text: $values.name,
-                    error: nameVisited && values.name.trimmingCharacters(in: .whitespaces).isEmpty ? L10n.t(.group_form_name_required) : nil
+            Section {
+                TextField(L10n.t(.group_form_name), text: $values.name)
+                    .onChange(of: values.name) { nameVisited = true }
+                TextField(L10n.t(.group_form_description), text: $values.description, prompt: Text(L10n.t(.group_form_description_placeholder)))
+                ChoiceRow(
+                    title: L10n.t(.group_form_currency),
+                    options: Currency.all.map(\.code),
+                    selection: $values.currency,
+                    value: { $0 },
+                    label: { code in
+                        let currency = Currency.byCode(code)
+                        return L10n.t(.group_form_currency_option, currency?.symbol ?? code, code, currency?.name ?? code)
+                    }
                 )
-                .onChange(of: values.name) { nameVisited = true }
-                KokoTextField(
-                    label: L10n.t(.group_form_description),
-                    text: $values.description,
-                    placeholder: L10n.t(.group_form_description_placeholder),
-                    helper: L10n.t(.group_form_optional)
-                )
-                KokoMenuField(label: L10n.t(.group_form_currency), selection: $values.currency, options: Currency.all.map(\.code)) { code in
-                    let currency = Currency.byCode(code)
-                    return L10n.t(.group_form_currency_option, currency?.symbol ?? code, code, currency?.name ?? code)
+            } footer: {
+                if nameVisited && values.name.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Text(L10n.t(.group_form_name_required)).foregroundStyle(.red)
                 }
             }
 
@@ -100,99 +109,83 @@ private struct GroupFormContent<Footer: View>: View {
             me
             footer()
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var participants: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(L10n.t(.group_form_participants)).font(.kokoTitleSmall).foregroundStyle(K.primary)
-                Spacer()
-                Text(L10n.t(.group_form_participants_hint)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-            }
-            .padding(.bottom, 4)
+        Section {
             ForEach(values.members) { member in
-                HStack(spacing: 16) {
+                HStack(spacing: 12) {
                     Button { values.cycleColor(member.key) } label: {
-                        ParticipantAvatar(initials: Bridge.initialsOf(member.name), color: member.color, size: 40, borderWidth: 0)
+                        ParticipantAvatar(initials: Bridge.initialsOf(member.name), color: member.color, size: 32, borderWidth: 0)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                     .accessibilityLabel(L10n.t(.group_form_change_color, member.name))
-                    HStack(spacing: 8) {
-                        Text(member.name).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
-                        if member.key == values.meKey {
-                            Text(L10n.t(.group_form_you))
-                                .font(.system(size: 11, weight: .medium))
-                                .padding(.horizontal, 8)
-                                .frame(height: 20)
-                                .foregroundStyle(K.onPrimaryContainer)
-                                .background(K.primaryContainer, in: Capsule())
-                        }
+                    Text(member.name).lineLimit(1)
+                    if member.key == values.meKey {
+                        Text(L10n.t(.group_form_you))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color(.tertiarySystemFill), in: Capsule())
                     }
                     Spacer(minLength: 0)
                     if member.locked {
-                        KIcon("lock", size: 18)
-                            .foregroundStyle(K.onSurfaceVariant)
-                            .frame(width: 48, height: 48)
-                            .accessibilityHidden(false)
+                        Image(systemName: "lock")
+                            .foregroundStyle(.secondary)
                             .accessibilityLabel(L10n.t(.group_form_participant_locked))
-                    } else {
-                        IconButton(symbol: "xmark", label: L10n.t(.group_form_remove_participant, member.name)) {
-                            values.remove(member.key)
-                        }
                     }
                 }
-                .frame(minHeight: 56)
+                .deleteDisabled(member.locked)
             }
-            HStack(alignment: .bottom, spacing: 12) {
-                KokoTextField(
-                    label: L10n.t(.group_form_add_participant),
-                    text: $values.draftName,
-                    placeholder: L10n.t(.group_form_add_participant_placeholder),
-                    onSubmit: { values.addDraft() }
-                ) {
-                    ParticipantAvatar(initials: Bridge.initialsOf(values.draftName), color: GroupFormValues.nextColor(values.members.count), size: 32, borderWidth: 0)
-                }
+            .onDelete { offsets in
+                for key in offsets.map({ values.members[$0].key }) { values.remove(key) }
+            }
+            HStack(spacing: 12) {
+                ParticipantAvatar(initials: Bridge.initialsOf(values.draftName), color: GroupFormValues.nextColor(values.members.count), size: 32, borderWidth: 0)
+                    .opacity(values.draftName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
+                TextField(L10n.t(.group_form_add_participant), text: $values.draftName, prompt: Text(L10n.t(.group_form_add_participant_placeholder)))
+                    .submitLabel(.next)
+                    .onSubmit { values.addDraft() }
                 Button { values.addDraft() } label: {
-                    KIcon("person.badge.plus")
-                        .foregroundStyle(K.onSecondaryContainer)
-                        .frame(width: 56, height: 56)
-                        .background(K.secondaryContainer, in: RoundedRectangle(cornerRadius: 16))
+                    Image(systemName: "plus.circle.fill").font(.title3)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
+                .disabled(values.draftName.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityLabel(L10n.t(.group_form_add_participant))
             }
-            Text(participantsFootnote).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 16).padding(.top, 4)
+        } header: {
+            Text(L10n.t(.group_form_participants))
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L10n.t(.group_form_participants_hint))
+                Text(participantsFootnote)
+            }
         }
     }
 
     private var me: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                KIcon("person.crop.circle").foregroundStyle(K.primary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(meTitle).font(.kokoTitleMedium)
-                    Text(meBody).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
-                }
-            }
-            if !values.members.isEmpty {
-                FlowLayout {
-                    ForEach(values.members) { member in
-                        KokoChip(label: member.name.firstName, selected: member.key == values.meKey) {
-                            values.meKey = member.key
-                        } leading: {
-                            ParticipantAvatar(initials: Bridge.initialsOf(member.name), color: member.color, size: 24, borderWidth: 0)
-                        }
+        Section {
+            ForEach(values.members) { member in
+                Button { values.meKey = member.key } label: {
+                    HStack(spacing: 12) {
+                        ParticipantAvatar(initials: Bridge.initialsOf(member.name), color: member.color, size: 28, borderWidth: 0)
+                        Text(member.name).foregroundStyle(Color.primary).lineLimit(1)
+                        Spacer()
+                        Checkmark(shown: member.key == values.meKey)
                     }
                 }
-                .padding(.leading, 36)
+                .accessibilityAddTraits(member.key == values.meKey ? .isSelected : [])
             }
-            if values.meIndex == nil {
-                Text(L10n.t(.group_form_not_on_list)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.leading, 36)
+        } header: {
+            Text(meTitle)
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(meBody)
+                if values.meIndex == nil { Text(L10n.t(.group_form_not_on_list)) }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(K.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -210,20 +203,18 @@ struct NewGroupScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let error { Text(error).font(.kokoBodySmall).foregroundStyle(K.error).padding(.horizontal, 16) }
-            GroupFormContent(
+        GroupFormContent(
                 values: $values,
+                error: error,
                 participantsFootnote: L10n.t(.new_group_add_later),
                 meTitle: L10n.t(.new_group_who_are_you),
                 meBody: L10n.t(.new_group_who_are_you_body)
             ) { EmptyView() }
-        }
         .toolbar {
             FormToolbar(title: L10n.t(.new_group_title), actionLabel: L10n.t(.new_group_create), actionEnabled: canCreate,
                         onClose: { router.sheet = nil }, onAction: { Task { await create() } })
         }
-        .kokoNavigationBar()
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             guard !started else { return }
             started = true
@@ -275,15 +266,13 @@ struct EditGroupScreen: View {
     var body: some View {
         SwiftUI.Group {
             if let binding = Binding($values) {
-                VStack(spacing: 0) {
-                    if let error { Text(error).font(.kokoBodySmall).foregroundStyle(K.error).padding(.horizontal, 16) }
-                    GroupFormContent(
+                GroupFormContent(
                         values: binding,
+                        error: error,
                         participantsFootnote: L10n.t(.edit_group_locked_note),
                         meTitle: L10n.t(.edit_group_you_are),
                         meBody: L10n.t(.edit_group_you_are_body)
                     ) { footer }
-                }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -292,11 +281,13 @@ struct EditGroupScreen: View {
             FormToolbar(title: L10n.t(.edit_group_title), actionLabel: L10n.t(.edit_group_save), actionEnabled: canSave,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
         }
-        .kokoNavigationBar()
+        .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .confirmDelete($deleteVisible, title: L10n.t(.edit_group_delete_title, groupName), message: L10n.t(.edit_group_delete_body),
-                       confirm: L10n.t(.edit_group_delete_confirm), dismiss: L10n.t(.edit_group_delete_cancel)) {
-            Task { await delete() }
+        .confirmationDialog(L10n.t(.edit_group_delete_title, groupName), isPresented: $deleteVisible, titleVisibility: .visible) {
+            Button(L10n.t(.edit_group_delete_confirm), role: .destructive) { Task { await delete() } }
+            Button(L10n.t(.edit_group_delete_cancel), role: .cancel) {}
+        } message: {
+            Text(L10n.t(.edit_group_delete_body))
         }
         .confirmDelete(removeShown, title: L10n.t(.edit_group_access_remove_title, memberToRemove?.participant?.name ?? L10n.t(.edit_group_access_remove_someone)),
                        message: L10n.t(.edit_group_access_remove_body), confirm: L10n.t(.edit_group_access_remove_confirm),
@@ -317,30 +308,26 @@ struct EditGroupScreen: View {
 
     @ViewBuilder
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            if isOwner {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.t(.edit_group_access)).font(.kokoTitleSmall).foregroundStyle(K.onSurfaceVariant)
-                    Text(L10n.t(.edit_group_access_body)).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant)
-                    AccessList(groupId: groupId) { memberToRemove = $0 }
-                    Button {
-                        resetVisible = true
-                        wasReset = false
-                    } label: {
-                        Label { Text(L10n.t(.edit_group_reset_link)) } icon: { KIcon("link", size: 18) }
-                    }
-                    .buttonStyle(.kokoOutlined)
-                    if wasReset {
-                        Text(L10n.t(.edit_group_reset_done)).font(.kokoCaption).foregroundStyle(K.primary)
-                    }
+        if isOwner {
+            Section {
+                AccessList(groupId: groupId) { memberToRemove = $0 }
+                Button(L10n.t(.edit_group_reset_link)) {
+                    resetVisible = true
+                    wasReset = false
+                }
+            } header: {
+                Text(L10n.t(.edit_group_access))
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t(.edit_group_access_body))
+                    if wasReset { Text(L10n.t(.edit_group_reset_done)).foregroundStyle(.tint) }
                 }
             }
-            Button { deleteVisible = true } label: {
-                Label { Text(L10n.t(.edit_group_delete)) } icon: { KIcon("trash", size: 18) }
-            }
-            .buttonStyle(KokoButtonStyle(kind: .danger))
-            .overlay(Capsule().strokeBorder(K.outline))
-            .disabled(busy)
+        }
+        Section {
+            Button(L10n.t(.edit_group_delete), role: .destructive) { deleteVisible = true }
+                .frame(maxWidth: .infinity)
+                .disabled(busy)
         }
     }
 
@@ -429,10 +416,8 @@ private struct AccessList: View {
     @State private var members = Live<[GroupMember]>()
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(members.value ?? [], id: \.member.uid) { memberRow($0) }
-        }
-        .live(members, id: groupId) { Bridge.groupMembers(groupId) }
+        ForEach(members.value ?? [], id: \.member.uid) { memberRow($0) }
+            .live(members, id: groupId) { Bridge.groupMembers(groupId) }
     }
 
     private func memberRow(_ entry: GroupMember) -> some View {
@@ -440,21 +425,31 @@ private struct AccessList: View {
         let display = name.map { entry.member.isMe ? L10n.t(.edit_group_access_you, $0) : $0 } ?? L10n.t(.edit_group_access_unknown)
         return HStack(spacing: 12) {
             if let participant = entry.participant {
-                ParticipantAvatar(participant, size: 32, borderWidth: 0)
+                ParticipantAvatar(participant, size: 28, borderWidth: 0)
             } else {
-                ParticipantAvatar(initials: "?", color: .gray, size: 32, borderWidth: 0)
+                ParticipantAvatar(initials: "?", color: .gray, size: 28, borderWidth: 0)
             }
-            Text(display).font(.kokoBody).foregroundStyle(entry.participant != nil ? K.onSurface : K.onSurfaceVariant)
+            Text(display).foregroundStyle(entry.participant != nil ? Color.primary : Color.secondary)
             Spacer(minLength: 0)
             if !entry.member.isMe {
-                IconButton(symbol: "minus.circle", label: L10n.t(.edit_group_access_remove), color: K.error) {
-                    onRemove(entry)
+                Button { onRemove(entry) } label: {
+                    Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(.red)
                 }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(L10n.t(.edit_group_access_remove))
             }
         }
-        .frame(minHeight: 48)
+        .swipeActions(edge: .trailing) {
+            if !entry.member.isMe {
+                Button(L10n.t(.edit_group_access_remove_confirm), role: .destructive) { onRemove(entry) }
+            }
+        }
+        .contextMenu {
+            if !entry.member.isMe {
+                Button(L10n.t(.edit_group_access_remove), systemImage: "person.badge.minus", role: .destructive) { onRemove(entry) }
+            }
+        }
     }
-
 }
 
 #Preview("New group") {

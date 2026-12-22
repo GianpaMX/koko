@@ -47,6 +47,10 @@
     <string name="new_group_title">Nuevo grupo</string>
     <string name="new_group_create">Crear</string>
     <string name="form_close">Cerrar</string>
+    <string name="form_cancel">Cancelar</string>
+    <string name="form_edit">Editar</string>
+    <string name="form_ok">OK</string>
+    <string name="form_done">Listo</string>
     <string name="group_form_name">Nombre</string>
     <string name="group_form_name_required">El nombre es obligatorio</string>
     <string name="group_form_description">Descripción</string>

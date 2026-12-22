@@ -193,12 +193,16 @@ per-platform launchers that only call the shared `App()` composable:
   synchronized, so a new `.swift` file joins the target by itself. `KokoApp.swift` initializes the
   bridge, waits for sign-in and handles `onOpenURL`. `Bridge/` is the counterpart of `bridge.ts`:
   `Bridge.swift` (typed `async` wrappers), `Models.swift` (`Codable` mirrors of `types.ts`) and
-  `Live.swift` (`Live<T>` and `.live(_:id:_:)`, the counterpart of `useLive`). `Design/` holds the
-  theme (`K`, copied from `theme.ts`), `L10n` (strings from the generated `Generated/Strings.swift`,
+  `Live.swift` (`Live<T>` and `.live(_:id:_:)`, the counterpart of `useLive`). It follows Apple's
+  Human Interface Guidelines rather than porting Material: system colors, Dynamic Type text styles
+  and standard controls (`List`/`Form`, `NavigationSplitView`, toolbars, segmented pickers,
+  alerts and confirmation dialogs), with Koko's colors only as the tint (`AccentColor`), icon tiles
+  and avatars; a new screen uses those, not a copy of the Compose layout. `Design/` holds the
+  theme (`K`, copied from `theme.ts`, used by the receipts, whose shared image needs the light palette, tiles and avatars), `L10n` (strings from the generated `Generated/Strings.swift`,
   committed so a fresh clone builds: rerun `:shared:syncIosStrings` after changing `strings.xml`),
   currencies and money format, components and the receipt (`Receipt.swift`). `Navigation/` is the
-  `Router` (open group, routes pushed over it, a `Sheet` for forms, Settings and Join; a stack on
-  narrow windows, list-detail on wide ones) and `RootView`. `Screens/` mirrors
+  `Router` (open group, routes pushed over it, a `Sheet` for forms, Settings and Join) and `RootView`
+  (a `NavigationSplitView`: a stack on narrow windows, list-detail on wide ones). `Screens/` mirrors
   `reactApp/src/screens`. Icons are SF Symbols, the closest one to each Material icon, named in
   `GroupIcon.symbol`/`ExpenseIcon.symbol` (`Design/Components.swift`) and at each call site: a new
   Compose icon needs its SF Symbol picked there; fonts are in `iosApp/iosApp/Fonts/`. Like React, it never rewrites a

@@ -58,10 +58,8 @@ struct SettingsScreen: View {
         }
         .tint(K.primary)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button { router.sheet = nil } label: { Image(systemName: "xmark") }
-                    .accessibilityLabel(L10n.t(.settings_back))
-                    .tint(Color.primary)
+            ToolbarItem(placement: .confirmationAction) {
+                Button { router.sheet = nil } label: { Text(L10n.t(.form_done)).bold() }
             }
         }
         .navigationTitle(L10n.t(.settings_title))
@@ -94,58 +92,6 @@ struct SettingsScreen: View {
     }
 }
 
-/// A setting as iOS's Settings show one: its name, its current `value` on the right, and a
-/// chevron to a list of its choices (`label`, with `detail` on the right), the chosen one
-/// checkmarked. Picking one saves it and goes back.
-private struct ChoiceRow<Option: Hashable>: View {
-    var title: String
-    var options: [Option]
-    @Binding var selection: Option
-    var value: (Option) -> String
-    var label: (Option) -> String
-    var detail: ((Option) -> String)? = nil
-
-    var body: some View {
-        NavigationLink {
-            ChoiceList(title: title, options: options, selection: $selection, label: label, detail: detail)
-        } label: {
-            LabeledContent(title, value: value(selection))
-        }
-    }
-}
-
-private struct ChoiceList<Option: Hashable>: View {
-    var title: String
-    var options: [Option]
-    @Binding var selection: Option
-    var label: (Option) -> String
-    var detail: ((Option) -> String)?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        List(options, id: \.self) { option in
-            Button {
-                selection = option
-                dismiss()
-            } label: {
-                HStack {
-                    Text(label(option)).foregroundStyle(Color.primary)
-                    Spacer()
-                    if let detail { Text(detail(option)).foregroundStyle(.secondary) }
-                    Image(systemName: "checkmark")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.tint)
-                        .opacity(option == selection ? 1 : 0)
-                        .accessibilityHidden(true)
-                }
-            }
-            .accessibilityAddTraits(option == selection ? .isSelected : [])
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 /// Joins the group a link opened the app with, then opens it.
 struct JoinGroupScreen: View {
     var invite: Invite
@@ -154,28 +100,31 @@ struct JoinGroupScreen: View {
     @State private var attempt = 0
 
     var body: some View {
-        VStack(spacing: 16) {
+        SwiftUI.Group {
             switch error {
             case nil:
-                ProgressView()
-                Text(L10n.t(.join_joining)).font(.kokoBody)
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text(L10n.t(.join_joining)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .invalidInvite:
-                Text(L10n.t(.join_expired)).font(.kokoBody).multilineTextAlignment(.center)
+                ContentUnavailableView(L10n.t(.join_title), systemImage: "link.badge.plus", description: Text(L10n.t(.join_expired)))
             default:
-                Text(L10n.t(.join_offline)).font(.kokoBody).multilineTextAlignment(.center)
-                Button(L10n.t(.join_retry)) { attempt += 1 }.buttonStyle(.kokoFilled)
+                ContentUnavailableView {
+                    Label(L10n.t(.join_title), systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(L10n.t(.join_offline))
+                } actions: {
+                    Button(L10n.t(.join_retry)) { attempt += 1 }.buttonStyle(.borderedProminent)
+                }
             }
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(K.surface)
         .navigationTitle(L10n.t(.join_title))
-        .kokoNavigationBar()
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button { router.sheet = nil } label: { Image(systemName: "xmark") }
-                    .accessibilityLabel(L10n.t(.join_close))
-                    .tint(K.onSurface)
+                Button(L10n.t(.form_cancel)) { router.sheet = nil }
             }
         }
         .task(id: attempt) {

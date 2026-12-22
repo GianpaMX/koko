@@ -43,6 +43,10 @@ enum StringKey: String {
     case new_group_title
     case new_group_create
     case form_close
+    case form_cancel
+    case form_edit
+    case form_ok
+    case form_done
     case group_form_name
     case group_form_name_required
     case group_form_description
@@ -365,6 +369,10 @@ let stringCatalogs: [String: StringCatalog] = [
             "new_group_title": "New group",
             "new_group_create": "Create",
             "form_close": "Close",
+            "form_cancel": "Cancel",
+            "form_edit": "Edit",
+            "form_ok": "OK",
+            "form_done": "Done",
             "group_form_name": "Name",
             "group_form_name_required": "Name is required",
             "group_form_description": "Description",
@@ -684,6 +692,10 @@ let stringCatalogs: [String: StringCatalog] = [
             "new_group_title": "Nuevo grupo",
             "new_group_create": "Crear",
             "form_close": "Cerrar",
+            "form_cancel": "Cancelar",
+            "form_edit": "Editar",
+            "form_ok": "OK",
+            "form_done": "Listo",
             "group_form_name": "Nombre",
             "group_form_name_required": "El nombre es obligatorio",
             "group_form_description": "Descripción",

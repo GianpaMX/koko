@@ -125,36 +125,31 @@ struct HistoryEntryRow: View {
         let when = HStack(spacing: 6) {
             if item.recordedAt == nil { SyncPendingIcon() }
             Text(synced.map { "\(done) · \(L10n.t(.history_synced, time($0)))" } ?? done)
-                .font(.kokoCaption.monospacedDigit())
-                .foregroundStyle(K.onSurfaceVariant)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
         }
         .fixedSize()
         return HStack(alignment: .top, spacing: 12) {
             if let actor = item.actor {
-                ParticipantAvatar(actor, size: 36, borderWidth: 0)
+                ParticipantAvatar(actor, size: 32, borderWidth: 0)
             } else {
-                Text("?")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(K.onSurfaceVariant)
-                    .frame(width: 36, height: 36)
-                    .background(K.surfaceContainerHighest, in: Circle())
+                ParticipantAvatar(initials: "?", color: .gray, size: 32, borderWidth: 0)
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(describe.title(item, who: who, ofExpense: ofExpense)).font(.kokoBody).foregroundStyle(K.onSurface)
+                    Text(describe.title(item, who: who, ofExpense: ofExpense)).font(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     // With when it was synced it's too long to go beside the title.
                     if synced == nil { when }
                 }
                 ForEach(Array(describe.details(item, who: who).enumerated()), id: \.offset) { _, detail in
-                    Text(detail).font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if synced != nil { when.padding(.top, 2) }
             }
-            .padding(.top, 6)
+            .padding(.top, 4)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 2)
     }
 }
 
@@ -175,9 +170,8 @@ struct HistoryScreen: View {
                 LoadingState(failed: history.failed, retry: history.retry)
             }
         }
-        .background(K.surface)
         .navigationTitle(L10n.t(.history_title))
-        .kokoNavigationBar()
+        .navigationBarTitleDisplayMode(.inline)
         .live(history, id: limit) { Bridge.groupHistory(groupId, limit: limit) }
         .onChange(of: history.value) { _, value in
             if case .some(.some(let value)) = value { shown = value }
@@ -185,36 +179,37 @@ struct HistoryScreen: View {
         }
     }
 
+    @ViewBuilder
     private func list(_ history: GroupHistory) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+        if history.items.isEmpty && history.isUpToDate {
+            ContentUnavailableView(L10n.t(.history_empty), systemImage: "clock.arrow.circlepath")
+        } else {
+            List {
                 ForEach(byDay(history.items), id: \.items[0].id) { day in
-                    Text(formatDay(day.day)).font(.kokoTitleSmall).foregroundStyle(K.primary)
-                        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4)
-                    ForEach(day.items) { item in
-                        HistoryEntryRow(
-                            item: item,
-                            listedUnder: day.day,
-                            action: item.expenseId.flatMap { id in item.hasExpense ? { router.push(.expense(groupId: groupId, expenseId: id)) } : nil }
-                        )
+                    Section(formatDay(day.day)) {
+                        ForEach(day.items) { item in
+                            if let id = item.expenseId, item.hasExpense {
+                                NavigationLink(value: Route.expense(groupId: groupId, expenseId: id)) {
+                                    HistoryEntryRow(item: item, listedUnder: day.day)
+                                }
+                            } else {
+                                HistoryEntryRow(item: item, listedUnder: day.day)
+                            }
+                        }
                     }
                 }
-                if history.hasMore {
-                    Button(L10n.t(.history_show_more)) { limit += 50 }.buttonStyle(.kokoText).frame(maxWidth: .infinity).padding(8)
-                }
-                if history.items.isEmpty && history.isUpToDate {
-                    Text(L10n.t(.history_empty)).font(.kokoTitleMedium).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 48)
-                }
-                if history.isOlderThanHistory || history.isLate {
-                    Text(L10n.t(history.isLate ? .history_not_up_to_date : .history_incomplete))
-                        .font(.kokoBodySmall).foregroundStyle(K.onSurfaceVariant).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 16)
+                if history.hasMore || history.isOlderThanHistory || history.isLate {
+                    Section {
+                        if history.hasMore {
+                            Button(L10n.t(.history_show_more)) { limit += 50 }.frame(maxWidth: .infinity)
+                        }
+                    } footer: {
+                        if history.isOlderThanHistory || history.isLate {
+                            Text(L10n.t(history.isLate ? .history_not_up_to_date : .history_incomplete))
+                        }
+                    }
                 }
             }
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 16)
         }
     }
 

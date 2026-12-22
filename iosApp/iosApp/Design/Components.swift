@@ -125,14 +125,14 @@ struct ParticipantAvatar: View {
     var initials: String
     var color: AvatarColorName
     var size: CGFloat = 28
-    var border: Color = K.surface
+    var border: Color = Color(.systemBackground)
     var borderWidth: CGFloat = 2
 
-    init(_ participant: Participant, size: CGFloat = 28, border: Color = K.surface, borderWidth: CGFloat = 2) {
+    init(_ participant: Participant, size: CGFloat = 28, border: Color = Color(.systemBackground), borderWidth: CGFloat = 2) {
         self.init(initials: participant.initials, color: participant.color, size: size, border: border, borderWidth: borderWidth)
     }
 
-    init(initials: String, color: AvatarColorName, size: CGFloat = 28, border: Color = K.surface, borderWidth: CGFloat = 2) {
+    init(initials: String, color: AvatarColorName, size: CGFloat = 28, border: Color = Color(.systemBackground), borderWidth: CGFloat = 2) {
         self.initials = initials
         self.color = color
         self.size = size
@@ -157,7 +157,7 @@ struct AvatarStack: View {
     var participants: [Participant]
     var max = 4
     var size: CGFloat = 28
-    var border: Color = K.surface
+    var border: Color = Color(.systemBackground)
 
     var body: some View {
         let overflow = participants.count - max
@@ -166,9 +166,9 @@ struct AvatarStack: View {
             if overflow > 0 {
                 Text("+\(overflow)")
                     .font(.system(size: (size * 0.36).rounded(), weight: .semibold))
-                    .foregroundStyle(K.onSurfaceVariant)
+                    .foregroundStyle(.secondary)
                     .frame(width: size - 4, height: size - 4)
-                    .background(K.surfaceContainerHighest, in: Circle())
+                    .background(Color(.tertiarySystemFill), in: Circle())
                     .padding(2)
                     .background(border, in: Circle())
             }
@@ -185,17 +185,18 @@ struct CurrencyBadge: View {
         Text(code)
             .font(.kokoCaptionMedium)
             .tracking(0.5)
-            .foregroundStyle(K.onSurfaceVariant)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(K.outlineVariant))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 
 struct SyncPendingIcon: View {
     var body: some View {
-        KIcon("icloud.and.arrow.up", size: 16)
-            .foregroundStyle(K.onSurfaceVariant)
+        Image(systemName: "icloud.and.arrow.up")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
             .accessibilityHidden(false)
             .accessibilityLabel(L10n.t(.sync_pending))
             .help(L10n.t(.sync_pending))
@@ -208,16 +209,15 @@ struct LoadingState: View {
     var retry: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            if failed {
-                Text(L10n.t(.error_generic)).font(.kokoBody).multilineTextAlignment(.center)
-                Button(L10n.t(.sign_in_retry), action: retry).buttonStyle(.kokoFilled)
-            } else {
-                ProgressView()
+        if failed {
+            ContentUnavailableView {
+                Label(L10n.t(.error_generic), systemImage: "exclamationmark.triangle")
+            } actions: {
+                Button(L10n.t(.sign_in_retry), action: retry).buttonStyle(.borderedProminent)
             }
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -303,99 +303,7 @@ struct KokoLockup: View {
     }
 }
 
-// MARK: Buttons
-
-/// Material 3's filled, tonal, outlined and text buttons, in Koko's colors.
-struct KokoButtonStyle: ButtonStyle {
-    enum Kind { case filled, tonal, outlined, text, danger }
-    var kind: Kind
-    var small = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let (bg, fg): (Color, Color) =
-            switch kind {
-            case .filled: (K.primary, K.onPrimary)
-            case .tonal: (K.primaryContainer, K.onPrimaryContainer)
-            case .outlined, .text: (.clear, K.primary)
-            case .danger: (.clear, K.error)
-            }
-        configuration.label
-            .font(.kokoLabel)
-            .labelStyle(KokoButtonLabelStyle())
-            .lineLimit(1)
-            .padding(.horizontal, kind == .text || kind == .danger ? 12 : (small ? 14 : 20))
-            .frame(minHeight: small ? 32 : 40)
-            .foregroundStyle(isEnabled ? fg : K.onSurface.opacity(0.38))
-            .background(
-                Capsule().fill(isEnabled ? bg : (bg == .clear ? .clear : K.onSurface.opacity(0.12)))
-            )
-            .overlay(kind == .outlined ? Capsule().strokeBorder(K.outline) : nil)
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(Capsule())
-    }
-}
-
-private struct KokoButtonLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
-            configuration.icon
-            configuration.title
-        }
-    }
-}
-
-extension ButtonStyle where Self == KokoButtonStyle {
-    static var kokoFilled: KokoButtonStyle { KokoButtonStyle(kind: .filled) }
-    static var kokoTonal: KokoButtonStyle { KokoButtonStyle(kind: .tonal) }
-    static var kokoOutlined: KokoButtonStyle { KokoButtonStyle(kind: .outlined) }
-    static var kokoText: KokoButtonStyle { KokoButtonStyle(kind: .text) }
-    static var kokoDanger: KokoButtonStyle { KokoButtonStyle(kind: .danger) }
-    static func koko(_ kind: KokoButtonStyle.Kind, small: Bool = false) -> KokoButtonStyle {
-        KokoButtonStyle(kind: kind, small: small)
-    }
-}
-
-/// A round icon button, 48 pt to touch, as Material's.
-struct IconButton: View {
-    var symbol: String
-    var label: String
-    var color: Color = K.onSurfaceVariant
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            KIcon(symbol).foregroundStyle(color).frame(width: 48, height: 48).contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// A Material extended floating action button.
-struct Fab: View {
-    var symbol: String
-    var title: String
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                KIcon(symbol)
-                Text(title).font(.kokoLabel)
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 20)
-            .frame(height: 56)
-            .foregroundStyle(K.onPrimaryContainer)
-            .background(K.primaryContainer, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: .black.opacity(0.15), radius: 6, y: 4)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// A form's top bar: close, title, and its action (Save, Create) as a filled button.
+/// A form's navigation bar: Cancel, the title, and its action (Save, Create), as iOS's sheets have them.
 struct FormToolbar: ToolbarContent {
     var title: String
     var actionLabel: String
@@ -405,25 +313,18 @@ struct FormToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(action: onClose) { Image(systemName: "xmark") }.accessibilityLabel(L10n.t(.form_close)).tint(K.onSurface)
+            Button(L10n.t(.form_cancel), action: onClose)
         }
         ToolbarItem(placement: .principal) {
-            Text(title).font(.kokoTitleLarge).lineLimit(1)
+            Text(title).font(.headline).lineLimit(1)
         }
         ToolbarItem(placement: .confirmationAction) {
-            Button(actionLabel, action: onAction).buttonStyle(.kokoFilled).disabled(!actionEnabled)
+            Button(action: onAction) { Text(actionLabel).bold() }.disabled(!actionEnabled)
         }
     }
 }
 
 extension View {
-    /// A screen's top bar in Koko's surface color.
-    func kokoNavigationBar() -> some View {
-        toolbarBackground(K.surface, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .navigationBarTitleDisplayMode(.inline)
-    }
-
     /// Asks before deleting: title, body and the red confirm button, as `ConfirmDeleteDialog`.
     func confirmDelete(
         _ isPresented: Binding<Bool>,
@@ -442,110 +343,6 @@ extension View {
     }
 }
 
-/// Lays its children out in rows, wrapping to the next one when a row is full (chips).
-struct FlowLayout: Layout {
-    var spacing: CGFloat = 8
-    var lineSpacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(proposal.width ?? .infinity, subviews)
-        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0))
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in rows(bounds.width, subviews) {
-            var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: .unspecified)
-                x += size.width + spacing
-            }
-            y += row.height + lineSpacing
-        }
-    }
-
-    private struct Row {
-        var indices: [Int] = []
-        var width: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    private func rows(_ maxWidth: CGFloat, _ subviews: Subviews) -> [Row] {
-        var rows: [Row] = [Row()]
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
-            if needed > maxWidth, !rows[rows.count - 1].indices.isEmpty {
-                rows.append(Row())
-            }
-            var row = rows[rows.count - 1]
-            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
-            row.height = max(row.height, size.height)
-            row.indices.append(index)
-            rows[rows.count - 1] = row
-        }
-        return rows
-    }
-}
-
-/// A Material filter chip: outlined, or tonal with a check when selected.
-struct KokoChip<Leading: View>: View {
-    var label: String
-    var selected: Bool
-    var action: () -> Void
-    @ViewBuilder var leading: () -> Leading
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if selected { KIcon("checkmark", size: 18) } else { leading() }
-                Text(label).font(.kokoTitleSmall)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 12)
-            .frame(height: 32)
-            .foregroundStyle(selected ? K.onSecondaryContainer : K.onSurface)
-            .background(selected ? K.secondaryContainer : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? .clear : K.outline))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// A short message at the bottom of the screen that goes away by itself, as Material's snackbar.
-struct Snackbar: ViewModifier {
-    @Binding var message: String?
-
-    func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
-            if let message {
-                Text(message)
-                    .font(.kokoBodySmall)
-                    .foregroundStyle(K.surface)
-                    .padding(.horizontal, 16)
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    .background(K.onSurface, in: RoundedRectangle(cornerRadius: 4))
-                    .padding(16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .task(id: message) {
-                        try? await Task.sleep(for: .seconds(2.5))
-                        withAnimation { self.message = nil }
-                    }
-            }
-        }
-        .animation(.default, value: message)
-    }
-}
-
-extension View {
-    func snackbar(_ message: Binding<String?>) -> some View { modifier(Snackbar(message: message)) }
-}
-
 /// "Ana", "Ana and Luis", "Ana, Luis and Sofía".
 func joinNames(_ names: [String]) -> String {
     guard let last = names.last else { return "" }
@@ -553,100 +350,75 @@ func joinNames(_ names: [String]) -> String {
     return L10n.t(.list_last_two, names.dropLast().joined(separator: L10n.t(.list_separator)), last)
 }
 
-/// A Material outlined text field: its label above, a helper or error text below.
-struct KokoTextField<Leading: View>: View {
-    var label: String
-    @Binding var text: String
-    var placeholder: String = ""
-    var helper: String? = nil
-    var error: String? = nil
-    var keyboard: UIKeyboardType = .default
-    var onSubmit: () -> Void = {}
-    @ViewBuilder var leading: () -> Leading
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.kokoCaption)
-                .foregroundStyle(error != nil ? K.error : focused ? K.primary : K.onSurfaceVariant)
-                .padding(.horizontal, 4)
-            HStack(spacing: 12) {
-                leading()
-                TextField(placeholder, text: $text)
-                    .font(.kokoBody)
-                    .keyboardType(keyboard)
-                    .focused($focused)
-                    .onSubmit(onSubmit)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 56)
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(error != nil ? K.error : focused ? K.primary : K.outline, lineWidth: focused ? 2 : 1)
-            )
-            .contentShape(Rectangle())
-            .onTapGesture { focused = true }
-            if let note = error ?? helper {
-                Text(note).font(.kokoCaption).foregroundStyle(error != nil ? K.error : K.onSurfaceVariant).padding(.horizontal, 16)
-            }
+extension View {
+    /// Says something went wrong, in an alert with OK, while `message` is set.
+    func errorAlert(_ message: Binding<String?>) -> some View {
+        alert(
+            message.wrappedValue ?? "",
+            isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })
+        ) {
+            Button(L10n.t(.form_ok), role: .cancel) {}
         }
     }
 }
 
-extension KokoTextField where Leading == EmptyView {
-    init(label: String, text: Binding<String>, placeholder: String = "", helper: String? = nil, error: String? = nil,
-         keyboard: UIKeyboardType = .default, onSubmit: @escaping () -> Void = {}) {
-        self.init(label: label, text: text, placeholder: placeholder, helper: helper, error: error, keyboard: keyboard,
-                  onSubmit: onSubmit, leading: { EmptyView() })
+/// A row that picks one of several: its name, its current `value` on the right, and a chevron to a
+/// list of its choices (`label`, with `detail` on the right), the chosen one checkmarked. Picking one
+/// sets it and goes back, as iOS's Settings do.
+struct ChoiceRow<Option: Hashable>: View {
+    var title: String
+    var options: [Option]
+    @Binding var selection: Option
+    var value: (Option) -> String
+    var label: (Option) -> String
+    var detail: ((Option) -> String)? = nil
+
+    var body: some View {
+        NavigationLink {
+            ChoiceList(title: title, options: options, selection: $selection, label: label, detail: detail)
+        } label: {
+            LabeledContent(title, value: value(selection))
+        }
     }
 }
 
-/// A form's labeled picker, drawn as an outlined field that opens a menu.
-struct KokoMenuField<Value: Hashable>: View {
-    var label: String
-    var selection: Binding<Value>
-    var options: [Value]
-    var title: (Value) -> String
+struct ChoiceList<Option: Hashable>: View {
+    var title: String
+    var options: [Option]
+    @Binding var selection: Option
+    var label: (Option) -> String
+    var detail: ((Option) -> String)?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.kokoCaption).foregroundStyle(K.onSurfaceVariant).padding(.horizontal, 4)
-            Menu {
-                Picker(label, selection: selection) {
-                    ForEach(options, id: \.self) { Text(title($0)).tag($0) }
-                }
+        List(options, id: \.self) { option in
+            Button {
+                selection = option
+                dismiss()
             } label: {
                 HStack {
-                    Text(title(selection.wrappedValue)).font(.kokoBody).foregroundStyle(K.onSurface).lineLimit(1)
+                    Text(label(option)).foregroundStyle(Color.primary)
                     Spacer()
-                    KIcon("chevron.up.chevron.down").foregroundStyle(K.onSurfaceVariant)
+                    if let detail { Text(detail(option)).foregroundStyle(.secondary) }
+                    Checkmark(shown: option == selection)
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 56)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(K.outline))
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .accessibilityAddTraits(option == selection ? .isSelected : [])
         }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-/// The forms' content: centered, at most 600 wide (`FormMaxWidth`).
-struct FormColumn<Content: View>: View {
-    @ViewBuilder var content: () -> Content
+/// The checkmark on a list's chosen rows; it keeps its place when hidden, so rows don't shift.
+struct Checkmark: View {
+    var shown: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24, content: content)
-                .frame(maxWidth: 600)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
-                .frame(maxWidth: .infinity)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(K.surface)
+        Image(systemName: "checkmark")
+            .fontWeight(.semibold)
+            .foregroundStyle(.tint)
+            .opacity(shown ? 1 : 0)
+            .accessibilityHidden(true)
     }
 }
-

@@ -16,7 +16,7 @@ struct ExpenseDetailsScreen: View {
                     shareName: value.expense.name,
                     isPending: value.expense.syncStatus == .pending,
                     actions: {
-                        Button { router.sheet = .editExpense(groupId: groupId, expenseId: expenseId) } label: { Image(systemName: "pencil") }
+                        Button(L10n.t(.form_edit)) { router.sheet = .editExpense(groupId: groupId, expenseId: expenseId) }
                             .accessibilityLabel(L10n.t(.edit_expense_title))
                     },
                     below: { ExpenseHistory(groupId: groupId, expenseId: expenseId) },
@@ -74,9 +74,16 @@ private struct ExpenseHistory: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let items = items.value, !items.isEmpty {
-                Text(L10n.t(.history_title)).font(.kokoTitleSmall).foregroundStyle(K.onSurfaceVariant)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
-                ForEach(items) { HistoryEntryRow(item: $0, ofExpense: true) }
+                Text(L10n.t(.history_title)).font(.footnote).foregroundStyle(.secondary).textCase(.uppercase)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 6)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Divider().padding(.leading, 60) }
+                        HistoryEntryRow(item: item, ofExpense: true).padding(.horizontal, 16).padding(.vertical, 8)
+                    }
+                }
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.horizontal, 16)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

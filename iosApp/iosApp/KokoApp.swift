@@ -37,18 +37,21 @@ struct SignInGate<Content: View>: View {
         case .ready:
             content()
         case .connecting, .failed:
-            VStack(spacing: 16) {
+            SwiftUI.Group {
                 if status == .failed {
-                    Text(L10n.t(.sign_in_failed)).font(.kokoBody).multilineTextAlignment(.center)
-                    Button(L10n.t(.sign_in_retry)) { Task { await start() } }.buttonStyle(.kokoFilled)
+                    ContentUnavailableView {
+                        Label(L10n.t(.sign_in_failed), systemImage: "wifi.exclamationmark")
+                    } actions: {
+                        Button(L10n.t(.sign_in_retry)) { Task { await start() } }.buttonStyle(.borderedProminent)
+                    }
                 } else {
-                    ProgressView()
-                    Text(L10n.t(.sign_in_connecting)).font(.kokoBody)
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text(L10n.t(.sign_in_connecting)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .padding(32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(K.surface)
             .task { if status == .connecting { await start() } }
         }
     }
