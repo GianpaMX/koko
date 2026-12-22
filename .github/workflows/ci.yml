@@ -55,9 +55,13 @@ jobs:
         run: npm run build
 
   ios:
-    # macos-26 runners are scarce: a job there waited 15 minutes and was cancelled unstarted.
+    # macos-26 runners are scarce (a job waited 15 minutes and was cancelled unstarted), and the
+    # macos-15 image carries Xcode 26 too.
     runs-on: macos-15
     timeout-minutes: 60
+    env:
+      # firebase-ios-sdk 13 needs Swift tools 6.2 (Xcode 26); the image's default Xcode is 16.4.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
 
