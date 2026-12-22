@@ -55,7 +55,9 @@ jobs:
         run: npm run build
 
   ios:
-    runs-on: macos-26
+    # macos-26 runners are scarce: a job there waited 15 minutes and was cancelled unstarted.
+    runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
