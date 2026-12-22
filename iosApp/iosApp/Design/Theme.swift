@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Koko's Material 3 color roles, light and dark, as `reactApp/src/theme.ts` has them. Each one
-/// follows the color scheme it's drawn in, so `.preferredColorScheme` and `.environment(\.colorScheme)`
+/// follows the color scheme it's drawn in, so the theme (`ThemePreference.apply()`) and `.environment(\.colorScheme)`
 /// (the receipt images' light palette) switch them all.
 enum K {
     private static func role(_ light: UInt32, _ dark: UInt32) -> Color {
@@ -88,11 +88,20 @@ extension AvatarColorName {
 }
 
 extension ThemePreference {
-    var colorScheme: ColorScheme? {
+    var interfaceStyle: UIUserInterfaceStyle {
         switch self {
-        case .system: nil
+        case .system: .unspecified
         case .light: .light
         case .dark: .dark
+        }
+    }
+
+    /// Sets it on the app's windows, and so on everything they present (sheets, alerts, the share
+    /// sheet). SwiftUI's `.preferredColorScheme(nil)` doesn't take an open sheet back to the system's.
+    @MainActor
+    func apply() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = interfaceStyle }
         }
     }
 }

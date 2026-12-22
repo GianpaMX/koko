@@ -14,7 +14,7 @@ struct KokoApp: App {
             .environment(router)
             .environment(\.money, app.money)
             .tint(K.primary)
-            .preferredColorScheme(app.theme.colorScheme)
+            .onChange(of: app.theme, initial: true) { app.theme.apply() }
             // Group links, as Universal Links (needs the Associated Domains capability).
             .onOpenURL { url in
                 if let invite = Bridge.inviteIn(url.absoluteString) { router.sheet = .join(invite) }

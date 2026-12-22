@@ -17,7 +17,7 @@ struct RootView: View {
             .onChange(of: summaries.value) { selectFirstIfNone() }
             .onChange(of: sizeClass) { selectFirstIfNone() }
             .sheet(item: $router.sheet) { sheet in
-                SheetView(sheet: sheet).environment(\.money, app.money).preferredColorScheme(app.theme.colorScheme)
+                SheetView(sheet: sheet).environment(\.money, app.money)
             }
             .sheet(isPresented: $joining) {
                 JoinDialog { groupId in
