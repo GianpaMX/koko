@@ -300,6 +300,10 @@
     <string name="settings_default_currency">Moneda predeterminada</string>
     <string name="settings_default_currency_body">Los grupos nuevos empezarán con esta moneda.</string>
     <string name="settings_privacy_policy">Política de privacidad</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_section_new_groups">Grupos nuevos</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_cancel">Cancelar</string>
     <!-- The privacy policy's page in this language, on the website (website/privacy/). -->
     <string name="privacy_policy_url">https://gianpamx.github.io/koko/privacy/es/</string>
 

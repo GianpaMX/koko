@@ -259,6 +259,10 @@ enum StringKey: String {
     case settings_default_currency
     case settings_default_currency_body
     case settings_privacy_policy
+    case settings_section_appearance
+    case settings_section_new_groups
+    case settings_section_about
+    case settings_cancel
     case privacy_policy_url
     case history_title
     case history_open
@@ -577,6 +581,10 @@ let stringCatalogs: [String: StringCatalog] = [
             "settings_default_currency": "Default currency",
             "settings_default_currency_body": "New groups will start with this currency.",
             "settings_privacy_policy": "Privacy policy",
+            "settings_section_appearance": "Appearance",
+            "settings_section_new_groups": "New groups",
+            "settings_section_about": "About",
+            "settings_cancel": "Cancel",
             "privacy_policy_url": "https://gianpamx.github.io/koko/privacy/",
             "history_title": "History",
             "history_open": "Group history",
@@ -892,6 +900,10 @@ let stringCatalogs: [String: StringCatalog] = [
             "settings_default_currency": "Moneda predeterminada",
             "settings_default_currency_body": "Los grupos nuevos empezarán con esta moneda.",
             "settings_privacy_policy": "Política de privacidad",
+            "settings_section_appearance": "Apariencia",
+            "settings_section_new_groups": "Grupos nuevos",
+            "settings_section_about": "Acerca de",
+            "settings_cancel": "Cancelar",
             "privacy_policy_url": "https://gianpamx.github.io/koko/privacy/es/",
             "history_title": "Historial",
             "history_open": "Historial del grupo",

@@ -246,7 +246,7 @@ fun KokoNavDisplay() {
         }
         entry<SettingsRoute>(metadata = formMetadata) {
           FormFrame(wide, GroupFormDialogWidth, formDialogHeight) {
-            SettingsScreen(onBack = { backStack.removeLastOrNull() })
+            SettingsScreen(onBack = { backStack.removeLastOrNull() }, inDialog = wide)
           }
         }
         entry<GroupHistoryRoute>(metadata = formMetadata) { route ->
