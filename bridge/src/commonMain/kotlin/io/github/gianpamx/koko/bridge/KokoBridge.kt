@@ -30,6 +30,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.GetLastOpenedGroup
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
+import io.github.gianpamx.koko.domain.usecase.GetCrashReportsEnabled
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.IsGroupListed
 import io.github.gianpamx.koko.domain.usecase.JoinGroup
@@ -40,6 +41,7 @@ import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetLastOpenedGroup
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
+import io.github.gianpamx.koko.domain.usecase.SetCrashReportsEnabled
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SignIn
 import io.github.gianpamx.koko.domain.usecase.UpdateExpense
@@ -233,6 +235,15 @@ object KokoBridge {
   @Throws(Throwable::class)
   suspend fun setThemePreference(preference: String) {
     koin().get<SetThemePreference>()(ThemePreference.valueOf(preference))
+  }
+
+  /** Whether this device may send crash reports (iOS only; off until turned on in Settings). */
+  @Throws(Throwable::class)
+  fun getCrashReportsEnabled(): Boolean = koin().get<GetCrashReportsEnabled>()()
+
+  @Throws(Throwable::class)
+  suspend fun setCrashReportsEnabled(enabled: Boolean) {
+    koin().get<SetCrashReportsEnabled>()(enabled)
   }
 
   /** Every number format to choose from, as JSON. */

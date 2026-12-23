@@ -259,12 +259,12 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
   dependency with Swift packages, rerun
   `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :bridge:integrateLinkagePackage`.
-- Crash reports (Android only): Firebase Crashlytics (`firebase-crashlytics`, on the BOM GitLive
+- Crash reports (Android and iOS): Firebase Crashlytics (`firebase-crashlytics`, on the BOM GitLive
   brings in) is opt-in. The manifest turns collection off (`firebase_crashlytics_collection_enabled`),
   and `App()` applies the `koko.crashReports` setting (default off; Settings' "Send crash reports",
   shown only where `CrashReporter.available`) through `CrashReporter` (`shared/.../crashreports/`;
   the Android actual never turns it on in a debuggable build and deletes unsent reports while it's
-  off). Desktop, iOS and React send none and have no switch: the one setting that isn't in every UI.
+  off). Desktop and React send none and have no switch: the one setting that isn't in every UI.
   The Crashlytics Gradle plugin needs the Google Services plugin for the app id it uploads R8's
   mapping under, so `androidApp/build.gradle.kts`'s `generateGoogleServicesJson` writes a
   `google-services.json` from `firebase.properties` into `build/` (`gradle/google-services-json.gradle.kts`;
@@ -272,6 +272,16 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `onVariants` that runs after its own. Its resources would let Firebase's `FirebaseInitProvider` start
   Firebase before `KokoApplication`, which then fails, so the manifest removes that provider. Release builds upload the mapping (`uploadCrashlyticsMappingFileRelease`);
   add `-x uploadCrashlyticsMappingFileRelease` to build one locally without uploading.
+  iOS links the `FirebaseCrashlytics` product of the same `firebase-ios-sdk` package the GitLive
+  subpackages bring (a remote package reference in the Xcode project, so one FirebaseCore), and
+  Info.plist's `FirebaseCrashlyticsCollectionEnabled` starts it off. `CrashReporter.swift` (`Design/`)
+  applies the setting (read and written through the bridge's `getCrashReportsEnabled`/
+  `setCrashReportsEnabled`) once `Bridge.initialize()` is done, never on in Debug builds, deleting
+  unsent reports while it's off; Settings shows the switch. Kotlin exceptions nobody catches would
+  only show as an abort, so the bridge's `UnhandledKotlinExceptions` (`iosMain`) hands each to Swift,
+  which records it with its Kotlin stack (`record(exceptionModel:)`) before the app ends. The
+  "Upload dSYMs to Crashlytics" build phase runs only for archives, with the app id from
+  `firebase.properties`' `ios.applicationId` (there's no `GoogleService-Info.plist`).
 - Auth: Firebase Anonymous Auth (enable the Anonymous provider in the console), through
   `AuthRepository` (`FirebaseAuthRepository`). `App()` wraps everything in `SignInGate`
   (`signin/`), which waits for `SignIn` the first time an install runs (that needs the network;
@@ -495,7 +505,7 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   `koko.theme` with `GetThemePreference`/`ObserveThemePreference`/`SetThemePreference`; Compose
   observes the flow at `App()` and passes `darkTheme` to `KokoTheme`, while React sets CSS theme
   variables plus MUI light/dark themes. `koko.crashReports` (`GetCrashReportsEnabled`/`SetCrashReportsEnabled`, false by default) says
-  whether the Android app sends crash reports (see Firebase). `NumberLocale` (`System` or a
+  whether the Android and iOS apps send crash reports (see Firebase). `NumberLocale` (`System` or a
   fixed list of regions, shared by both UIs) is stored under `koko.numberLocale` with the same three use
   cases; add a region by adding an entry. The Settings screens are `settings/` in `:shared` and
   `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is

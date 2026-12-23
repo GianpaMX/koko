@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		38C0EFB34009490B2DE3108D /* KotlinMultiplatformLinkedPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 19DE60F2A8A6860FEB6343F9 /* KotlinMultiplatformLinkedPackage */; };
+		A1C0FFEE00000000000000B1 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0FFEE00000000000000D1 /* FirebaseCrashlytics */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -54,6 +55,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				38C0EFB34009490B2DE3108D /* KotlinMultiplatformLinkedPackage in Frameworks */,
+				A1C0FFEE00000000000000B1 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,6 +90,7 @@
 				14B412D83D609E9B034E3885 /* Sources */,
 				4C62CC5C3D995172ED3AD5CB /* Frameworks */,
 				D2B4D73551A782FD8155E9B2 /* Resources */,
+				A1C0FFEE00000000000000F1 /* Upload dSYMs to Crashlytics */,
 			);
 			buildRules = (
 			);
@@ -99,6 +102,7 @@
 			name = iosApp;
 			packageProductDependencies = (
 				19DE60F2A8A6860FEB6343F9 /* KotlinMultiplatformLinkedPackage */,
+				A1C0FFEE00000000000000D1 /* FirebaseCrashlytics */,
 			);
 			productName = iosApp;
 			productReference = 6203D756B5F05D3A6CA55696 /* Koko.app */;
@@ -130,6 +134,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B7FB0B12F030983CA518D616 /* XCLocalSwiftPackageReference "KotlinMultiplatformLinkedPackage" */,
+				A1C0FFEE00000000000000E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 81CA926BEC5BE84F304801C2 /* Products */;
@@ -152,6 +157,29 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A1C0FFEE00000000000000F1 /* Upload dSYMs to Crashlytics */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload dSYMs to Crashlytics";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Archives only: uploads the dSYMs, so Crashlytics shows readable stack traces.\n# Firebase's own run script needs a GoogleService-Info.plist, which Koko doesn't have: the iOS app id\n# comes from firebase.properties (ios.applicationId), like the app's Firebase options.\nif [ \"$ACTION\" != \"install\" ]; then exit 0; fi\nAPP_ID=$(sed -n 's/^ios\\.applicationId[[:space:]]*=[[:space:]]*//p' \"$SRCROOT/../firebase.properties\" 2>/dev/null | tr -d '[:space:]')\nif [ -z \"$APP_ID\" ]; then\n  echo \"warning: no ios.applicationId in firebase.properties; dSYMs not uploaded to Crashlytics\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" -ai \"$APP_ID\" -p ios \"$DWARF_DSYM_FOLDER_PATH/$DWARF_DSYM_FILE_NAME\"\n";
+		};
 		B432B903003FAD2A25383234 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -393,10 +421,26 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1C0FFEE00000000000000E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		19DE60F2A8A6860FEB6343F9 /* KotlinMultiplatformLinkedPackage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KotlinMultiplatformLinkedPackage;
+		};
+		A1C0FFEE00000000000000D1 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1C0FFEE00000000000000E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

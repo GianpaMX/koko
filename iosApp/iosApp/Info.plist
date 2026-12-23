@@ -4,6 +4,9 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Crash reports are opt-in: CrashReporter.swift turns them on from Settings. -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>inter_medium.ttf</string>

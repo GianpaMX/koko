@@ -43,6 +43,14 @@ struct SettingsScreen: View {
                 Text(L10n.t(.settings_default_currency_body))
             }
 
+            Section {
+                Toggle(L10n.t(.settings_crash_reports), isOn: binding(\.crashReports, app.updateCrashReports))
+            } header: {
+                Text(L10n.t(.settings_section_privacy))
+            } footer: {
+                Text(L10n.t(.settings_crash_reports_body))
+            }
+
             Section(L10n.t(.settings_section_about)) {
                 // A page of the website (website/privacy/), in the language shown.
                 if let url = URL(string: L10n.t(.privacy_policy_url)) {

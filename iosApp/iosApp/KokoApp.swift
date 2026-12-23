@@ -60,6 +60,9 @@ struct SignInGate<Content: View>: View {
         status = .connecting
         do {
             try Bridge.initialize()
+            // Firebase is up: apply the stored choice before anything else can crash.
+            CrashReporter.setEnabled(Bridge.getCrashReportsEnabled())
+            CrashReporter.recordKotlinExceptions()
             onReady()
             if try !Bridge.isSignedIn() { try await Bridge.signIn() }
             status = .ready

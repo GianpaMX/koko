@@ -128,6 +128,13 @@ enum Bridge {
         try await kotlin.setThemePreference(preference: preference.rawValue)
     }
 
+    /// Whether this device may send crash reports (off until turned on in Settings).
+    static func getCrashReportsEnabled() -> Bool { (try? kotlin.getCrashReportsEnabled()) ?? false }
+
+    static func setCrashReportsEnabled(_ enabled: Bool) async throws {
+        try await kotlin.setCrashReportsEnabled(enabled: enabled)
+    }
+
     static func getNumberLocales() -> [NumberLocale] {
         (try? kotlin.getNumberLocales()).flatMap { try? decode($0, as: [NumberLocale].self) } ?? [.device]
     }

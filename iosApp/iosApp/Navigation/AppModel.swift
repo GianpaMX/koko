@@ -9,6 +9,7 @@ final class AppModel {
     var numberLocales: [NumberLocale] = [.device]
     var numberLocaleKey = NumberLocale.device.key
     var defaultCurrency = "MXN"
+    var crashReports = false
 
     var numberLocale: NumberLocale { numberLocales.first { $0.key == numberLocaleKey } ?? .device }
     var money: MoneyFormat { MoneyFormat(numberLocale) }
@@ -18,6 +19,13 @@ final class AppModel {
         numberLocales = Bridge.getNumberLocales()
         numberLocaleKey = Bridge.getNumberLocale()
         defaultCurrency = Bridge.getDefaultCurrency()
+        crashReports = Bridge.getCrashReportsEnabled()
+    }
+
+    func updateCrashReports(_ enabled: Bool) async {
+        try? await Bridge.setCrashReportsEnabled(enabled)
+        crashReports = enabled
+        CrashReporter.setEnabled(enabled)
     }
 
     func updateTheme(_ preference: ThemePreference) async {
