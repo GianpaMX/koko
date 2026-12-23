@@ -1,9 +1,14 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import com.google.gms.googleservices.GoogleServicesTask
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   alias(libs.plugins.androidApplication)
   alias(libs.plugins.composeCompiler)
+  alias(libs.plugins.googleServices)
+  alias(libs.plugins.firebaseCrashlytics)
 }
 
 kotlin {
@@ -16,6 +21,8 @@ dependencies {
 
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.core.splashscreen)
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.crashlytics)
 
   implementation(libs.compose.uiToolingPreview)
   debugImplementation(libs.compose.uiTooling)
@@ -54,6 +61,10 @@ android {
     }
   }
   buildTypes {
+    debug {
+      // Debug builds never report (see crashreports/ in :shared) and aren't shrunk.
+      configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
+    }
     release {
       // R8 shrinks, optimizes and obfuscates release builds (Play flags unoptimized DEX).
       isMinifyEnabled = true
@@ -70,5 +81,23 @@ android {
   }
   buildFeatures {
     compose = true
+  }
+}
+
+// The Google Services plugin reads a google-services.json written from firebase.properties
+// (generateGoogleServicesJson, in the script), so none is committed.
+apply(from = rootProject.file("gradle/google-services-json.gradle.kts"))
+val generateGoogleServicesJson = tasks.named("generateGoogleServicesJson")
+
+googleServices {
+  // Without firebase.properties there's nothing to write: say so rather than fail the build.
+  missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
+}
+
+// The plugin sets each variant's files in its own onVariants, so this one, registered after it, wins.
+androidComponents.onVariants { variant ->
+  tasks.named<GoogleServicesTask>("process${variant.name.replaceFirstChar { it.uppercase() }}GoogleServices") {
+    dependsOn(generateGoogleServicesJson)
+    googleServicesJsonFiles.set(generateGoogleServicesJson.map { it.outputs.files.files })
   }
 }

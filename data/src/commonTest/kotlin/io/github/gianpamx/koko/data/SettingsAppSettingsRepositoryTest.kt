@@ -36,6 +36,16 @@ class SettingsAppSettingsRepositoryTest {
   }
 
   @Test
+  fun crashReportsAreOffUntilTurnedOnAndPersist() = runTest {
+    assertEquals(false, repository.getCrashReportsEnabled())
+
+    repository.setCrashReportsEnabled(true)
+
+    assertEquals(true, repository.getCrashReportsEnabled())
+    assertEquals(true, SettingsAppSettingsRepository(settings).getCrashReportsEnabled())
+  }
+
+  @Test
   fun unknownStoredThemeFallsBackToSystem() {
     settings.putString("koko.theme", "Sepia")
 

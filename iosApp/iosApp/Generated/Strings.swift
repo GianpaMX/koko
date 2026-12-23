@@ -265,6 +265,9 @@ enum StringKey: String {
     case settings_privacy_policy
     case settings_section_appearance
     case settings_section_new_groups
+    case settings_section_privacy
+    case settings_crash_reports
+    case settings_crash_reports_body
     case settings_section_about
     case settings_cancel
     case privacy_policy_url
@@ -591,6 +594,9 @@ let stringCatalogs: [String: StringCatalog] = [
             "settings_privacy_policy": "Privacy policy",
             "settings_section_appearance": "Appearance",
             "settings_section_new_groups": "New groups",
+            "settings_section_privacy": "Privacy",
+            "settings_crash_reports": "Send crash reports",
+            "settings_crash_reports_body": "Helps fix Koko when it stops working. No group data is sent.",
             "settings_section_about": "About",
             "settings_cancel": "Cancel",
             "privacy_policy_url": "https://gianpamx.github.io/koko/privacy/",
@@ -914,6 +920,9 @@ let stringCatalogs: [String: StringCatalog] = [
             "settings_privacy_policy": "Política de privacidad",
             "settings_section_appearance": "Apariencia",
             "settings_section_new_groups": "Grupos nuevos",
+            "settings_section_privacy": "Privacidad",
+            "settings_crash_reports": "Enviar reportes de fallas",
+            "settings_crash_reports_body": "Ayuda a arreglar Koko cuando falla. No se envían datos de tus grupos.",
             "settings_section_about": "Acerca de",
             "settings_cancel": "Cancelar",
             "privacy_policy_url": "https://gianpamx.github.io/koko/privacy/es/",

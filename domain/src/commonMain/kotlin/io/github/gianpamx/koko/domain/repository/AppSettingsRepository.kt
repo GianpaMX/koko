@@ -29,4 +29,10 @@ interface AppSettingsRepository {
 
   /** Stores the ISO 4217 code new groups start with. */
   suspend fun setDefaultCurrency(code: String)
+
+  /** Whether this device may send crash reports (opt-in: false until someone turns it on). */
+  fun getCrashReportsEnabled(): Boolean
+
+  /** Stores whether this device may send crash reports. */
+  suspend fun setCrashReportsEnabled(enabled: Boolean)
 }

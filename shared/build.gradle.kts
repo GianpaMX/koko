@@ -348,6 +348,8 @@ kotlin {
   sourceSets {
     androidMain.dependencies {
       implementation(libs.androidx.core.ktx)
+      implementation(project.dependencies.platform(libs.firebase.bom))
+      implementation(libs.firebase.crashlytics)
       implementation(libs.compose.uiToolingPreview)
       implementation(libs.compose.uiTooling)
     }

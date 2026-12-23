@@ -1,5 +1,7 @@
 package io.github.gianpamx.koko.di
 
+import io.github.gianpamx.koko.crashreports.CrashReporter
+import io.github.gianpamx.koko.crashreports.platformCrashReporter
 import io.github.gianpamx.koko.data.CurrencyRepository
 import io.github.gianpamx.koko.designsystem.component.decimalMark
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
@@ -26,6 +28,7 @@ import org.koin.dsl.module
 val appModule = module {
   includes(dataModule, domainModule)
   single { CurrencyRepository() }
+  single<CrashReporter> { platformCrashReporter() }
   factory<DecimalMark> { val numberLocale = get<GetNumberLocale>(); DecimalMark { decimalMark(numberLocale().tag) } }
   viewModelOf(::SignInViewModel)
   viewModelOf(::SettingsViewModel)

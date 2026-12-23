@@ -245,7 +245,7 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `internal fun firebaseOptions(FirebaseTarget)`; each platform's `actual val firebaseTarget` picks
   its options); without the file they're null and the app fails at start-up saying so.
 - Each launcher calls `initializeFirebase()` (`data/.../firebase/KokoFirebase.kt`) before `App()`:
-  `MainActivity` (with `applicationContext`), desktop `main.kt`, and the bridge's `initialize()` for web
+  Android's `KokoApplication` (so Crashlytics starts with the process), desktop `main.kt`, and the bridge's `initialize()` for web
   and iOS. Options are passed in code, so there's no `google-services.json` or
   `GoogleService-Info.plist`. On desktop it runs on firebase-java-sdk (`FirebasePlatform`, whose
   key-value store, which holds the signed-in account, is `~/.koko/firebase/platform.properties`;
@@ -259,6 +259,19 @@ Koko uses the GitLive Firebase Kotlin SDK (`dev.gitlive:firebase-*`, 3.0 beta) f
   `project.xcworkspace/xcshareddata/swiftpm/Package.resolved`). After adding or upgrading a KMP
   dependency with Swift packages, rerun
   `XCODEPROJ_PATH="$PWD/iosApp/iosApp.xcodeproj" ./gradlew :bridge:integrateLinkagePackage`.
+- Crash reports (Android only): Firebase Crashlytics (`firebase-crashlytics`, on the BOM GitLive
+  brings in) is opt-in. The manifest turns collection off (`firebase_crashlytics_collection_enabled`),
+  and `App()` applies the `koko.crashReports` setting (default off; Settings' "Send crash reports",
+  shown only where `CrashReporter.available`) through `CrashReporter` (`shared/.../crashreports/`;
+  the Android actual never turns it on in a debuggable build and deletes unsent reports while it's
+  off). Desktop, iOS and React send none and have no switch: the one setting that isn't in every UI.
+  The Crashlytics Gradle plugin needs the Google Services plugin for the app id it uploads R8's
+  mapping under, so `androidApp/build.gradle.kts`'s `generateGoogleServicesJson` writes a
+  `google-services.json` from `firebase.properties` into `build/` (`gradle/google-services-json.gradle.kts`;
+  none is committed; without the file the plugin only warns), handed to the plugin's tasks from an
+  `onVariants` that runs after its own. Its resources would let Firebase's `FirebaseInitProvider` start
+  Firebase before `KokoApplication`, which then fails, so the manifest removes that provider. Release builds upload the mapping (`uploadCrashlyticsMappingFileRelease`);
+  add `-x uploadCrashlyticsMappingFileRelease` to build one locally without uploading.
 - Auth: Firebase Anonymous Auth (enable the Anonymous provider in the console), through
   `AuthRepository` (`FirebaseAuthRepository`). `App()` wraps everything in `SignInGate`
   (`signin/`), which waits for `SignIn` the first time an install runs (that needs the network;
@@ -481,7 +494,8 @@ Packages under `shared/src/commonMain/kotlin/io/github/gianpamx/koko/`:
   stored code is unsupported. `ThemePreference` (`System`/`Light`/`Dark`) is stored under
   `koko.theme` with `GetThemePreference`/`ObserveThemePreference`/`SetThemePreference`; Compose
   observes the flow at `App()` and passes `darkTheme` to `KokoTheme`, while React sets CSS theme
-  variables plus MUI light/dark themes. `NumberLocale` (`System` or a
+  variables plus MUI light/dark themes. `koko.crashReports` (`GetCrashReportsEnabled`/`SetCrashReportsEnabled`, false by default) says
+  whether the Android app sends crash reports (see Firebase). `NumberLocale` (`System` or a
   fixed list of regions, shared by both UIs) is stored under `koko.numberLocale` with the same three use
   cases; add a region by adding an entry. The Settings screens are `settings/` in `:shared` and
   `reactApp/src/screens/SettingsScreen.tsx`. React language selection (`system`/`en`/`es`) is

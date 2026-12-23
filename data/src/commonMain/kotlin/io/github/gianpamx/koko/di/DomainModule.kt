@@ -22,6 +22,7 @@ import io.github.gianpamx.koko.domain.usecase.GetGroupReceipt
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummaries
 import io.github.gianpamx.koko.domain.usecase.GetGroupSummary
 import io.github.gianpamx.koko.domain.usecase.GetLastOpenedGroup
+import io.github.gianpamx.koko.domain.usecase.GetCrashReportsEnabled
 import io.github.gianpamx.koko.domain.usecase.GetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.GetThemePreference
 import io.github.gianpamx.koko.domain.usecase.IsGroupListed
@@ -34,6 +35,7 @@ import io.github.gianpamx.koko.domain.usecase.ResetInviteLink
 import io.github.gianpamx.koko.domain.usecase.SetDefaultCurrency
 import io.github.gianpamx.koko.domain.usecase.SetLastOpenedGroup
 import io.github.gianpamx.koko.domain.usecase.SetMeParticipant
+import io.github.gianpamx.koko.domain.usecase.SetCrashReportsEnabled
 import io.github.gianpamx.koko.domain.usecase.SetNumberLocale
 import io.github.gianpamx.koko.domain.usecase.SetThemePreference
 import io.github.gianpamx.koko.domain.usecase.SignIn
@@ -59,6 +61,8 @@ val domainModule = module {
   factoryOf(::ObserveNumberLocale)
   factoryOf(::SetThemePreference)
   factoryOf(::SetNumberLocale)
+  factoryOf(::GetCrashReportsEnabled)
+  factoryOf(::SetCrashReportsEnabled)
   factoryOf(::GetGroupSummaries)
   factory {
     CreateGroup(get(), get(), get(named(FirestoreCollections.Groups)), get(named(FirestoreCollections.Participants)))

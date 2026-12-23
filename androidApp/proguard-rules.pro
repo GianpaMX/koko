@@ -5,3 +5,6 @@
 # for Play and the GitHub Release has as koko-<version>-mapping.txt), without the file names.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Crashlytics: keep the names of exceptions, so reports say which one was thrown.
+-keep public class * extends java.lang.Exception

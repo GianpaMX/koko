@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -61,6 +63,8 @@ import koko.shared.generated.resources.ic_arrow_back
 import koko.shared.generated.resources.privacy_policy_url
 import koko.shared.generated.resources.settings_back
 import koko.shared.generated.resources.settings_cancel
+import koko.shared.generated.resources.settings_crash_reports
+import koko.shared.generated.resources.settings_crash_reports_body
 import koko.shared.generated.resources.settings_default_currency
 import koko.shared.generated.resources.settings_default_currency_body
 import koko.shared.generated.resources.settings_number_format
@@ -69,6 +73,7 @@ import koko.shared.generated.resources.settings_privacy_policy
 import koko.shared.generated.resources.settings_section_about
 import koko.shared.generated.resources.settings_section_appearance
 import koko.shared.generated.resources.settings_section_new_groups
+import koko.shared.generated.resources.settings_section_privacy
 import koko.shared.generated.resources.settings_theme
 import koko.shared.generated.resources.settings_title
 import org.jetbrains.compose.resources.painterResource
@@ -86,6 +91,7 @@ fun SettingsScreen(onBack: () -> Unit, inDialog: Boolean = false) {
     onThemeSelect = viewModel::onThemeSelect,
     onNumberLocaleSelect = viewModel::onNumberLocaleSelect,
     onDefaultCurrencySelect = viewModel::onDefaultCurrencySelect,
+    onCrashReportsChange = viewModel::onCrashReportsChange,
   )
 }
 
@@ -107,6 +113,7 @@ fun SettingsScreen(
   onThemeSelect: (ThemeOption) -> Unit = {},
   onNumberLocaleSelect: (String) -> Unit = {},
   onDefaultCurrencySelect: (String) -> Unit = {},
+  onCrashReportsChange: (Boolean) -> Unit = {},
   /** The dialog open at first: for previews. */
   initialChoice: SettingsChoice? = null,
   onPrivacyPolicy: (String) -> Unit = LocalUriHandler.current::openUri,
@@ -172,6 +179,15 @@ fun SettingsScreen(
             note = stringResource(Res.string.settings_default_currency_body),
             onClick = { open = SettingsChoice.Currency },
           )
+          state.crashReports?.let { crashReports ->
+            SectionHeader(stringResource(Res.string.settings_section_privacy))
+            SwitchRow(
+              title = stringResource(Res.string.settings_crash_reports),
+              note = stringResource(Res.string.settings_crash_reports_body),
+              checked = crashReports,
+              onCheckedChange = onCrashReportsChange,
+            )
+          }
           SectionHeader(stringResource(Res.string.settings_section_about))
           val privacyPolicyUrl = stringResource(Res.string.privacy_policy_url)
           SettingRow(
@@ -237,6 +253,18 @@ private fun SettingRow(title: String, value: String, onClick: () -> Unit, note: 
       }
     },
     modifier = Modifier.clickable(onClick = onClick),
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+  )
+}
+
+/** A setting that is on or off: the whole row toggles the switch at its end. */
+@Composable
+private fun SwitchRow(title: String, note: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+  ListItem(
+    headlineContent = { Text(title) },
+    supportingContent = { Text(note) },
+    trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+    modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
@@ -323,6 +351,7 @@ private fun previewState() = CurrencyRepository().let { currencies ->
     numberLocales = listOf(PreviewNumberLocale),
     defaultCurrency = currencies.default,
     currencies = currencies.currencies,
+    crashReports = false,
   )
 }
 

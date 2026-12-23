@@ -306,6 +306,9 @@
     <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_section_new_groups">Grupos nuevos</string>
+    <string name="settings_section_privacy">Privacidad</string>
+    <string name="settings_crash_reports">Enviar reportes de fallas</string>
+    <string name="settings_crash_reports_body">Ayuda a arreglar Koko cuando falla. No se envían datos de tus grupos.</string>
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_cancel">Cancelar</string>
     <!-- The privacy policy's page in this language, on the website (website/privacy/). -->

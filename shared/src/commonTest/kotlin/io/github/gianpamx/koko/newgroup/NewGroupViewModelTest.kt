@@ -54,6 +54,8 @@ class NewGroupViewModelTest {
     override fun observeNumberLocale(): Flow<NumberLocale> = flowOf(NumberLocale.System)
     override fun getNumberLocale() = NumberLocale.System
     override suspend fun setNumberLocale(locale: NumberLocale) = Unit
+    override fun getCrashReportsEnabled() = false
+    override suspend fun setCrashReportsEnabled(enabled: Boolean) = Unit
   }
 
   private fun viewModel(

@@ -40,6 +40,12 @@ class SettingsAppSettingsRepository(private val settings: Settings) : AppSetting
     numberLocale.value = locale
   }
 
+  override fun getCrashReportsEnabled(): Boolean = settings.getBoolean(CrashReportsKey, false)
+
+  override suspend fun setCrashReportsEnabled(enabled: Boolean) {
+    settings.putBoolean(CrashReportsKey, enabled)
+  }
+
   private fun readNumberLocale(): NumberLocale =
     settings.getString(NumberLocaleKey, "").let { name ->
       NumberLocale.entries.firstOrNull { it.name == name } ?: NumberLocale.System
@@ -55,5 +61,6 @@ class SettingsAppSettingsRepository(private val settings: Settings) : AppSetting
     const val DefaultCurrency = "MXN"
     const val ThemeKey = "koko.theme"
     const val NumberLocaleKey = "koko.numberLocale"
+    const val CrashReportsKey = "koko.crashReports"
   }
 }
