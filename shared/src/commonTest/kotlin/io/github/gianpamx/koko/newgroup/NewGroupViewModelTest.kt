@@ -87,7 +87,8 @@ class NewGroupViewModelTest {
     assertEquals(listOf(GroupIcon.Landscape.name), state.icons.filter { it.selected }.map { it.key })
     assertEquals("MXN", state.selectedCurrency.code)
     assertEquals(emptyList(), state.participants)
-    assertFalse(viewModel.state.value.canCreate)
+    assertFalse(state.nameMissing)
+    assertFalse(state.meMissing)
   }
 
   @Test
@@ -167,19 +168,36 @@ class NewGroupViewModelTest {
   }
 
   @Test
-  fun canCreateOnlyWithANameAndAMe() {
+  fun theFirstParticipantAddedIsMe() {
     val viewModel = viewModel()
     viewModel.add("Ana")
-    assertFalse(viewModel.state.value.canCreate)
+    viewModel.add("Luis")
 
-    viewModel.onMeSelect(viewModel.keys.single())
-    assertFalse(viewModel.state.value.canCreate, "no name yet")
+    assertEquals(listOf(true, false), viewModel.state.value.form.participants.map { it.isMe })
+  }
 
-    viewModel.onNameChange("   ")
-    assertFalse(viewModel.state.value.canCreate, "blank name")
+  @Test
+  fun createMarksWhatIsMissingInsteadOfCreating() = runTest(dispatcher) {
+    val viewModel = viewModel()
+    assertTrue(viewModel.state.value.canCreate, "Create stays tappable")
+
+    viewModel.onCreate()
+    advanceUntilIdle()
+    assertTrue(viewModel.state.value.form.nameMissing)
+    assertTrue(viewModel.state.value.form.meMissing)
+    assertEquals(1, viewModel.state.value.form.failedSubmits)
 
     viewModel.onNameChange("Trip")
-    assertTrue(viewModel.state.value.canCreate)
+    viewModel.onCreate()
+    advanceUntilIdle()
+    assertFalse(viewModel.state.value.form.nameMissing)
+    assertTrue(viewModel.state.value.form.meMissing, "nobody is me yet")
+    assertEquals(2, viewModel.state.value.form.failedSubmits)
+    assertEquals(emptyList(), repository.created)
+    assertNull(viewModel.state.value.createdGroupId)
+
+    viewModel.add("Ana")
+    assertFalse(viewModel.state.value.form.meMissing)
   }
 
   @Test
@@ -195,7 +213,6 @@ class NewGroupViewModelTest {
 
     assertEquals(listOf(luis), viewModel.keys)
     assertTrue(viewModel.state.value.form.participants.none { it.isMe })
-    assertFalse(viewModel.state.value.canCreate)
   }
 
   @Test

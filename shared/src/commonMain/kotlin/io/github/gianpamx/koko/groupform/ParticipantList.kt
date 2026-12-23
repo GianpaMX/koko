@@ -196,12 +196,14 @@ internal fun AddParticipantField(
       keyboardActions = KeyboardActions(onDone = { onAdd() }),
     )
     val addLabel = stringResource(Res.string.group_form_add_participant)
+    val typed = draftName.isNotBlank()
     Surface(
       onClick = onAdd,
       modifier = Modifier.size(56.dp),
       shape = RoundedCornerShape(16.dp),
-      color = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      // Filled once a name is typed, so adding it reads as the next step.
+      color = if (typed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = if (typed) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(painterResource(Res.drawable.ic_person_add), contentDescription = addLabel)

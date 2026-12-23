@@ -170,6 +170,7 @@ class EditGroupViewModel(
     val current = screen
     val form = current.form
     if (!current.canSave || form == null) return
+    if (!form.isComplete) return updateForm { it.withFailedSubmit() }
     update { it.copy(isBusy = true) }
     val edit = GroupEdit(
       id = groupId,
@@ -237,7 +238,7 @@ class EditGroupViewModel(
   }
 
   private val Screen.canSave: Boolean
-    get() = form?.isComplete == true && !isBusy && result == null
+    get() = form != null && !isBusy && result == null
 
   private fun Screen.toState() = State(
     form = form?.toState(currencies),

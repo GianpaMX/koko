@@ -76,6 +76,7 @@
     <string name="new_group_who_are_you">¿Quién eres?</string>
     <string name="new_group_who_are_you_body">Los saldos mostrarán lo que debes y lo que te deben.</string>
     <string name="group_form_not_on_list">¿No estás en la lista? Añádete arriba primero.</string>
+    <string name="group_form_me_required">Elígete, o añádete arriba primero.</string>
     <string name="group_form_participant_locked">Tiene gastos, no se puede quitar</string>
     <string name="edit_group_title">Editar grupo</string>
     <string name="edit_group_save">Guardar</string>

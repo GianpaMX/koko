@@ -23,6 +23,8 @@ internal data class GroupForm(
   val nextKey: Int = members.maxOfOrNull { it.key + 1 } ?: 1,
   val draftName: String = "",
   val meKey: Int? = null,
+  /** How many times Create/Save was tapped with something missing; from the first, it's marked. */
+  val failedSubmits: Int = 0,
 ) {
   /** A name is filled in and someone is chosen as "me". */
   val isComplete: Boolean get() = name.isNotBlank() && meKey != null
@@ -32,7 +34,13 @@ internal data class GroupForm(
 
   fun withIcon(key: String) = copy(icon = GroupIcon.valueOf(key))
 
-  /** Adds the typed name as a participant with the next color. A blank name is ignored. */
+  /** Marks what's missing, after Create/Save was tapped with the form not [isComplete]. */
+  fun withFailedSubmit() = copy(failedSubmits = failedSubmits + 1)
+
+  /**
+   * Adds the typed name as a participant with the next color. A blank name is ignored. While
+   * nobody is "me", the one added is: people are asked to add themselves first.
+   */
   fun withDraftAdded(): GroupForm {
     val name = draftName.trim()
     if (name.isEmpty()) return this
@@ -40,6 +48,7 @@ internal data class GroupForm(
       members = members + FormMember(nextKey, id = null, name, nextColor(members.size)),
       nextKey = nextKey + 1,
       draftName = "",
+      meKey = meKey ?: nextKey,
     )
   }
 
@@ -79,6 +88,9 @@ internal data class GroupForm(
     },
     draftName = draftName,
     draftAvatar = avatar(draftName, nextColor(members.size)),
+    nameMissing = failedSubmits > 0 && name.isBlank(),
+    meMissing = failedSubmits > 0 && meKey == null,
+    failedSubmits = failedSubmits,
   )
 }
 

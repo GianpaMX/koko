@@ -72,6 +72,7 @@ enum StringKey: String {
     case new_group_who_are_you
     case new_group_who_are_you_body
     case group_form_not_on_list
+    case group_form_me_required
     case group_form_participant_locked
     case edit_group_title
     case edit_group_save
@@ -401,6 +402,7 @@ let stringCatalogs: [String: StringCatalog] = [
             "new_group_who_are_you": "Who are you?",
             "new_group_who_are_you_body": "Balances will show what you owe and what you’re owed.",
             "group_form_not_on_list": "Not on the list? Add yourself above first.",
+            "group_form_me_required": "Pick yourself, or add yourself above first.",
             "group_form_participant_locked": "Has expenses, can’t be removed",
             "edit_group_title": "Edit group",
             "edit_group_save": "Save",
@@ -727,6 +729,7 @@ let stringCatalogs: [String: StringCatalog] = [
             "new_group_who_are_you": "¿Quién eres?",
             "new_group_who_are_you_body": "Los saldos mostrarán lo que debes y lo que te deben.",
             "group_form_not_on_list": "¿No estás en la lista? Añádete arriba primero.",
+            "group_form_me_required": "Elígete, o añádete arriba primero.",
             "group_form_participant_locked": "Tiene gastos, no se puede quitar",
             "edit_group_title": "Editar grupo",
             "edit_group_save": "Guardar",

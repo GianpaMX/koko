@@ -31,6 +31,8 @@ struct GroupFormValues {
         guard !name.isEmpty else { return }
         members.append(Member(key: (members.map(\.key).max() ?? 0) + 1, id: nil, name: name,
                               color: Self.nextColor(members.count), locked: false))
+        // While nobody is "me", the one added is: people are asked to add themselves first.
+        if meKey == nil { meKey = members.last?.key }
         draftName = ""
     }
 
@@ -54,10 +56,32 @@ private struct GroupFormContent<Footer: View>: View {
     var participantsFootnote: String
     var meTitle: String
     var meBody: String
+    /// How many times Create/Save was tapped with something missing; from the first, it's marked.
+    var failedSubmits: Int
     @ViewBuilder var footer: () -> Footer
     @State private var nameVisited = false
+    @FocusState private var nameFocused: Bool
+
+    private var nameMissing: Bool { failedSubmits > 0 && values.name.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var meMissing: Bool { failedSubmits > 0 && values.meIndex == nil }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form
+                // On every such tap, bring what's missing into view: the name first, then "Who are you?".
+                .onChange(of: failedSubmits) {
+                    if nameMissing {
+                        nameFocused = true
+                    } else if meMissing {
+                        withAnimation { proxy.scrollTo(MeSectionID.me, anchor: .center) }
+                    }
+                }
+        }
+    }
+
+    private enum MeSectionID { case me }
+
+    private var form: some View {
         Form {
             Section {
                 VStack(spacing: 16) {
@@ -87,6 +111,7 @@ private struct GroupFormContent<Footer: View>: View {
 
             Section {
                 TextField(L10n.t(.group_form_name), text: $values.name)
+                    .focused($nameFocused)
                     .onChange(of: values.name) { nameVisited = true }
                 TextField(L10n.t(.group_form_description), text: $values.description, prompt: Text(L10n.t(.group_form_description_placeholder)))
                 ChoiceRow(
@@ -100,7 +125,7 @@ private struct GroupFormContent<Footer: View>: View {
                     }
                 )
             } footer: {
-                if nameVisited && values.name.trimmingCharacters(in: .whitespaces).isEmpty {
+                if (nameVisited || nameMissing) && values.name.trimmingCharacters(in: .whitespaces).isEmpty {
                     Text(L10n.t(.group_form_name_required)).foregroundStyle(.red)
                 }
             }
@@ -183,9 +208,14 @@ private struct GroupFormContent<Footer: View>: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(meBody)
-                if values.meIndex == nil { Text(L10n.t(.group_form_not_on_list)) }
+                if meMissing {
+                    Text(L10n.t(.group_form_me_required)).foregroundStyle(.red)
+                } else if values.meIndex == nil {
+                    Text(L10n.t(.group_form_not_on_list))
+                }
             }
         }
+        .id(MeSectionID.me)
     }
 }
 
@@ -197,10 +227,7 @@ struct NewGroupScreen: View {
     @State private var started = false
     @State private var saving = false
     @State private var error: String?
-
-    private var canCreate: Bool {
-        !values.name.trimmingCharacters(in: .whitespaces).isEmpty && values.meIndex != nil && !saving
-    }
+    @State private var failedSubmits = 0
 
     var body: some View {
         GroupFormContent(
@@ -208,10 +235,11 @@ struct NewGroupScreen: View {
                 error: error,
                 participantsFootnote: L10n.t(.new_group_add_later),
                 meTitle: L10n.t(.new_group_who_are_you),
-                meBody: L10n.t(.new_group_who_are_you_body)
+                meBody: L10n.t(.new_group_who_are_you_body),
+                failedSubmits: failedSubmits
             ) { EmptyView() }
         .toolbar {
-            FormToolbar(title: L10n.t(.new_group_title), actionLabel: L10n.t(.new_group_create), actionEnabled: canCreate,
+            FormToolbar(title: L10n.t(.new_group_title), actionLabel: L10n.t(.new_group_create), actionEnabled: !saving,
                         onClose: { router.sheet = nil }, onAction: { Task { await create() } })
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -227,7 +255,11 @@ struct NewGroupScreen: View {
     }
 
     private func create() async {
-        guard canCreate, let meIndex = values.meIndex else { return }
+        guard !saving else { return }
+        guard !values.name.trimmingCharacters(in: .whitespaces).isEmpty, let meIndex = values.meIndex else {
+            failedSubmits += 1
+            return
+        }
         saving = true
         error = nil
         do {
@@ -257,11 +289,7 @@ struct EditGroupScreen: View {
     @State private var resetVisible = false
     @State private var wasReset = false
     @State private var deleteVisible = false
-
-    private var canSave: Bool {
-        guard let values else { return false }
-        return !values.name.trimmingCharacters(in: .whitespaces).isEmpty && values.meIndex != nil && !busy
-    }
+    @State private var failedSubmits = 0
 
     var body: some View {
         SwiftUI.Group {
@@ -271,14 +299,15 @@ struct EditGroupScreen: View {
                         error: error,
                         participantsFootnote: L10n.t(.edit_group_locked_note),
                         meTitle: L10n.t(.edit_group_you_are),
-                        meBody: L10n.t(.edit_group_you_are_body)
+                        meBody: L10n.t(.edit_group_you_are_body),
+                        failedSubmits: failedSubmits
                     ) { footer }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar {
-            FormToolbar(title: L10n.t(.edit_group_title), actionLabel: L10n.t(.edit_group_save), actionEnabled: canSave,
+            FormToolbar(title: L10n.t(.edit_group_title), actionLabel: L10n.t(.edit_group_save), actionEnabled: values != nil && !busy,
                         onClose: { router.sheet = nil }, onAction: { Task { await save() } })
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -357,7 +386,11 @@ struct EditGroupScreen: View {
     }
 
     private func save() async {
-        guard let values, canSave, let meIndex = values.meIndex else { return }
+        guard let values, !busy else { return }
+        guard !values.name.trimmingCharacters(in: .whitespaces).isEmpty, let meIndex = values.meIndex else {
+            failedSubmits += 1
+            return
+        }
         busy = true
         error = nil
         do {

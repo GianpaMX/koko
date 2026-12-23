@@ -145,12 +145,17 @@ class EditGroupViewModelTest {
   }
 
   @Test
-  fun cannotSaveWithABlankName() = runTest(dispatcher) {
+  fun saveWithABlankNameMarksItInsteadOfSaving() = runTest(dispatcher) {
     val viewModel = loaded()
 
     viewModel.onNameChange("  ")
+    viewModel.onSave()
+    advanceUntilIdle()
 
-    assertFalse(viewModel.state.value.canSave)
+    assertTrue(viewModel.form.nameMissing)
+    assertFalse(viewModel.form.meMissing)
+    assertEquals(emptyList(), repository.updated)
+    assertTrue(viewModel.state.value.canSave, "Save stays tappable")
   }
 
   @Test

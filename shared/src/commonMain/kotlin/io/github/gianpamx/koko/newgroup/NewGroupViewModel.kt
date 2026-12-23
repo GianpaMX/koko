@@ -69,6 +69,7 @@ class NewGroupViewModel(
   fun onCreate() {
     val current = screen
     if (!current.canCreate) return
+    if (!current.form.isComplete) return updateForm { it.withFailedSubmit() }
     update { it.copy(isSaving = true) }
     val form = current.form
     val newGroup = NewGroup(
@@ -94,7 +95,7 @@ class NewGroupViewModel(
   }
 
   private val Screen.canCreate: Boolean
-    get() = form.isComplete && !isSaving && createdGroupId == null
+    get() = !isSaving && createdGroupId == null
 
   private fun Screen.toState() = State(
     form = form.toState(currencies),

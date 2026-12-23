@@ -17,6 +17,12 @@ data class GroupFormState(
   val draftName: String,
   /** Preview of the participant being typed: its initials and the color it will get. */
   val draftAvatar: Avatar,
+  /** Create/Save was tapped without a name. */
+  val nameMissing: Boolean = false,
+  /** Create/Save was tapped with nobody chosen as "me". */
+  val meMissing: Boolean = false,
+  /** Goes up on every such tap, so the form can bring what's missing into view each time. */
+  val failedSubmits: Int = 0,
 )
 
 /** The group form's events, so the screens can pass them on as one value. */

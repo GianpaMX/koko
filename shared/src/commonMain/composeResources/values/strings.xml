@@ -76,6 +76,7 @@
     <string name="new_group_who_are_you">Who are you?</string>
     <string name="new_group_who_are_you_body">Balances will show what you owe and what you’re owed.</string>
     <string name="group_form_not_on_list">Not on the list? Add yourself above first.</string>
+    <string name="group_form_me_required">Pick yourself, or add yourself above first.</string>
     <string name="group_form_participant_locked">Has expenses, can’t be removed</string>
     <string name="edit_group_title">Edit group</string>
     <string name="edit_group_save">Save</string>

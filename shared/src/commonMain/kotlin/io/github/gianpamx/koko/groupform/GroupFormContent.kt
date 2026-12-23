@@ -15,12 +15,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
@@ -77,7 +81,7 @@ internal fun GroupFormContent(
     ) {
       GroupIconPicker(state.selectedIcon, state.icons, callbacks.onIconSelect)
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        NameField(state.name, callbacks.onNameChange)
+        NameField(state.name, state.nameMissing, state.failedSubmits, callbacks.onNameChange)
         OutlinedTextField(
           value = state.description,
           onValueChange = callbacks.onDescriptionChange,
@@ -130,6 +134,9 @@ internal fun GroupFormContent(
         body = meBody,
         participants = state.participants,
         onSelect = callbacks.onMeSelect,
+        missing = state.meMissing,
+        // The name comes first: only bring the card into view when the name isn't what's missing.
+        revealOnChange = state.failedSubmits.takeIf { !state.nameMissing },
       )
       footer()
     }
@@ -137,16 +144,23 @@ internal fun GroupFormContent(
 }
 
 
-/** The required name. It shows an error only once the user has been in the field and left it blank. */
+/**
+ * The required name. It shows an error once the user has been in the field and left it blank, or
+ * when Create/Save was tapped without it ([missing]), which also focuses it.
+ */
 @Composable
-private fun NameField(name: String, onNameChange: (String) -> Unit) {
+private fun NameField(name: String, missing: Boolean, failedSubmits: Int, onNameChange: (String) -> Unit) {
   var visited by rememberSaveable { mutableStateOf(false) }
   var focused by rememberSaveable { mutableStateOf(false) }
-  val showError = visited && !focused && name.isBlank()
+  val showError = (visited && !focused || missing) && name.isBlank()
+  val focusRequester = remember { FocusRequester() }
+  LaunchedEffect(failedSubmits) {
+    if (failedSubmits > 0 && missing) focusRequester.requestFocus()
+  }
   OutlinedTextField(
     value = name,
     onValueChange = onNameChange,
-    modifier = Modifier.fillMaxWidth().onFocusChanged {
+    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged {
       if (focused && !it.isFocused) visited = true
       focused = it.isFocused
     },

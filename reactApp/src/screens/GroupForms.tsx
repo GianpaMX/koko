@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -93,6 +93,7 @@ function GroupFormContent({
   participantsFootnote,
   meTitle,
   meBody,
+  failedSubmits,
   footer,
 }: {
   values: GroupFormValues;
@@ -100,12 +101,26 @@ function GroupFormContent({
   participantsFootnote: string;
   meTitle: string;
   meBody: string;
+  /** How many times Create/Save was tapped with something missing; from the first, it's marked. */
+  failedSubmits: number;
   footer?: ReactNode;
 }) {
   const { t } = useI18n();
   const [nameFocused, setNameFocused] = useState(false);
   const [nameVisited, setNameVisited] = useState(false);
-  const showNameError = nameVisited && !nameFocused && values.name.trim() === '';
+  const nameMissing = failedSubmits > 0 && values.name.trim() === '';
+  const meMissing = failedSubmits > 0 && values.meKey == null;
+  const showNameError = ((nameVisited && !nameFocused) || nameMissing) && values.name.trim() === '';
+  const nameRef = useRef<HTMLInputElement>(null);
+  const meRef = useRef<HTMLDivElement>(null);
+
+  // On every such tap, bring what's missing into view: the name first, then "Who are you?".
+  useEffect(() => {
+    if (failedSubmits === 0) return;
+    if (nameMissing) nameRef.current?.focus();
+    else if (meMissing) meRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Only on a new failed tap, not as the fields change.
+  }, [failedSubmits]);
 
   const update = (patch: Partial<GroupFormValues>) => onChange({ ...values, ...patch });
 
@@ -119,7 +134,8 @@ function GroupFormContent({
       color: nextColor(values.members.length),
       locked: false,
     };
-    update({ members: [...values.members, next], draftName: '' });
+    // While nobody is "me", the one added is: people are asked to add themselves first.
+    update({ members: [...values.members, next], draftName: '', meKey: values.meKey ?? next.key });
   };
 
   const removeMember = (key: number) => {
@@ -139,6 +155,7 @@ function GroupFormContent({
 
   const selectedCurrency = CURRENCIES.find((c) => c.code === values.currency) ?? DEFAULT_CURRENCY;
   const draftColor = nextColor(values.members.length);
+  const typed = values.draftName.trim() !== '';
 
   return (
     <Box className="scroll" sx={{ flex: 1, overflowY: 'auto', display: 'flex', justifyContent: 'center' }}>
@@ -217,6 +234,7 @@ function GroupFormContent({
               setNameFocused(false);
               setNameVisited(true);
             }}
+            inputRef={nameRef}
             error={showNameError}
             helperText={showNameError ? t('group_form_name_required') : undefined}
           />
@@ -376,9 +394,10 @@ function GroupFormContent({
                 height: 56,
                 p: 0,
                 borderRadius: '16px',
-                backgroundColor: C.secondaryContainer,
-                color: C.onSecondaryContainer,
-                '&:hover': { backgroundColor: C.secondaryContainer },
+                // Filled once a name is typed, so adding it reads as the next step.
+                backgroundColor: typed ? C.primary : C.secondaryContainer,
+                color: typed ? C.onPrimary : C.onSecondaryContainer,
+                '&:hover': { backgroundColor: typed ? C.primary : C.secondaryContainer },
               }}
             >
               <PersonAddOutlinedIcon />
@@ -389,7 +408,19 @@ function GroupFormContent({
           </Typography>
         </Box>
 
-        <Box sx={{ backgroundColor: C.surfaceContainerLow, borderRadius: '16px', p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box
+          ref={meRef}
+          sx={{
+            backgroundColor: C.surfaceContainerLow,
+            borderRadius: '16px',
+            border: '1px solid',
+            borderColor: meMissing ? C.error : 'transparent',
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1.5,
+          }}
+        >
           <Box
             sx={{
               display: "flex",
@@ -450,8 +481,8 @@ function GroupFormContent({
             </Box>
           )}
           {!values.members.some((m) => m.key === values.meKey) && (
-            <Typography sx={{ pl: '36px', fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
-              {t('group_form_not_on_list')}
+            <Typography sx={{ pl: '36px', fontSize: 12, lineHeight: '16px', color: meMissing ? C.error : C.onSurfaceVariant }}>
+              {t(meMissing ? 'group_form_me_required' : 'group_form_not_on_list')}
             </Typography>
           )}
         </Box>
@@ -486,10 +517,14 @@ export function NewGroupScreen({
   const [error, setError] = useState<string | null>(null);
 
   const meIndex = values.members.findIndex((m) => m.key === values.meKey);
-  const canCreate = values.name.trim().length > 0 && meIndex >= 0 && !saving;
+  const [failedSubmits, setFailedSubmits] = useState(0);
 
   const create = async () => {
-    if (!canCreate) return;
+    if (saving) return;
+    if (values.name.trim() === '' || meIndex < 0) {
+      setFailedSubmits((n) => n + 1);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -514,7 +549,7 @@ export function NewGroupScreen({
       <FormTopBar
         title={t('new_group_title')}
         actionLabel={t('new_group_create')}
-        actionEnabled={canCreate}
+        actionEnabled={!saving}
         onClose={onClose}
         onAction={create}
       />
@@ -529,6 +564,7 @@ export function NewGroupScreen({
         participantsFootnote={t('new_group_add_later')}
         meTitle={t('new_group_who_are_you')}
         meBody={t('new_group_who_are_you_body')}
+        failedSubmits={failedSubmits}
       />
     </Box>
   );
@@ -617,10 +653,14 @@ export function EditGroupScreen({
   }, [groupId, isOwner, t]);
 
   const meIndex = values ? values.members.findIndex((m) => m.key === values.meKey) : -1;
-  const canSave = values != null && values.name.trim().length > 0 && meIndex >= 0 && !busy;
+  const [failedSubmits, setFailedSubmits] = useState(0);
 
   const save = async () => {
-    if (!values || !canSave) return;
+    if (!values || busy) return;
+    if (values.name.trim() === '' || meIndex < 0) {
+      setFailedSubmits((n) => n + 1);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -793,7 +833,7 @@ export function EditGroupScreen({
       <FormTopBar
         title={t('edit_group_title')}
         actionLabel={t('edit_group_save')}
-        actionEnabled={canSave}
+        actionEnabled={values != null && !busy}
         onClose={onClose}
         onAction={save}
       />
@@ -808,6 +848,7 @@ export function EditGroupScreen({
         participantsFootnote={t('edit_group_locked_note')}
         meTitle={t('edit_group_you_are')}
         meBody={t('edit_group_you_are_body')}
+        failedSubmits={failedSubmits}
         footer={footer}
       />
 
