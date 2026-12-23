@@ -1,0 +1,91 @@
+# Dependabot version updates: weekly, grouped, so a week brings a handful of PRs; CI checks each one.
+# Not covered: the Swift packages (iosApp/KotlinMultiplatformLinkedPackage and Package.resolved follow
+# the GitLive versions: rerun :bridge:integrateLinkagePackage after a GitLive bump) and
+# kotlin-js-store/yarn.lock (run ./gradlew kotlinUpgradeYarnLock after a Kotlin or GitLive bump).
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Gradle"
+    ignore:
+      # Pinned to the Firebase BOM GitLive brings in (libs.versions.toml): moves with GitLive, by hand.
+      - dependency-name: "com.google.firebase:firebase-bom"
+    groups:
+      # Kotlin, its Compose compiler plugin and Compose Multiplatform move together.
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+      androidx:
+        patterns:
+          - "androidx.*"
+          - "org.jetbrains.androidx.*"
+      firebase:
+        patterns:
+          - "dev.gitlive*"
+          - "com.google.firebase*"
+          - "com.google.gms*"
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /reactApp
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "npm"
+    groups:
+      mui:
+        patterns:
+          - "@mui/*"
+          - "@emotion/*"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react*"
+      vite-vitest:
+        patterns:
+          - "vite"
+          - "vitest"
+          - "@vitejs/*"
+          - "@vitest/*"
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /firestore-tests
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "npm"
+    groups:
+      firestore-tests:
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Actions"
+    groups:
+      actions:
+        patterns:
+          - "*"

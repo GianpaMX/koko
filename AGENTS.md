@@ -73,6 +73,13 @@ Firebase Hosting (live channel, project from `firebase.properties`). Hosting onl
 `firestore.rules` by hand. Repository secrets: `FIREBASE_PROPERTIES` and `FIREBASE_SERVICE_ACCOUNT`
 (the JSON key of a service account with Firebase Hosting Admin and API Keys Viewer).
 
+Dependencies: `.github/dependabot.yml` has Dependabot open weekly, grouped version-update PRs for
+Gradle (the version catalog and the wrapper), both npm apps (`reactApp/`, `firestore-tests/`) and the
+GitHub Actions; CI checks each. It leaves out the Swift packages, which follow the GitLive versions
+(rerun `:bridge:integrateLinkagePackage` after a GitLive bump), and `kotlin-js-store/yarn.lock`
+(`./gradlew kotlinUpgradeYarnLock` after a Kotlin or GitLive bump, which its PRs don't run), and
+ignores `firebase-bom`, pinned to GitLive's.
+
 Website: `website/` is Koko's landing page, for people who might use the app (the URL for the
 store listings), not for developers: what Koko does as a walk-through, its features, that it's open
 source, and where to get it. Its privacy policy is in `website/privacy/` (see below). Static HTML/CSS, no build: `index.html` (English) and `es/index.html`
