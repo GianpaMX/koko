@@ -58,7 +58,7 @@ cd reactApp && npm test                        # Vitest (syncs the bridge first)
 ./gradlew :data:jvmTest                        # Firestore mappers/writes and device settings
 ./gradlew :bridge:jsNodeTest              # the JSON the bridge and React exchange
 ./gradlew :bridge:iosSimulatorArm64Test        # the same, on Kotlin/Native
-cd firestore-tests && npm install && npm test  # firestore.rules, on the Firestore emulator (Java 21)
+cd firestore-tests && npm install && npm test  # firestore.rules, on the Firestore emulator (Java 25)
 ./gradlew :shared:jvmTest                      # fastest way to run commonTest
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest"          # single class
 ./gradlew :shared:jvmTest --tests "io.github.gianpamx.koko.SomeTest.someCase" # single test
