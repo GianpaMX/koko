@@ -19,7 +19,7 @@
     "@emotion/styled": "^11.14.0",
     "@js-joda/core": "6.3.2",
     "@mui/icons-material": "^7.3.11",
-    "@mui/material": "^7.3.11",
+    "@mui/material": "^9.6.0",
     "firebase": "13.5.1",
     "html-to-image": "^1.11.13",
     "react": "^19.3.1",
