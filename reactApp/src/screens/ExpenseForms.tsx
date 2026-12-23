@@ -125,14 +125,16 @@ function DateField({ date, onChange }: { date: string; onChange: (date: string) 
         fullWidth
         label={t('expense_form_date')}
         value={dateText}
-        inputProps={{ tabIndex: -1 }}
-        InputProps={{
-          readOnly: true,
-          startAdornment: (
-            <InputAdornment position="start" sx={{ '@container (max-width: 155px)': { display: 'none' } }}>
-              <CalendarTodayOutlinedIcon sx={{ fontSize: 20 }} />
-            </InputAdornment>
-          ),
+        slotProps={{
+          htmlInput: { tabIndex: -1 },
+          input: {
+            readOnly: true,
+            startAdornment: (
+              <InputAdornment position="start" sx={{ '@container (max-width: 155px)': { display: 'none' } }}>
+                <CalendarTodayOutlinedIcon sx={{ fontSize: 20 }} />
+              </InputAdornment>
+            ),
+          },
         }}
         sx={{ pointerEvents: 'none' }}
       />
@@ -216,8 +218,15 @@ function ExpenseFormContent({
           gap: '20px',
         }}
       >
-        <Box display="flex" gap={1.5} alignItems="flex-start">
-          <Box position="relative">
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1.5,
+            alignItems: "flex-start"
+          }}>
+          <Box sx={{
+            position: "relative"
+          }}>
             <ButtonBase
               component="div"
               aria-label={t('expense_form_change_icon')}
@@ -243,10 +252,18 @@ function ExpenseFormContent({
                     setIconMenu(null);
                   }}
                 >
-                  <Box mr={1.5} display="flex">
+                  <Box
+                    sx={{
+                      mr: 1.5,
+                      display: "flex"
+                    }}>
                     <ExpenseIconGlyph icon={option.key} fontSize={20} />
                   </Box>
-                  <Typography flex={1} mr={2}>
+                  <Typography
+                    sx={{
+                      flex: 1,
+                      mr: 2
+                    }}>
                     {t(option.labelKey)}
                   </Typography>
                   {option.key === values.icon && <CheckIcon sx={{ fontSize: 18 }} />}
@@ -264,7 +281,12 @@ function ExpenseFormContent({
           />
         </Box>
 
-        <Box display="flex" gap={1.5} alignItems="flex-end">
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1.5,
+            alignItems: "flex-end"
+          }}>
           <DateField date={values.date} onChange={(date) => update({ date })} />
           <Box
             sx={{
@@ -299,9 +321,25 @@ function ExpenseFormContent({
           </Box>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={1}>
-          <Box display="flex" alignItems="center" minHeight={40}>
-            <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 1
+          }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              minHeight: 40
+            }}>
+            <Typography
+              sx={{
+                flex: 1,
+                fontSize: 14,
+                fontWeight: 500,
+                color: C.primary
+              }}>
               {t('expense_form_paid_by')}
             </Typography>
             {canAddPayer && (
@@ -321,7 +359,12 @@ function ExpenseFormContent({
             const invalid = isAmountInvalid(values, payer);
             return (
               <Box key={payer.key}>
-                <Box display="flex" alignItems="center" gap="10px">
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px"
+                  }}>
                   <ParticipantAvatar
                     initials={participant.initials}
                     color={participant.color}
@@ -345,7 +388,12 @@ function ExpenseFormContent({
                   >
                     {choices.map((choice) => (
                       <MenuItem key={choice.id} value={choice.id}>
-                        <Box display="flex" alignItems="center" gap={1}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1
+                          }}>
                           <ParticipantAvatar
                             initials={choice.initials}
                             color={choice.color}
@@ -362,18 +410,20 @@ function ExpenseFormContent({
                     onChange={(event) => updatePayer(payer.key, { amountText: event.target.value })}
                     placeholder={formatAmountInput(0, values.decimalMark)}
                     error={invalid}
-                    inputProps={{
-                      inputMode: 'decimal',
-                      style: { textAlign: 'right' },
-                      'aria-label': t('expense_form_amount_paid_by', participant.name),
-                      'aria-describedby': invalid ? `amount-error-${payer.key}` : undefined,
-                    }}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start" sx={{ minWidth: 14 }}>
-                          {symbol}
-                        </InputAdornment>
-                      ),
+                    slotProps={{
+                      htmlInput: {
+                        inputMode: 'decimal',
+                        style: { textAlign: 'right' },
+                        'aria-label': t('expense_form_amount_paid_by', participant.name),
+                        'aria-describedby': invalid ? `amount-error-${payer.key}` : undefined,
+                      },
+                      input: {
+                        startAdornment: (
+                          <InputAdornment position="start" sx={{ minWidth: 14 }}>
+                            {symbol}
+                          </InputAdornment>
+                        ),
+                      },
                     }}
                     sx={{ width: 112, flexShrink: 0 }}
                   />
@@ -403,9 +453,25 @@ function ExpenseFormContent({
 
         <Divider sx={{ borderColor: C.outlineVariant }} />
 
-        <Box display="flex" flexDirection="column">
-          <Box display="flex" alignItems="center" minHeight={40} mb={0.5}>
-            <Typography flex={1} sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column"
+          }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              minHeight: 40,
+              mb: 0.5
+            }}>
+            <Typography
+              sx={{
+                flex: 1,
+                fontSize: 14,
+                fontWeight: 500,
+                color: C.primary
+              }}>
               {t('expense_form_for_whom')}
             </Typography>
             <Button
@@ -444,7 +510,14 @@ function ExpenseFormContent({
                   size={36}
                   borderWidth={0}
                 />
-                <Typography noWrap flex={1} sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
+                <Typography
+                  noWrap
+                  sx={{
+                    flex: 1,
+                    fontSize: 16,
+                    lineHeight: '24px',
+                    color: C.onSurface
+                  }}>
                   {participant.name}
                 </Typography>
                 <Typography
@@ -572,7 +645,13 @@ export function NewExpenseScreen({
 
   if (!values) {
     return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          height: "100%"
+        }}>
         <CircularProgress />
       </Box>
     );
@@ -672,7 +751,13 @@ export function EditExpenseScreen({
 
   if (!values) {
     return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          height: "100%"
+        }}>
         <CircularProgress />
       </Box>
     );

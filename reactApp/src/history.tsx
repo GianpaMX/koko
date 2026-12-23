@@ -164,7 +164,13 @@ export function HistoryEntryRow({
   const synced = syncedAt(item);
   const done = formatTime(item.at);
   const when = (
-    <Box display="flex" alignItems="center" gap="6px" flexShrink={0}>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        flexShrink: 0
+      }}>
       {item.recordedAt === null && <SyncPendingIcon />}
       <Typography
         sx={{
@@ -214,8 +220,19 @@ export function HistoryEntryRow({
         </Box>
       )}
       {/* 6px puts the middle of the first line of the title (24px) at the middle of the initials (36px). */}
-      <Box flex={1} minWidth={0} pt="6px" sx={{ overflowWrap: 'anywhere' }}>
-        <Box display="flex" alignItems="baseline" gap="12px">
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          pt: "6px",
+          overflowWrap: 'anywhere'
+        }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "baseline",
+            gap: "12px"
+          }}>
           <Typography sx={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
             {title}
           </Typography>
@@ -227,7 +244,9 @@ export function HistoryEntryRow({
             {detail}
           </Typography>
         ))}
-        {synced !== null && <Box mt="2px">{when}</Box>}
+        {synced !== null && <Box sx={{
+          mt: "2px"
+        }}>{when}</Box>}
       </Box>
     </>
   );
