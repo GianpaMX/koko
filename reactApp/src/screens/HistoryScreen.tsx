@@ -59,7 +59,12 @@ function HistoryList({
         </Box>
       ))}
       {hasMore && (
-        <Box display="flex" justifyContent="center" p={1}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            p: 1
+          }}>
           <Button onClick={onShowMore}>{t('history_show_more')}</Button>
         </Box>
       )}
@@ -104,7 +109,15 @@ export function HistoryScreen({
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: C.surface }}>
-      <Box display="flex" alignItems="center" height={64} px={0.5} gap={0.5} flexShrink={0}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          height: 64,
+          px: 0.5,
+          gap: 0.5,
+          flexShrink: 0
+        }}>
         <IconButton aria-label={t('settings_back')} onClick={onBack}>
           <ArrowBackIcon />
         </IconButton>

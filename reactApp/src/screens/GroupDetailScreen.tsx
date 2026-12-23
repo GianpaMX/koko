@@ -30,7 +30,7 @@ import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import PersonPinOutlinedIcon from '@mui/icons-material/PersonPinOutlined';
 import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
 import CheckIcon from '@mui/icons-material/Check';
@@ -80,17 +80,33 @@ function GroupHeader({ summary }: { summary: GroupSummary }) {
   const name = nameKey ? t(nameKey) : undefined;
   return (
     <Box sx={{ px: 2, pt: 0.5, pb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box display="flex" gap={2} alignItems="center">
+      <Box
+        sx={{
+          display: "flex",
+          gap: 2,
+          alignItems: "center"
+        }}>
         <IconTile size={56} iconSize={30}>
           <GroupIconGlyph icon={group.icon} />
         </IconTile>
-        <Box flex={1} display="flex" flexDirection="column" gap="4px">
+        <Box
+          sx={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px"
+          }}>
           {group.description.trim() && (
             <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
               {group.description}
             </Typography>
           )}
-          <Box display="flex" alignItems="center" gap="6px">
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px"
+            }}>
             <PaymentsOutlinedIcon sx={{ fontSize: 16, color: C.onSurfaceVariant }} />
             <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 500, color: C.onSurfaceVariant }}>
               {name ? t('group_detail_currency', group.currency, name) : group.currency}
@@ -98,10 +114,22 @@ function GroupHeader({ summary }: { summary: GroupSummary }) {
           </Box>
         </Box>
       </Box>
-      <Box display="flex" alignItems="center" gap={1}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1
+        }}>
         <AvatarStack participants={group.participants} size={36} />
-        <Box flex={1} />
-        <Box display="flex" flexDirection="column" alignItems="flex-end">
+        <Box sx={{
+          flex: 1
+        }} />
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end"
+          }}>
           <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
             {t('group_total_spent')}
           </Typography>
@@ -146,11 +174,12 @@ function ExpenseLegend({
     <Box
       role="img"
       aria-label={description}
-      display="flex"
-      alignItems="center"
-      gap="4px"
-      minWidth={0}
-    >
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        minWidth: 0
+      }}>
       <AvatarStack participants={payers} size={20} borderWidth={1.5} />
       <ArrowForwardIcon sx={{ fontSize: 14, color: C.onSurfaceVariant }} />
       <AvatarStack participants={beneficiaries} size={20} borderWidth={1.5} />
@@ -236,8 +265,20 @@ function ExpensesTab({
           >
             <ExpenseIconGlyph icon={expense.icon} />
           </IconTile>
-          <Box flex={1} minWidth={0} display="flex" flexDirection="column" gap="4px">
-            <Box display="flex" alignItems="center" gap="6px">
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              gap: "4px"
+            }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px"
+              }}>
               <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
                 {expense.name}
               </Typography>
@@ -245,12 +286,25 @@ function ExpensesTab({
             </Box>
             {/* If the legend doesn't fit beside the date it goes below. The dot is in a gutter before
                 it, which is cut off at the start of a line. */}
-            <Box overflow="hidden">
-              <Box display="flex" flexWrap="wrap" alignItems="center" rowGap="4px" ml={`-${DOT_GUTTER}px`}>
+            <Box sx={{
+              overflow: "hidden"
+            }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  rowGap: "4px",
+                  ml: `-${DOT_GUTTER}px`
+                }}>
                 <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant, pl: `${DOT_GUTTER}px` }}>
                   {weekdayDate(expense.date)}
                 </Typography>
-                <Box display="flex" alignItems="center">
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center"
+                  }}>
                   <Box sx={{ width: 3, height: 3, mx: 1, borderRadius: '50%', backgroundColor: C.onSurfaceVariant }} />
                   <ExpenseLegend expense={expense} participants={participants} />
                 </Box>
@@ -295,7 +349,12 @@ function BalancesTab({
 
   return (
     <Box className="scroll" sx={{ height: '100%', overflowY: 'auto', px: 2, pt: 2, pb: 12, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box display="flex" flexDirection="column" gap={1}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 1
+        }}>
         <Typography sx={{ px: 0.5, fontSize: 14, fontWeight: 500, color: C.primary }}>
           {t('balances_who_paid_what')}
         </Typography>
@@ -322,14 +381,23 @@ function BalancesTab({
                   gap: '10px',
                 }}
               >
-                <Box display="flex" alignItems="center" gap="14px">
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "14px"
+                  }}>
                   <ParticipantAvatar
                     initials={participant.initials}
                     color={participant.color}
                     size={40}
                     borderWidth={0}
                   />
-                  <Box flex={1} minWidth={0}>
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minWidth: 0
+                    }}>
                     <Typography sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
                       {participant.name}
                     </Typography>
@@ -343,7 +411,12 @@ function BalancesTab({
                       )}
                     </Typography>
                   </Box>
-                  <Box display="flex" flexDirection="column" alignItems="flex-end">
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "flex-end"
+                    }}>
                     <Typography
                       sx={{
                         fontSize: 16,
@@ -364,24 +437,34 @@ function BalancesTab({
                     </Typography>
                   </Box>
                 </Box>
-                <Box display="flex" height={6}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    height: 6
+                  }}>
                   <Box
-                    flex={1}
-                    display="flex"
-                    justifyContent="flex-end"
-                    sx={{ borderRadius: '3px 0 0 3px', backgroundColor: C.surfaceContainerHigh, overflow: 'hidden' }}
-                  >
+                    sx={{
+                      flex: 1,
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      borderRadius: '3px 0 0 3px',
+                      backgroundColor: C.surfaceContainerHigh,
+                      overflow: 'hidden'
+                    }}>
                     {net < 0 && (
                       <Box sx={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: C.error }} />
                     )}
                   </Box>
                   <Box sx={{ width: '1px', flexShrink: 0, backgroundColor: C.outline }} />
                   <Box
-                    flex={1}
-                    display="flex"
-                    justifyContent="flex-start"
-                    sx={{ borderRadius: '0 3px 3px 0', backgroundColor: C.surfaceContainerHigh, overflow: 'hidden' }}
-                  >
+                    sx={{
+                      flex: 1,
+                      display: "flex",
+                      justifyContent: "flex-start",
+                      borderRadius: '0 3px 3px 0',
+                      backgroundColor: C.surfaceContainerHigh,
+                      overflow: 'hidden'
+                    }}>
                     {net >= 0 && fraction > 0 && (
                       <Box sx={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: C.primary }} />
                     )}
@@ -393,8 +476,20 @@ function BalancesTab({
         </Box>
       </Box>
 
-      <Box display="flex" flexDirection="column" gap={1}>
-        <Box display="flex" alignItems="baseline" justifyContent="space-between" px={0.5} pb={0.5}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 1
+        }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            px: 0.5,
+            pb: 0.5
+          }}>
           <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
             {t('balances_how_to_settle_up')}
           </Typography>
@@ -429,12 +524,21 @@ function BalancesTab({
                     py: 1.5,
                   }}
                 >
-                  <Box display="flex" alignItems="center" aria-hidden="true">
+                  <Box
+                    aria-hidden="true"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center"
+                    }}>
                     <ParticipantAvatar initials={from.initials} color={from.color} size={32} borderWidth={0} />
                     <ArrowForwardIcon sx={{ fontSize: 18, color: C.onSurfaceVariant }} />
                     <ParticipantAvatar initials={to.initials} color={to.color} size={32} borderWidth={0} />
                   </Box>
-                  <Box flex={1} minWidth={0}>
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minWidth: 0
+                    }}>
                     <Typography sx={{ fontSize: 14, lineHeight: '20px', color: C.onSurfaceVariant }}>
                       {t('balances_pays', firstNameOf(from.name), firstNameOf(to.name))}
                     </Typography>
@@ -511,10 +615,20 @@ function WhoAreYouDialog({
         </Typography>
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" mb={2}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           {t('group_detail_who_are_you_body')}
         </Typography>
-        <Box display="flex" flexWrap="wrap" gap={1}>
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 1
+          }}>
           {participants.map((participant) => {
             const selected = !isNew && selectedId === participant.id;
             return (
@@ -723,7 +837,14 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-      <Box display="flex" alignItems="center" height={64} px={0.5} flexShrink={0}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          height: 64,
+          px: 0.5,
+          flexShrink: 0
+        }}>
         {inPane ? (
           <Box sx={{ width: 12 }} />
         ) : (
@@ -731,7 +852,15 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
             <ArrowBackIcon />
           </IconButton>
         )}
-        <Box display="flex" alignItems="center" gap={1} flex={1} minWidth={0} pl={inPane ? 0 : 0.5}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            flex: 1,
+            minWidth: 0,
+            pl: inPane ? 0 : 0.5
+          }}>
           <Typography noWrap sx={{ fontSize: 20, lineHeight: '28px', fontWeight: 500, color: C.onSurface }}>
             {group.name}
           </Typography>
@@ -773,7 +902,7 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
           value={selectedTab}
           onChange={(_, value: number) => setSelectedTab(value)}
           variant="fullWidth"
-          TabIndicatorProps={{ style: { backgroundColor: C.primary } }}
+          slotProps={{ indicator: { style: { backgroundColor: C.primary } } }}
         >
           <Tab
             icon={<ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} />}
@@ -790,7 +919,11 @@ export function GroupDetailScreen({ groupId, inPane = false }: { groupId: string
         </Tabs>
       </Box>
 
-      <Box flex={1} minHeight={0}>
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: 0
+        }}>
         {selectedTab === 0 ? (
           <ExpensesTab
             expenses={expenses}

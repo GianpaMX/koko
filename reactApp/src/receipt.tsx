@@ -71,7 +71,12 @@ function ReceiptPage({ children }: { children: ReactNode }) {
         }}
       >
         {children}
-        <Box display="flex" justifyContent="center" pt="8px">
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            pt: "8px"
+          }}>
           <KokoLogo />
         </Box>
       </Box>
@@ -94,7 +99,14 @@ export function ReceiptHeader({
   description?: string;
 }) {
   return (
-    <Box display="flex" flexDirection="column" alignItems="center" gap="4px" textAlign="center">
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "4px",
+        textAlign: "center"
+      }}>
       {picture}
       <Typography
         component="h2"
@@ -132,7 +144,12 @@ export function ReceiptNote({ children }: { children: ReactNode }) {
 /** A titled part of the receipt; [note] goes under the title. */
 export function ReceiptSection({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <Box display="flex" flexDirection="column" gap="8px">
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px"
+      }}>
       <Typography
         component="h3"
         sx={{
@@ -192,7 +209,11 @@ export function ReceiptLine({
       {participant && (
         <ParticipantAvatar initials={participant.initials} color={participant.color} size={28} borderWidth={0} />
       )}
-      <Box flex={1} minWidth={0}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0
+        }}>
         <Typography sx={text}>{label}</Typography>
         {detail && <ReceiptNote>{detail}</ReceiptNote>}
       </Box>
@@ -210,7 +231,12 @@ export function ReceiptLine({
 /** What it all comes to, in large print. */
 export function ReceiptTotal({ label, amount, color = C.onSurface }: { label: string; amount: string; color?: string }) {
   return (
-    <Box display="flex" alignItems="baseline" gap="12px">
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "baseline",
+        gap: "12px"
+      }}>
       <Typography
         sx={{
           ...PRINTED,
@@ -281,14 +307,15 @@ export function ReceiptScreen({
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: C.surfaceContainerHigh }}>
       <Box
-        display="flex"
-        alignItems="center"
-        height={64}
-        px={0.5}
-        gap={0.5}
-        flexShrink={0}
-        sx={{ backgroundColor: C.surface }}
-      >
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          height: 64,
+          px: 0.5,
+          gap: 0.5,
+          flexShrink: 0,
+          backgroundColor: C.surface
+        }}>
         <IconButton aria-label={t('group_detail_back')} onClick={onBack}>
           <ArrowBackIcon />
         </IconButton>

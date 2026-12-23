@@ -32,7 +32,15 @@ export function JoinGroupScreen({ groupId, inviteToken }: { groupId: string; inv
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
-      <Box display="flex" alignItems="center" height={64} pl={0.5} pr={1} flexShrink={0}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          height: 64,
+          pl: 0.5,
+          pr: 1,
+          flexShrink: 0
+        }}>
         <IconButton aria-label={t('join_close')} onClick={() => navigate('/')}>
           <CloseIcon />
         </IconButton>

@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
 import CloseIcon from '@mui/icons-material/Close';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
 import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
@@ -77,7 +77,15 @@ export function KokoWordmark({ fontSize = 26, color = C.onBackground }: { fontSi
 export function KokoLogo() {
   const { t } = useI18n();
   return (
-    <Box component="span" role="img" aria-label={t('koko_logo')} display="inline-flex" alignItems="center" gap="8px">
+    <Box
+      component="span"
+      role="img"
+      aria-label={t('koko_logo')}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "8px"
+      }}>
       <KokoSymbol width={40} height={24} />
       <KokoWordmark />
     </Box>
@@ -103,10 +111,11 @@ export function KokoLockup({ size = 'phone' }: { size?: LockupSize }) {
     <Box
       role="img"
       aria-label={t('koko_lockup')}
-      display="flex"
-      flexDirection="column"
-      alignItems="center"
-    >
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center"
+      }}>
       <KokoSymbol width={s.symbolWidth} height={s.symbolHeight} />
       <div style={{ paddingTop: s.wordmarkGap }}>
         <KokoWordmark fontSize={s.wordmarkSize} />
@@ -305,9 +314,10 @@ export function AvatarStack({
     <Box
       role="img"
       aria-label={tn('participants_count', participants.length, participants.length)}
-      display="flex"
-      alignItems="center"
-    >
+      sx={{
+        display: "flex",
+        alignItems: "center"
+      }}>
       {participants.slice(0, max).map((participant, index) => (
         <Box key={participant.id} sx={{ marginLeft: index === 0 ? 0 : `-${overlap}px`, display: 'flex' }}>
           <ParticipantAvatar
@@ -464,7 +474,9 @@ export function ConfirmDeleteDialog({
         </Typography>
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {body}
         </Typography>
       </DialogContent>
@@ -508,7 +520,9 @@ export function ConfirmDialog({
         </Typography>
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           {body}
         </Typography>
       </DialogContent>

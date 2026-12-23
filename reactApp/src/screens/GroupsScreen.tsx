@@ -122,7 +122,12 @@ function JoinDialog({
         </Typography>
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" mb={2}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           {t('groups_join_body')}
         </Typography>
         <TextField
@@ -180,12 +185,29 @@ function GroupCard({
         cursor: 'pointer',
       }}
     >
-      <Box display="flex" gap={2} alignItems="center">
+      <Box
+        sx={{
+          display: "flex",
+          gap: 2,
+          alignItems: "center"
+        }}>
         <IconTile containerColor={tileBg} contentColor={tileFg}>
           <GroupIconGlyph icon={group.icon} />
         </IconTile>
-        <Box flex={1} minWidth={0} display="flex" flexDirection="column" gap="2px">
-          <Box display="flex" alignItems="center" gap="6px">
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: "2px"
+          }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px"
+            }}>
             <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: C.onSurface }}>
               {group.name}
             </Typography>
@@ -196,11 +218,23 @@ function GroupCard({
           </Typography>
         </Box>
       </Box>
-      <Box display="flex" alignItems="center" gap={1.5}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5
+        }}>
         <AvatarStack participants={group.participants} borderColor={cardBg} />
         <CurrencyBadge code={group.currency} />
-        <Box flex={1} />
-        <Box display="flex" flexDirection="column" alignItems="flex-end">
+        <Box sx={{
+          flex: 1
+        }} />
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end"
+          }}>
           <Typography sx={{ fontSize: 12, lineHeight: '16px', color: C.onSurfaceVariant }}>
             {t('group_total_spent')}
           </Typography>
@@ -253,8 +287,20 @@ function GroupRow({
       <IconTile containerColor={tileBg} contentColor={tileFg} size={48} iconSize={26} cornerRadius={14}>
         <GroupIconGlyph icon={group.icon} />
       </IconTile>
-      <Box flex={1} minWidth={0} display="flex" flexDirection="column" gap="2px">
-        <Box display="flex" alignItems="center" gap="6px">
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: "2px"
+        }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px"
+          }}>
           <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: fg }}>
             {group.name}
           </Typography>
@@ -302,17 +348,42 @@ function DetailGroups({
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
       {wide ? (
-        <Box display="flex" alignItems="center" height={64} pl={3} pr={1.5} flexShrink={0}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            height: 64,
+            pl: 3,
+            pr: 1.5,
+            flexShrink: 0
+          }}>
           <KokoLogo />
-          <Box flex={1} />
+          <Box sx={{
+            flex: 1
+          }} />
           <SettingsIconButton onClick={onSettingsClick} />
         </Box>
       ) : null}
       <Box sx={{ display: 'flex', gap: wide ? 2 : 0, px: wide ? 2 : 0, pb: wide ? 2 : 0, flex: 1, minHeight: 0 }}>
         {wide ? (
           <Box sx={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-            <Box display="flex" alignItems="center" pl={1} pr={0.5} pt={1} pb={1}>
-              <Typography component="h1" flex={1} sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                pl: 1,
+                pr: 0.5,
+                pt: 1,
+                pb: 1
+              }}>
+              <Typography
+                component="h1"
+                sx={{
+                  flex: 1,
+                  fontSize: 22,
+                  lineHeight: '28px',
+                  fontWeight: 600
+                }}>
                 {t('groups_title')}
               </Typography>
               <JoinIconButton onClick={onJoinClick} />
@@ -358,7 +429,14 @@ function DetailGroups({
           }}
         >
           {detail ?? (
-            <Box display="flex" alignItems="center" justifyContent="center" height="100%" p={4}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                height: "100%",
+                p: 4
+              }}>
               <Typography sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurfaceVariant, textAlign: 'center' }}>
                 {t('groups_pick_group')}
               </Typography>
@@ -473,9 +551,16 @@ export function GroupsScreen({
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column', position: 'relative' }}>
       <Box sx={{ flexShrink: 0, pl: 2, pr: 0.5, pt: 1 }}>
-        <Box height={56} display="flex" alignItems="center">
+        <Box
+          sx={{
+            height: 56,
+            display: "flex",
+            alignItems: "center"
+          }}>
           <KokoLogo />
-          <Box flex={1} />
+          <Box sx={{
+            flex: 1
+          }} />
           <JoinIconButton onClick={() => setJoinOpen(true)} />
           <SettingsIconButton onClick={openSettings} />
         </Box>

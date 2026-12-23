@@ -154,11 +154,23 @@ function GroupFormContent({
           gap: 3,
         }}
       >
-        <Box display="flex" flexDirection="column" alignItems="center" gap={2}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 2
+          }}>
           <IconTile size={96} iconSize={48} cornerRadius={28}>
             <GroupIconGlyph icon={values.icon} />
           </IconTile>
-          <Box role="radiogroup" display="flex" width="100%" gap="6px">
+          <Box
+            role="radiogroup"
+            sx={{
+              display: "flex",
+              width: "100%",
+              gap: "6px"
+            }}>
             {GROUP_ICON_OPTIONS.map((option) => {
               const selected = option.key === values.icon;
               return (
@@ -189,7 +201,12 @@ function GroupFormContent({
           </Box>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={2}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2
+          }}>
           <TextField
             fullWidth
             label={t('group_form_name')}
@@ -230,8 +247,19 @@ function GroupFormContent({
           </TextField>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={0.5}>
-          <Box display="flex" alignItems="center" justifyContent="space-between" pb={0.5}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 0.5
+          }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              pb: 0.5
+            }}>
             <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.primary }}>
               {t('group_form_participants')}
             </Typography>
@@ -240,7 +268,14 @@ function GroupFormContent({
             </Typography>
           </Box>
           {values.members.map((member) => (
-            <Box key={member.key} minHeight={56} display="flex" alignItems="center" gap={2}>
+            <Box
+              key={member.key}
+              sx={{
+                minHeight: 56,
+                display: "flex",
+                alignItems: "center",
+                gap: 2
+              }}>
               <ButtonBase
                 component="div"
                 aria-label={t('group_form_change_color', member.name)}
@@ -254,7 +289,14 @@ function GroupFormContent({
                   borderWidth={0}
                 />
               </ButtonBase>
-              <Box flex={1} minWidth={0} display="flex" alignItems="center" gap={1}>
+              <Box
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1
+                }}>
                 <Typography noWrap sx={{ fontSize: 16, lineHeight: '24px', color: C.onSurface }}>
                   {member.name}
                 </Typography>
@@ -294,7 +336,12 @@ function GroupFormContent({
               )}
             </Box>
           ))}
-          <Box display="flex" gap={1.5} alignItems="flex-end">
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              alignItems: "flex-end"
+            }}>
             <TextField
               fullWidth
               label={t('group_form_add_participant')}
@@ -304,17 +351,19 @@ function GroupFormContent({
               onKeyDown={(event) => {
                 if (event.key === 'Enter') addDraft();
               }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <ParticipantAvatar
-                      initials={initialsOf(values.draftName)}
-                      color={draftColor}
-                      size={32}
-                      borderWidth={0}
-                    />
-                  </InputAdornment>
-                ),
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <ParticipantAvatar
+                        initials={initialsOf(values.draftName)}
+                        color={draftColor}
+                        size={32}
+                        borderWidth={0}
+                      />
+                    </InputAdornment>
+                  ),
+                },
               }}
             />
             <Button
@@ -341,9 +390,18 @@ function GroupFormContent({
         </Box>
 
         <Box sx={{ backgroundColor: C.surfaceContainerLow, borderRadius: '16px', p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box display="flex" gap={1.5}>
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5
+            }}>
             <PersonPinOutlinedIcon sx={{ color: C.primary }} />
-            <Box display="flex" flexDirection="column" gap="2px">
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "2px"
+              }}>
               <Typography component="h2" sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 500 }}>
                 {meTitle}
               </Typography>
@@ -351,7 +409,13 @@ function GroupFormContent({
             </Box>
           </Box>
           {values.members.length > 0 && (
-            <Box display="flex" flexWrap="wrap" gap={1} pl="36px">
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 1,
+                pl: "36px"
+              }}>
               {values.members.map((member) => {
                 const selected = member.key === values.meKey;
                 return (
@@ -615,16 +679,32 @@ export function EditGroupScreen({
 
   if (!values) {
     return (
-      <Box display="flex" alignItems="center" justifyContent="center" height="100%">
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          height: "100%"
+        }}>
         <CircularProgress />
       </Box>
     );
   }
 
   const footer = (
-    <Box display="flex" flexDirection="column" gap={3}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 3
+      }}>
       {isOwner && (
-        <Box display="flex" flexDirection="column" gap={1}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 1
+          }}>
           <Typography sx={{ fontSize: 14, fontWeight: 500, color: C.onSurfaceVariant }}>
             {t('edit_group_access')}
           </Typography>
@@ -640,7 +720,14 @@ export function EditGroupScreen({
                 ? t('edit_group_access_you', name)
                 : name;
             return (
-              <Box key={entry.member.uid} minHeight={48} display="flex" alignItems="center" gap={1.5}>
+              <Box
+                key={entry.member.uid}
+                sx={{
+                  minHeight: 48,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5
+                }}>
                 {participant ? (
                   <ParticipantAvatar
                     initials={participant.initials}
@@ -652,9 +739,12 @@ export function EditGroupScreen({
                   <ParticipantAvatar initials="?" color="Gray" size={32} borderWidth={0} />
                 )}
                 <Typography
-                  flex={1}
-                  sx={{ fontSize: 16, lineHeight: '24px', color: participant ? C.onSurface : C.onSurfaceVariant }}
-                >
+                  sx={{
+                    flex: 1,
+                    fontSize: 16,
+                    lineHeight: '24px',
+                    color: participant ? C.onSurface : C.onSurfaceVariant
+                  }}>
                   {displayName}
                 </Typography>
                 {!entry.member.isMe && (

@@ -93,7 +93,12 @@ function TemplateCard({
       >
         <GroupIconGlyph icon={t.icon} />
       </IconTile>
-      <Box display="flex" flexDirection="column" alignItems={isCentered ? 'center' : 'flex-start'}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: isCentered ? 'center' : 'flex-start'
+        }}>
         <Typography sx={{ fontSize: 16, lineHeight: '22px', fontWeight: 500, color: C.onSurface }}>
           {translate(t.titleKey)}
         </Typography>
@@ -115,7 +120,12 @@ function TemplateGrid({
   onTemplateClick: (template: GroupTemplate) => void;
 }) {
   return (
-    <Box display="grid" gridTemplateColumns={`repeat(${columns}, minmax(0, 1fr))`} gap="12px">
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        gap: "12px"
+      }}>
       {TEMPLATE_ORDER.map((template) => (
         <Box key={template} sx={{ display: 'flex', '& > button': { width: '100%' } }}>
           <TemplateCard
@@ -141,7 +151,9 @@ function Intro({
 }) {
   const { t } = useI18n();
   return (
-    <Box textAlign={center ? 'center' : 'left'}>
+    <Box sx={{
+      textAlign: center ? 'center' : 'left'
+    }}>
       <Typography
         component="h1"
         sx={{ fontSize: headlineSize, lineHeight: `${headlineSize + 8}px`, fontWeight: 400, color: C.onSurface }}
@@ -158,7 +170,9 @@ function Intro({
 function JoinText({ titleSize = 14, bodySize = 12 }: { titleSize?: number; bodySize?: number }) {
   const { t } = useI18n();
   return (
-    <Box flex={1}>
+    <Box sx={{
+      flex: 1
+    }}>
       <Typography sx={{ fontSize: titleSize, lineHeight: `${titleSize + 6}px`, fontWeight: 500, color: C.onSurface }}>
         {t('welcome_join_title')}
       </Typography>
@@ -221,16 +235,46 @@ function WelcomeLayout({
           backgroundColor: C.surface,
         }}
       >
-        <Box display="flex" gap={5} alignItems="center" width="100%" maxWidth={1100}>
-          <Box flex={1} display="flex" flexDirection="column" alignItems="center">
-            <Box mb={2.5}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 5,
+            alignItems: "center",
+            width: "100%",
+            maxWidth: 1100
+          }}>
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center"
+            }}>
+            <Box sx={{
+              mb: 2.5
+            }}>
               <KokoLockup size="landscape" />
             </Box>
             <Intro headlineSize={24} bodySize={14} />
           </Box>
-          <Box flex={1} display="flex" flexDirection="column" gap={1.25}>
-            <Box display="flex" alignItems="center">
-              <Typography flex={1} sx={{ fontSize: 16, fontWeight: 500 }}>
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              gap: 1.25
+            }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center"
+              }}>
+              <Typography
+                sx={{
+                  flex: 1,
+                  fontSize: 16,
+                  fontWeight: 500
+                }}>
                 {t('welcome_starting_point')}
               </Typography>
               <Button onClick={onBlankGroupClick} size="small">
@@ -240,7 +284,13 @@ function WelcomeLayout({
             <TemplateGrid shape="side" columns={2} onTemplateClick={onTemplateClick} />
             <Box>
               <Divider sx={{ borderColor: C.outlineVariant }} />
-              <Box display="flex" alignItems="center" gap={1.5} mt={1}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  mt: 1
+                }}>
                 <JoinText />
                 <Button variant="outlined" size="small" startIcon={<LinkOutlinedIcon />} onClick={onJoinClick}>
                   {t('groups_join_confirm')}
@@ -257,13 +307,33 @@ function WelcomeLayout({
     return (
       <Box sx={{ height: '100%', overflowY: 'auto', backgroundColor: C.surface, display: 'flex', justifyContent: 'center' }}>
         <Box sx={{ width: '100%', maxWidth: 560, px: 5, py: 6 }}>
-          <Box display="flex" justifyContent="center" mb={5}>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              mb: 5
+            }}>
             <KokoLockup size="tablet" />
           </Box>
           <Intro headlineSize={36} bodySize={18} />
-          <Box mt={6} display="flex" flexDirection="column" gap={2}>
-            <Box display="flex" alignItems="center">
-              <Typography flex={1} sx={{ fontSize: 18, fontWeight: 500 }}>
+          <Box
+            sx={{
+              mt: 6,
+              display: "flex",
+              flexDirection: "column",
+              gap: 2
+            }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center"
+              }}>
+              <Typography
+                sx={{
+                  flex: 1,
+                  fontSize: 18,
+                  fontWeight: 500
+                }}>
                 {t('welcome_starting_point')}
               </Typography>
               <Button onClick={onBlankGroupClick} size="small">
@@ -273,15 +343,16 @@ function WelcomeLayout({
             <TemplateGrid shape="centered" columns={4} onTemplateClick={onTemplateClick} />
           </Box>
           <Box
-            mt={5}
-            px={2.5}
-            py={2}
-            border={`1px solid ${C.outlineVariant}`}
-            borderRadius="20px"
-            display="flex"
-            alignItems="center"
-            gap={2}
-          >
+            sx={{
+              mt: 5,
+              px: 2.5,
+              py: 2,
+              border: `1px solid ${C.outlineVariant}`,
+              borderRadius: "20px",
+              display: "flex",
+              alignItems: "center",
+              gap: 2
+            }}>
             <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
             <JoinText titleSize={16} bodySize={14} />
             <Button variant="outlined" onClick={onJoinClick} sx={{ px: 2.5 }}>
@@ -308,7 +379,9 @@ function WelcomeLayout({
           }}
         >
           <Box sx={{ px: 4, py: 6, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Box mb={5}>
+            <Box sx={{
+              mb: 5
+            }}>
               <KokoLockup size="wide" />
             </Box>
             <Intro headlineSize={40} bodySize={18} />
@@ -335,7 +408,13 @@ function WelcomeLayout({
             </Button>
             <Box>
               <Divider sx={{ borderColor: C.outlineVariant }} />
-              <Box display="flex" alignItems="center" gap={2} mt={2.5}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 2,
+                  mt: 2.5
+                }}>
                 <LinkOutlinedIcon sx={{ color: C.onSurfaceVariant }} />
                 <JoinText titleSize={16} bodySize={14} />
                 <Button variant="outlined" onClick={onJoinClick} sx={{ px: 2.5 }}>
@@ -363,13 +442,34 @@ function WelcomeLayout({
           flexDirection: 'column',
         }}
       >
-        <Box display="flex" justifyContent="center" pt={2} pb={3}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            pt: 2,
+            pb: 3
+          }}>
           <KokoLockup size="phone" />
         </Box>
         <Intro headlineSize={28} bodySize={16} />
-        <Box mt={3.5} display="flex" flexDirection="column" gap={1.5}>
-          <Box display="flex" alignItems="center">
-            <Typography flex={1} sx={{ fontSize: 16, fontWeight: 500 }}>
+        <Box
+          sx={{
+            mt: 3.5,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1.5
+          }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center"
+            }}>
+            <Typography
+              sx={{
+                flex: 1,
+                fontSize: 16,
+                fontWeight: 500
+              }}>
               {t('welcome_starting_point')}
             </Typography>
             <Button onClick={onBlankGroupClick} size="small" sx={{ mr: -1.5 }}>
@@ -378,10 +478,20 @@ function WelcomeLayout({
           </Box>
           <TemplateGrid shape="stacked" columns={2} onTemplateClick={onTemplateClick} />
         </Box>
-        <Box flex={1} />
-        <Box mt={3}>
+        <Box sx={{
+          flex: 1
+        }} />
+        <Box sx={{
+          mt: 3
+        }}>
           <Divider sx={{ borderColor: C.outlineVariant }} />
-          <Box display="flex" alignItems="center" gap={1.5} mt={1.5}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              mt: 1.5
+            }}>
             <JoinText />
             <Button variant="outlined" size="small" startIcon={<LinkOutlinedIcon />} onClick={onJoinClick}>
               {t('groups_join_confirm')}

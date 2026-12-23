@@ -54,7 +54,14 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <Box sx={{ height: '100%', backgroundColor: C.surface, display: 'flex', flexDirection: 'column' }}>
-      <Box display="flex" alignItems="center" height={compact ? 56 : 64} px={0.5} flexShrink={0}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          height: compact ? 56 : 64,
+          px: 0.5,
+          flexShrink: 0
+        }}>
         <IconButton aria-label={t('settings_back')} onClick={onClose}>
           <ArrowBackIcon />
         </IconButton>

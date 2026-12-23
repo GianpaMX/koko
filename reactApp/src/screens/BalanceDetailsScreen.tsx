@@ -102,7 +102,12 @@ function BalanceReceipt({
         </>
       )}
       <ReceiptTotalDivider />
-      <Box display="flex" flexDirection="column" gap="8px">
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px"
+        }}>
         <ReceiptLine label={t('balance_details_paid')} amount={money(balance.paid.minorUnits)} />
         {/* 0 - x rather than -x, which would be "-0" for nothing. */}
         <ReceiptLine label={t('balance_details_share')} amount={money(0 - balance.spent.minorUnits)} />
