@@ -87,10 +87,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # firebase-tools 16's Firestore emulator needs Java 25 or later.
       - uses: actions/setup-java@v6
         with:
           distribution: zulu
-          java-version: "21"
+          java-version: "25"
 
       - uses: actions/setup-node@v6
         with:
